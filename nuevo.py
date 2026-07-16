@@ -1,5 +1,5 @@
 print("Uno")
 print("Dos")
 print("Tres")
-print("Five")
-print("Six")
+print (f'Cuatro')
+print("Cinco")
