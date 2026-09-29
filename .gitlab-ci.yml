@@ -1,15 +1,20 @@
+# Validation-only pipeline. GitLab is the mirror repository (storage);
+# image publishing to the 3 registries happens ONLY in GitHub Actions (ADR-0007).
+
 stages:
   - lint
   - test
-  - docker
+  - security
 
 lint:
   stage: lint
   image: python:3.11
   script:
-    - pip install flake8 black
+    - pip install flake8 black ruff mypy
     - flake8 .
     - black --check .
+    - ruff check .
+    - mypy .
 
 test:
   stage: test
@@ -18,18 +23,10 @@ test:
     - pip install -r requirements.txt
     - pytest
 
-docker:
-  stage: docker
-  image: docker:latest
-  services:
-    - docker:dind
-  variables:
-    DOCKER_TLS_CERTDIR: ""
-  before_script:
-    - docker login -u "$DOCKER_USERNAME" -p "$DOCKER_TOKEN"
+security:
+  stage: security
+  image: python:3.11
   script:
-    - docker build -t erickdev8/mi-app:latest .
-    - docker push erickdev8/mi-app:latest
-  only:
-    - develop
-    - merge_requests
+    - pip install bandit pip-audit
+    - bandit -r . -x "./__pycache__,./test_principal.py"
+    - pip-audit -r requirements.txt
