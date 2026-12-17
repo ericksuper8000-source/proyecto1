@@ -68,7 +68,10 @@ must be built around this product — not the other way around."*
 
 ### Session 3 — Tests
 
-- [ ] Unit tests for stats/logic
+- [x] Unit tests for stats/logic — `test_app.py` (17 tests: `_success_rate`,
+      no-DB helpers, `HealthResponse`/`DeploymentResponse`/`StatsResponse` and
+      `DeploymentCreate` validation); `pytest -q` → 21 passed together with the
+      4 existing `test_principal.py` tests (2026-12-17)
 - [ ] API tests with `TestClient` (httpx)
 - [ ] **PostgreSQL service container in CI** for integration tests
 - [ ] Coverage gate ≥ 80 % on app code (pytest-cov)
@@ -157,10 +160,17 @@ must be built around this product — not the other way around."*
   `pg_dump` off-server (Phase 13) with a timed restore drill; no HA/managed DB
   in the MVP (accepted risk, RPO ~24 h until WAL/PITR ever justified).
 - Not done yet: the SQL has **not** been executed against PostgreSQL, no Compose
-  service exists yet (Session 5), and nothing is committed/pushed. The API
-  contract (Session 2) is implemented in code, but not executed either
-  (deps install in Session 4; PostgreSQL in Session 5). Session 4 files
-  (requirements, pyproject, .flake8, .env.example) are in place.
+  service exists yet (Session 5), and nothing had been committed/pushed before
+  this session. The API contract (Session 2) is implemented in code, but not
+  executed either (deps install in Session 4; PostgreSQL in Session 5). Session 4
+  files (requirements, pyproject, .flake8, .env.example) are in place.
+- 2026-12-17: Session 3 (first block) — created `test_app.py` with 17 unit tests
+  for the pure logic and Pydantic contracts of the Deploy Journal app, and added
+  the new test file to the Bandit exclusion in both pipelines. Verified:
+  `pytest -q` → 21 passed; Black/Flake8/Ruff/Bandit clean; MyPy clean locally
+  with `--ignore-missing-imports` (psycopg is installed in CI from
+  `requirements.txt`). API tests with `TestClient`, the PostgreSQL service
+  container and the coverage gate remain open.
 
 ### How it works / why
 
@@ -189,6 +199,9 @@ must be built around this product — not the other way around."*
 | (file edit) `.github/workflows/ci.yml`, `.gitlab-ci.yml` | Corregir instalación de deps tras mover pytest a `requirements-dev.txt` (lint/security desde `requirements-dev.txt`; test instala `requirements.txt -r requirements-dev.txt`; `pip-audit` audita ambos) |
 | (file edit) `.github/workflows/ci.yml`, `.gitlab-ci.yml` (job de lint) | El job de lint instala `requirements.txt -r requirements-dev.txt` porque `mypy .` necesita resolver los imports runtime (`fastapi`, `pydantic`, `jinja2`, `psycopg`) |
 | (file edit) `docs/environment.md`, `README.md` | Actualizar el árbol de archivos / Repository Layout / First Steps |
+| (file edit) `test_app.py` | Session 3 unit tests: pure logic + Pydantic contracts (17 tests) |
+| `python -m pytest -q` | Verify all tests: 21 passed (17 new + 4 existing) |
+| (file edit) `.github/workflows/ci.yml`, `.gitlab-ci.yml` | Exclude `test_app.py` from Bandit, like `test_principal.py` |
 | `git status` | Evidence: `schema.sql` untracked (`??`) on `production`, no commit/push without explicit instruction |
 
 ### Problems encountered
@@ -214,6 +227,7 @@ must be built around this product — not the other way around."*
 - [x] Schema + explain every column/index (defined in `schema.sql`; explanations in 2026-12-16 session-log — execution evidence pending Session 5)
 - [x] API contract code: 6 endpoints + timeline page (`app/main.py`, `app/schemas.py`, `app/templates/index.html`; stub-verified; real execution pending Sessions 4–5)
 - [x] Stack & tooling files (`requirements.txt`, `requirements-dev.txt`, `pyproject.toml`, `.flake8`, `.env.example`) + tool checks (black/flake8/ruff/mypy pass)
+- [x] Unit tests green: `test_app.py` (17) + `test_principal.py` (4) = 21 passed
 - [ ] `/docs` (OpenAPI) screenshot + `curl /health` output
 - [ ] Tests green with PostgreSQL service container in CI
 - [ ] Pipeline green (GitHub + GitLab) screenshots

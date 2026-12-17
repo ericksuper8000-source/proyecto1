@@ -69,7 +69,7 @@ jobs:
           pip install -r requirements-dev.txt
 
       - name: Ejecutar Bandit (codigo fuente, tests excluidos)
-        run: bandit -r . -x "./__pycache__,./test_principal.py"
+        run: bandit -r . -x "./__pycache__,./test_principal.py,./test_app.py"
 
       - name: Ejecutar pip-audit (vulnerabilidades en dependencias)
         run: pip-audit -r requirements.txt -r requirements-dev.txt

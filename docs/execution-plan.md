@@ -37,17 +37,26 @@ stages — it tells you exactly where the project is and what to do next.
   HA claims; single-node Hetzner = Minikube simulation, labelled as such.
 - **Current phase:** Phase 9 — **Deploy Journal** (product + FastAPI + PostgreSQL +
   CI/CD v2). Stage: `docs/stages/stage-09-deploy-journal.md`.
-- **Current stage / task:** Stage 09 — **Session 4 done (2026-12-16):** stack &
+- **Current stage / task:** Stage 09 — **Session 4 done (2026-12-16) + CI fix
+  (2026-12-17) + develop→master merged on both remotes:** stack &
   tooling derived: `requirements.txt` (runtime: fastapi, uvicorn, psycopg[binary],
   jinja2, pydantic) and `requirements-dev.txt` (pinned dev tools), `pyproject.toml`
   (Black 88 / Ruff E4,E7,E9,F selection / MyPy) + `.flake8` (88, E203/W503),
-  `.env.example`; dependencies installed and black/flake8/ruff/mypy pass on
-  the repo; real DB execution still pending Session 5.
-  Next: Session 3 (tests) — now feasible with deps installed.
-- **Last completed item:** 2026-12-16 — Session 4 stack & tooling (requirements
-  pinned, `pyproject.toml` + `.flake8`, `.env.example`); Previous: Session 2
-  API contract (all 6 endpoints + timeline page), stub-verified; Session 1
-  schema baseline + ADR-0018; 2026-11-04 PostgreSQL sync review
+  `.env.example`; dependencies installed, black/flake8/ruff/mypy pass on
+  the repo, CI green after the lint-job install fix (lint/test/security/docker
+  all success); real DB execution still pending Session 5.
+  Session 3 unit tests done 2026-12-17 (`test_app.py`: 17 tests; `pytest -q`
+  21 passed incl. the 4 toy tests); API tests + PostgreSQL service container
+  still pending. Next: Session 3 — API tests with `TestClient` (httpx).
+- **Last completed item:** 2026-12-17 — Stage 09 Session 3 unit tests
+  (`test_app.py`: 17 tests; `pytest -q` 21 passed) + documentation; Previous
+  2026-12-17 — CI fix (lint job installs
+  `requirements.txt -r requirements-dev.txt`) + `develop` merged into
+  `master` on both remotes (github master `2070099`, gitlab master
+  `673f1b0`; content parity verified); Previous: Session 4 stack & tooling
+  (requirements, `pyproject.toml`, `.flake8`, `.env.example`), 2026-12-16;
+  Session 2 API contract (all 6 endpoints + timeline page), stub-verified;
+  Session 1 schema baseline + ADR-0018; 2026-11-04 PostgreSQL sync review
   (Concepts 1–21); 2026-10-29 route v2.1 documentation (ADR-0015/0016);
   Session 07 (2026-10-21).
 - **Audit 2026-10-29 (technical rival review):** full review of `C:\Repo2` (HEAD
@@ -74,21 +83,24 @@ stages — it tells you exactly where the project is and what to do next.
   ADR-0017 mentions `BIGSERIAL`/`TIMESTAMPTZ`/`CHECK` (functionally equivalent;
   align consciously). Next: Stage 09 Session 3 (tests) after deps install
   (Session 4); Session 5 executes `schema.sql` and the real API.
-- **Last session:** 2026-12-16 — Stage 09 Session 4 (stack & tooling): runtime
-  `requirements.txt` (fastapi, uvicorn, psycopg[binary], jinja2, pydantic) and
-  pinned `requirements-dev.txt` (pytest, httpx, coverage, ruff, black, flake8,
-  mypy, bandit, pip-audit, pre-commit; gitleaks noted as Go binary),
-  `pyproject.toml` (Black 88 / Ruff E4,E7,E9,F / MyPy) + `.flake8`
-  (88, E203/W503), `.env.example`; deps installed, black/flake8/ruff/mypy
-  pass; TestClient smoke of the no-DB paths (503/401/422) and template
-  render check. Branch `production` local, no commit/push.
-- **Repo state (verified by fetch 2026-12-16):** `develop` = `df7bbe7` =
-  `github/develop` = `gitlab/develop`; `production` (local) = `develop`;
-  `git diff` between `develop` and `github/master` / `gitlab/master` = 0
-  (master SHAs differ by mirror merge commits; `gitlab/master` moved
-  `d13e8c4..dab81a0` on this fetch). Working tree on `production`:
-  `schema.sql` + these doc updates, **uncommitted** — commit/push only when
-  the student asks.
+- **Last session:** 2026-12-17 — Stage 09 Session 3 unit tests: created
+  `test_app.py` (17 tests for `_success_rate`, no-DB helpers and Pydantic
+  contracts), excluded it from Bandit in both pipelines, verified `pytest -q`
+  21 passed + Black/Flake8/Ruff/Bandit/MyPy clean; documented in stage 09 and
+  session-log, then committed/pushed to both remotes; Previous 2026-12-17 —
+  Stage 09 CI fix + develop→master merge on both remotes: the lint job in
+  `.github/workflows/ci.yml` / `.gitlab-ci.yml`
+  now installs `requirements.txt -r requirements-dev.txt` (mypy import
+  resolution); CI green after the fix (lint/test/security/docker success on
+  the GitHub push run and the PR run); `develop` (fa1ab45) merged into
+  `master` on both remotes (github master `2070099`, gitlab master
+  `673f1b0`).
+- **Repo state (verified by fetch 2026-12-17):** `develop` = `fa1ab45` =
+  `github/develop` = `gitlab/develop`; `master` = `2070099` (github) /
+  `673f1b0` (gitlab) — different SHAs, identical content (`git diff
+  develop master` = 0 on both; `git diff github/master gitlab/master` = 0).
+  Working tree clean on `develop` after the Session 3 unit-test commit and
+  push to both remotes.
 
 ---
 

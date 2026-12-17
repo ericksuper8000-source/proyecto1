@@ -28,5 +28,5 @@ security:
   image: python:3.11
   script:
     - pip install -r requirements-dev.txt
-    - bandit -r . -x "./__pycache__,./test_principal.py"
+    - bandit -r . -x "./__pycache__,./test_principal.py,./test_app.py"
     - pip-audit -r requirements.txt -r requirements-dev.txt
