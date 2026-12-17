@@ -82,7 +82,7 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 ## 2026-12-17 — CI fix: lint job must install runtime dependencies (MyPy import resolution)
 
 **Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 (CI repair, after the merge of `production` → `develop`).
-Branch at close: `develop` (local). The fix is not committed/pushed yet.
+Branch at close: `develop` at `5b5bbe3` (committed and pushed to github + gitlab).
 
 **What was wrong:** the CI runs for `01cf10c` (push run + PR #77 on GitHub; the GitLab mirror pipeline is equivalent) failed: job `lint` failed at step "Ejecutar MyPy"; `test`, `security` passed; `docker` skipped (`needs: [lint, test, security]`). The lint job installed only `requirements-dev.txt`, but `mypy .` must resolve the imports in `app/main.py` (`fastapi`, `pydantic`, `jinja2`, `psycopg`). With `--ignore-missing-imports`, mypy found no other errors in the 6 source files, so the only lint failure was the missing imports.
 
@@ -94,7 +94,7 @@ Branch at close: `develop` (local). The fix is not committed/pushed yet.
 
 **Docs updated:** `docs/stages/stage-09-deploy-journal.md` (row in "Commands I used"; problem row; `mypy app` → `mypy .` correction).
 
-**Next:** commit + push `develop` to both remotes (github + gitlab) to re-run the CI; then the `docker` job can run (it was skipped because `lint` failed).
+**Next:** the CI re-run after the push is green (GitHub push run + PR run: lint, test, security, docker all success). Open item: the `docker` job builds the image from the old root `Dockerfile` (toy app `Principal.py`), not the Deploy Journal app (`app/`) — that is Session 5 ("Dockerfile v2"). GitLab MR #78 exists but could not be inspected (project not accessible via API/web).
 
 ---
 
