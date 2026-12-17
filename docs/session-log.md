@@ -79,6 +79,81 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-17 — Stage 09 Session 3 (part 1): unit tests for Deploy Journal
+
+**Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 Session 3 (unit tests, first block).
+Branch at close: `develop` (committed and pushed to `github` and `gitlab` on explicit student request).
+
+**What was done:**
+- Created `test_app.py` with **17 unit tests** for the pure logic and API contracts:
+  `_success_rate` (normal, all-success, zero-total, rounding), the no-DB helpers
+  `_database_ok` / `_fetch_deployments` with `DATABASE_URL` removed via
+  `monkeypatch`, `HealthResponse`, `DeploymentResponse`, `StatsResponse`, and
+  `DeploymentCreate` validation (invalid status, empty/overlong version,
+  `environment_id=0`, empty `deployed_by`).
+- Added `./test_app.py` to the Bandit exclusion in `.github/workflows/ci.yml` and
+  `.gitlab-ci.yml`, mirroring the existing exclusion for `test_principal.py`
+  (pytest `assert` statements in test files are intentional).
+- Documented the work in `docs/stages/stage-09-deploy-journal.md` (checklist,
+  report, commands, evidence) and updated `docs/execution-plan.md`.
+
+**Verification:**
+- `python -m pytest -q` → **21 passed** (17 new + 4 existing toy tests).
+- `black --check .`, `flake8 .`, `ruff check .` → clean.
+- `bandit -r . -x "./__pycache__,./test_principal.py,./test_app.py"` → clean.
+- `mypy --ignore-missing-imports .` → clean locally; CI installs `psycopg` from
+  `requirements.txt`, so the pipeline runs plain `mypy .`.
+
+**Still open in Session 3:** API tests with `TestClient` (httpx), the PostgreSQL
+service container in CI, and the coverage gate ≥ 80 % on app code.
+
+**Commit / push:** committed on `develop` and pushed to both remotes (the
+sync-only preference was explicitly overridden by the student for this session).
+
+---
+
+## 2026-12-17 — Memory sync complete; next step: Stage 09 Session 3 (tests)
+
+**Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 (memory close).
+Branch at close: `develop` = `fa1ab45`; `master` = `2070099` (github) /
+`673f1b0` (gitlab) — different SHAs, identical content (mirror divergence
+is expected; parity is content-based).
+
+**What happened:**
+- Memory folder (`E:\Datos\IA\CICD - Project`) synchronized with the repo:
+  all 69 repo files copied; verified byte-identical (sha256) for every file.
+  Only 3 legacy files remain extra in `_archive/` (not in the repo).
+- Repo doc updates for today recorded: session-log entry for the
+  develop→master merge; execution-plan Current Status / Last completed item /
+  Last session / Repo state updated.
+- Caches (`.mypy_cache`, `.pytest_cache`, `.ruff_cache`, `__pycache__/`)
+  removed from the repo.
+
+**Next objective (for tomorrow):** Stage 09 Session 3 — write the unit tests
+of the Deploy Journal app (`app/main.py`, `app/schemas.py`,
+`app/templates/index.html`) using the installed deps (pytest, httpx).
+Current `pytest` only collects the 4 toy tests of `test_principal.py`.
+
+---
+
+## 2026-12-17 — develop → master merge on both remotes (github + gitlab)
+
+**Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 (merge/close of the session: production → develop → master on both mirrors).
+Branch at close: `develop` at `fa1ab45`; `master` at `2070099` (github) / `673f1b0` (gitlab) — different SHAs, identical content (mirror divergence is expected; parity is content-based).
+
+**What happened:**
+- After the CI fix push (`5b5bbe3`) and the docs correction commit (`fa1ab45`), the GitHub PR #77 (develop → master) was merged: github `master` = `8b757f7`, then develop was merged into master again to include `fa1ab45`: github `master` = `2070099`.
+- The GitLab MR (develop → master) was merged: gitlab `master` = `dba8b9c`, then develop was merged into master again to include `fa1ab45`: gitlab `master` = `673f1b0`.
+- Verified: `git diff develop github/master` = empty; `git diff develop gitlab/master` = empty; `git diff github/master gitlab/master` = empty.
+- Local branches: `develop` at `fa1ab45`; `master` at `673f1b0` (gitlab state).
+
+**Verification of parity (all empty diffs):**
+- `git diff develop github/master`
+- `git diff develop gitlab/master`
+- `git diff github/master gitlab/master`
+
+---
+
 ## 2026-12-17 — CI fix: lint job must install runtime dependencies (MyPy import resolution)
 
 **Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 (CI repair, after the merge of `production` → `develop`).
