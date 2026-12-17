@@ -45,12 +45,17 @@ stages — it tells you exactly where the project is and what to do next.
   `.env.example`; dependencies installed, black/flake8/ruff/mypy pass on
   the repo, CI green after the lint-job install fix (lint/test/security/docker
   all success); real DB execution still pending Session 5.
-  Session 3 unit tests done 2026-12-17 (`test_app.py`: 17 tests; `pytest -q`
-  21 passed incl. the 4 toy tests); API tests + PostgreSQL service container
-  still pending. Next: Session 3 — API tests with `TestClient` (httpx).
-- **Last completed item:** 2026-12-17 — Stage 09 Session 3 unit tests
-  (`test_app.py`: 17 tests; `pytest -q` 21 passed) + documentation; Previous
-  2026-12-17 — CI fix (lint job installs
+  Session 3 done 2026-12-17 except the coverage gate: 17 unit tests, 13 API
+  tests with `TestClient`, and a `postgres:16` service container in both CI
+  pipelines with 5 real-DB integration tests (`pytest -q` → 34 passed,
+  5 skipped locally because the DB service only exists in CI). Next: Session 3
+  — coverage gate ≥ 80 % with `pytest-cov`.
+- **Last completed item:** 2026-12-17 — Stage 09 Session 3 API tests + PostgreSQL
+  service container in CI (34 passed, 5 DB tests skipped locally, run in CI);
+  Previous 2026-12-17 — `develop` → `master` integration on both
+  remotes (`master` = `a518bed`; content parity with `develop` verified);
+  Previous 2026-12-17 — Stage 09 Session 3 unit tests (`test_app.py`: 17 tests;
+  `pytest -q` 21 passed) + documentation; Previous 2026-12-17 — CI fix (lint job installs
   `requirements.txt -r requirements-dev.txt`) + `develop` merged into
   `master` on both remotes (github master `2070099`, gitlab master
   `673f1b0`; content parity verified); Previous: Session 4 stack & tooling
@@ -81,9 +86,17 @@ stages — it tells you exactly where the project is and what to do next.
 - **Blockers / open questions:** none blocking. Known drift to resolve before first
   execution (Session 5): `schema.sql` uses `IDENTITY`/`TIMESTAMP`/ENUM while
   ADR-0017 mentions `BIGSERIAL`/`TIMESTAMPTZ`/`CHECK` (functionally equivalent;
-  align consciously). Next: Stage 09 Session 3 (tests) after deps install
-  (Session 4); Session 5 executes `schema.sql` and the real API.
-- **Last session:** 2026-12-17 — Stage 09 Session 3 unit tests: created
+  align consciously). Next: Stage 09 Session 3 — coverage gate ≥ 80 % with
+  `pytest-cov`; Session 5 executes `schema.sql` and the real API.
+- **Last session:** 2026-12-17 — Stage 09 Session 3 API tests + DB integration:
+  added 13 `TestClient` tests and a `postgres:16` service container to both CI
+  pipelines (`schema.sql` applied before `pytest`), plus 5 real-DB integration
+  tests; verified `pytest -q` 34 passed / 5 skipped locally and all gates clean;
+  Previous 2026-12-17 — integration close: reconciled the two mirrored
+  `master` histories (`d8cd970`), merged `develop` into `master` (`a518bed`) and
+  pushed to GitHub + GitLab; verified `git diff develop master` = 0 and all gates
+  green on the merged tree (21 tests passed); active branch `develop`; Previous
+  2026-12-17 — Stage 09 Session 3 unit tests: created
   `test_app.py` (17 tests for `_success_rate`, no-DB helpers and Pydantic
   contracts), excluded it from Bandit in both pipelines, verified `pytest -q`
   21 passed + Black/Flake8/Ruff/Bandit/MyPy clean; documented in stage 09 and
@@ -95,12 +108,12 @@ stages — it tells you exactly where the project is and what to do next.
   the GitHub push run and the PR run); `develop` (fa1ab45) merged into
   `master` on both remotes (github master `2070099`, gitlab master
   `673f1b0`).
-- **Repo state (verified by fetch 2026-12-17):** `develop` = `fa1ab45` =
-  `github/develop` = `gitlab/develop`; `master` = `2070099` (github) /
-  `673f1b0` (gitlab) — different SHAs, identical content (`git diff
-  develop master` = 0 on both; `git diff github/master gitlab/master` = 0).
-  Working tree clean on `develop` after the Session 3 unit-test commit and
-  push to both remotes.
+- **Repo state (verified 2026-12-17):** active branch `develop` = `a50685b` =
+  `github/develop` = `gitlab/develop`; `master` = `a518bed` =
+  `github/master` = `gitlab/master` (two master-side merge commits: `d8cd970`,
+  `a518bed`). `git diff develop master` = 0 — identical content, different SHAs
+  only because of the merge commits. This commit moves `develop` to a new HEAD;
+  `master` stays at `a518bed` until the next integration.
 
 ---
 

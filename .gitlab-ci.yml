@@ -19,8 +19,22 @@ lint:
 test:
   stage: test
   image: python:3.11
+  services:
+    - postgres:16
+  variables:
+    POSTGRES_USER: deploy
+    POSTGRES_PASSWORD: deploy
+    POSTGRES_DB: deploy_journal
+    DATABASE_URL: postgresql://deploy:deploy@postgres:5432/deploy_journal
+    API_KEY: test-api-key
   script:
     - pip install -r requirements.txt -r requirements-dev.txt
+    - |
+      for i in $(seq 1 30); do
+        python -c "import os, psycopg; psycopg.connect(os.environ['DATABASE_URL'], connect_timeout=2).close()" && break
+        sleep 1
+      done
+    - python -c "import os, psycopg; from pathlib import Path; conn = psycopg.connect(os.environ['DATABASE_URL']); cur = conn.cursor(); cur.execute(Path('schema.sql').read_text()); conn.commit(); cur.close(); conn.close()"
     - pytest
 
 security:
