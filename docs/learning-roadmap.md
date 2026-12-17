@@ -138,7 +138,7 @@ the phase is **not** complete — regardless of how many checkboxes are ticked.
 - [ ] I can explain why containers are ephemeral and what `restart: always` does.
 - [ ] I can explain why persistence will matter in production (Phase 13).
 - [ ] I can explain **how each piece intervenes in the flow**: `docker build → image → registry → compose (decides) → engine (executes, pulls, creates) → Watchtower (recreates)` — and what breaks if one link disappears.
-- [ ] I can explain **Kubernetes conceptually**: what problem it solves when Compose is not enough (multi-host, scheduler, declarative state), how it compares to `docker compose up`, and why we do not install it (out of scope, reference only).
+- [ ] I can explain **Kubernetes conceptually**: what problem it solves when Compose is not enough (multi-host, scheduler, declarative state), and how it compares to `docker compose up`. (Hands-on practice is Phase 16, ADR-0019 — after the production Compose path is proven.)
 
 ---
 
@@ -241,6 +241,29 @@ the phase is **not** complete — regardless of how many checkboxes are ticked.
 
 ---
 
+## Phase 16 — Kubernetes/GitOps Lab (post-core, ADR-0019)
+
+- [ ] I can explain control-plane vs worker nodes, the scheduler, namespaces
+  and contexts — and why node-loss drills need a multi-node Minikube profile.
+- [ ] I can explain Deployment/Service/probes: why replicas + readiness +
+  a Service mean load balancing, and what liveness does differently.
+- [ ] I can explain requests/limits, HPA, PodDisruptionBudgets and
+  anti-affinity in terms of a failure each one prevents or bounds.
+- [ ] I can explain Ingress vs Service types, and where TLS terminates in the lab.
+- [ ] I can explain why PostgreSQL is the hard part (PVC/StatefulSet/operator
+  trade-offs) and prove backup/restore inside the cluster with counts.
+- [ ] I can package the app as a Helm chart with per-environment values and
+  install/upgrade/rollback it by version without `:latest` in prod values.
+- [ ] I can explain GitOps reconciliation: what ArgoCD syncs, what self-heal
+  reverts, and what an ApplicationSet generates from one template.
+- [ ] I can run timed drills (delete pod/service, drain/delete a node, bad
+  rollout) and report detection/recovery time + failed requests honestly —
+  including labelling single-node results as simulation, not HA.
+- [ ] I can state the promotion decision (Compose vs K8s production) from
+  measured drill criteria, and defend keeping the simpler path if it wins.
+
+---
+
 ## Progress Tracker
 
 | Phase | Self-assessment | Mentor validation | Date |
@@ -261,3 +284,4 @@ the phase is **not** complete — regardless of how many checkboxes are ticked.
 | 13 Hardening & Backups | ⬜ | ⬜ | |
 | 14 Observability | ⬜ | ⬜ | |
 | 15 Portfolio & Interview | ⬜ | ⬜ | |
+| 16 Kubernetes/GitOps Lab (post-core) | ⬜ | ⬜ | |

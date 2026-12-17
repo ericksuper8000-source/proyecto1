@@ -1,0 +1,12 @@
+# Development/test dependencies (pinned).
+pytest==9.2.0
+httpx==0.29.0
+coverage==7.18.0
+ruff==0.17.7
+black==26.12.0
+flake8==7.5.0
+mypy==2.5.0
+bandit==1.9.4
+pip-audit==2.10.1
+pre-commit==4.7.0
+# gitleaks is a Go binary, not a pip package; install it separately in CI (free).

@@ -3,7 +3,7 @@
 > Turning a small Python application into a fully automated, containerized, multi-registry, production-deployed software delivery pipeline — stage by stage, publicly documented from day one.
 
 **Type:** Practical learning project + professional portfolio
-**Duration:** ~6–8 weeks remain (route v2, 5 sessions/week, ~2 h each)
+**Duration:** ~7–10 weeks remain (route v2.2 incl. the Phase 16 lab, 5 sessions/week, ~2 h each)
 **Language:** English (public documentation)
 
 ---
@@ -41,6 +41,11 @@ Then, stage by stage, the story unfolds:
     Telegram alert that reaches the phone (Phase 14, ADR-0011).
 13. The repository ends as a curated, demo-able, interview-ready portfolio
     (Phase 15, ADR-0014).
+14. **After the portfolio**, a segregated Kubernetes/GitOps lab (Phase 16,
+    ADR-0019) practices Minikube multi-node → Helm → ArgoCD/ApplicationSets →
+    Ingress with timed failure drills, then replicates the same Git source to
+    k3s on the owned Hetzner server — honest about node-count limits, and
+    promoted only if measured drills beat the Compose production path.
 
 Every step is documented with evidence, screenshots, and the reasoning behind each
 decision. This is not a tutorial; it is a complete engineering journey.
@@ -79,6 +84,9 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 ```
 .
 ├── AGENTS.md                     # Operating manual for any AI mentor working on this repo
+├── .env.example                  # Environment template (DATABASE_URL + API_KEY)
+├── .flake8                       # Flake8 config (max-line-length 88, E203/W503 ignored)
+├── app/                          # Deploy Journal app (main.py, schemas.py, templates/)
 ├── docs/
 │   ├── project-specification.md  # Vision, scope, success criteria
 │   ├── mentor-constitution.md    # Pedagogical & technical principles of the mentor
@@ -88,6 +96,10 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 │   ├── environment.md            # Local environment (Windows host, Docker Desktop, C:\Repo2)
 │   ├── adr/                      # Architecture Decision Records
 │   └── stages/                   # One document per stage
+├── pyproject.toml                # Black (88) / Ruff (E4,E7,E9,F) / MyPy config
+├── requirements.txt             # Runtime dependencies (pinned)
+├── requirements-dev.txt         # Dev dependencies (pinned)
+├── schema.sql                    # PostgreSQL baseline (Phase 9 Session 1)
 ├── screenshots/                  # Evidence, one folder per stage
 ├── scripts/                      # Scripts created during stages
 └── .gitignore
@@ -102,7 +114,8 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 
 > **Route v2.1 (2026-10-29):** product-first (ADR-0015/0016) — the product (Deploy
 > Journal) is built in Phase 9 before any infrastructure; Phase 10 provisions the VPS
-> sized from it. See `docs/execution-plan.md` and the Priority Action List.
+> sized from it. **v2.2 (2026-12-16, ADR-0019)** adds Phase 16 (Kubernetes/GitOps
+> lab) after Phase 15. See `docs/execution-plan.md` and the Priority Action List.
 
 | Phase | Topic | Status |
 |---|---|---|
@@ -122,6 +135,7 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 | 13 | Hardening: Nginx, HTTPS, backups | ⬜ Pending |
 | 14 | Observability & Alerting | ⬜ Pending |
 | 15 | Portfolio & Interview Packaging | ⬜ Pending |
+| 16 | Kubernetes/GitOps Lab (Minikube → Hetzner k3s) | ⬜ Pending (post-core) |
 
 > **Live status:** see [`docs/execution-plan.md`](docs/execution-plan.md) — the single
 > source of truth for what is done and what is next.
@@ -151,9 +165,9 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 
 ## First Steps
 
-1. Read [`docs/execution-plan.md`](docs/execution-plan.md) → **Current Status** (Phase 9 — Deploy Journal, route v2.1).
+1. Read [`docs/execution-plan.md`](docs/execution-plan.md) → **Current Status** (Phase 9 — Deploy Journal, route v2.2).
 2. Read [`docs/adr/0015-application-deploy-journal.md`](docs/adr/0015-application-deploy-journal.md) and [`docs/adr/0016-product-first-phase-order-v21.md`](docs/adr/0016-product-first-phase-order-v21.md).
-3. Start **Stage 09 — Session 1** ([`docs/stages/stage-09-deploy-journal.md`](docs/stages/stage-09-deploy-journal.md)).
+3. Continue **Stage 09 — Session 3** (tests) ([`docs/stages/stage-09-deploy-journal.md`](docs/stages/stage-09-deploy-journal.md)); the Session 4 stack files are in place (`requirements.txt`, `requirements-dev.txt`, `pyproject.toml`, `.flake8`, `.env.example`), and Session 1's schema baseline execution test lands in Session 5.
 
 ---
 

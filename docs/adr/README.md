@@ -45,6 +45,8 @@ Do **not** write an ADR for routine tasks ("installed a text editor").
 | 0014 | Accepted | [Public repository curation (portfolio presentation)](0014-public-repo-curation.md) |
 | 0015 | Accepted | [Application definition: Deploy Journal](0015-application-deploy-journal.md) |
 | 0016 | Accepted | [Product-first engineering & phase order v2.1](0016-product-first-phase-order-v21.md) |
+| 0018 | Accepted | [Database operation model: versioned baseline, private volume, tested backups](0018-database-operation-model.md) |
+| 0019 | Accepted | [Post-core Kubernetes/GitOps lab (Phase 16: Minikube → Hetzner k3s)](0019-kubernetes-gitops-lab-phase16.md) |
 
 ## Naming & workflow
 
