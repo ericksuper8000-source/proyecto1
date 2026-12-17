@@ -79,6 +79,25 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-17 — CI fix: lint job must install runtime dependencies (MyPy import resolution)
+
+**Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 (CI repair, after the merge of `production` → `develop`).
+Branch at close: `develop` (local). The fix is not committed/pushed yet.
+
+**What was wrong:** the CI runs for `01cf10c` (push run + PR #77 on GitHub; the GitLab mirror pipeline is equivalent) failed: job `lint` failed at step "Ejecutar MyPy"; `test`, `security` passed; `docker` skipped (`needs: [lint, test, security]`). The lint job installed only `requirements-dev.txt`, but `mypy .` must resolve the imports in `app/main.py` (`fastapi`, `pydantic`, `jinja2`, `psycopg`). With `--ignore-missing-imports`, mypy found no other errors in the 6 source files, so the only lint failure was the missing imports.
+
+**Fix:** `.github/workflows/ci.yml` and `.gitlab-ci.yml` — the lint job install step now runs `pip install -r requirements.txt -r requirements-dev.txt` (same as the test job).
+
+**Verification (clean venv, only the requirements files installed):**
+- `flake8 .` → clean; `black --check .` → 6 files unchanged; `ruff check .` → all passed; `mypy .` → no issues in 6 source files.
+- `pytest` → 4 passed (`test_principal.py`); `bandit -r . -x "./__pycache__,./test_principal.py"` → no issues; `pip-audit -r requirements.txt -r requirements-dev.txt` → no known vulnerabilities.
+
+**Docs updated:** `docs/stages/stage-09-deploy-journal.md` (row in "Commands I used"; problem row; `mypy app` → `mypy .` correction).
+
+**Next:** commit + push `develop` to both remotes (github + gitlab) to re-run the CI; then the `docker` job can run (it was skipped because `lint` failed).
+
+---
+
 ## 2026-12-16 — Stage 09 Session 4: stack & tooling (requirements, pyproject, .flake8, .env.example)
 
 **Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 (Session 4).

@@ -185,8 +185,9 @@ must be built around this product — not the other way around."*
 | (file edit) `schema.sql` | Create the Session 1 baseline: two tables, seed, ENUM status, FK, indexes |
 | (file edit) `app/main.py` + `app/schemas.py` + `app/templates/index.html` | Session 2 API contract: `GET /health`, list, create (X-API-Key), detail, stats, and the Jinja2 timeline page — stub-verified (deps not installed yet); template render checked with a temporary jinja2 install |
 | `pip install -r requirements.txt -r requirements-dev.txt` | Session 4: install the runtime + dev dependencies (pinned versions from the new requirements files) |
-| `black --check .` / `flake8 .` / `ruff check .` / `mypy app` | Verify the tool config from `pyproject.toml` / `.flake8` on the repo (all pass) |
+| `black --check .` / `flake8 .` / `ruff check .` / `mypy .` | Verify the tool config from `pyproject.toml` / `.flake8` on the repo (all pass) |
 | (file edit) `.github/workflows/ci.yml`, `.gitlab-ci.yml` | Corregir instalación de deps tras mover pytest a `requirements-dev.txt` (lint/security desde `requirements-dev.txt`; test instala `requirements.txt -r requirements-dev.txt`; `pip-audit` audita ambos) |
+| (file edit) `.github/workflows/ci.yml`, `.gitlab-ci.yml` (job de lint) | El job de lint instala `requirements.txt -r requirements-dev.txt` porque `mypy .` necesita resolver los imports runtime (`fastapi`, `pydantic`, `jinja2`, `psycopg`) |
 | (file edit) `docs/environment.md`, `README.md` | Actualizar el árbol de archivos / Repository Layout / First Steps |
 | `git status` | Evidence: `schema.sql` untracked (`??`) on `production`, no commit/push without explicit instruction |
 
@@ -198,6 +199,7 @@ must be built around this product — not the other way around."*
 | Type drift vs ADR-0017: file uses `IDENTITY`/`TIMESTAMP`/`ENUM`, ADR-0017 mentions `BIGSERIAL`/`TIMESTAMPTZ`/`CHECK` | Compared `schema.sql` against ADR-0017 §Consequences (2026-12-16) | Functionally equivalent for the MVP; align consciously before first execution (Session 5) and note the decision in session-log |
 | FastAPI/Pydantic/psycopg/jinja2 not installed (deps arrive in Session 4) | Logic was verified with stub modules (fake fastapi/pydantic/psycopg/fastapi.templating); template render checked with a temporary jinja2 install (3.1.6, then removed) | No real execution yet; real run is Session 4 (deps) + Session 5 (PostgreSQL) |
 | VS Code incident while opening `schema.sql`: an unrequested `code` launch coincided with a VS Code update and replaced the student's open workspace window | Read-only inspection of VS Code `workspaceStorage` history identified the last saved workspace (`C:\Repo`, 4 editors); a new session was created at 16:29–16:30 during `vscode-updating` | Reopened the `C:\Repo` workspace (4 files restored), then reopened `schema.sql` with `-r` in the **same** session; verified 5 serialized editors. Rule reinforced: never open GUI apps unrequested |
+| Job `lint` falló en el step "Ejecutar MyPy" (missing imports) | El job de lint instalaba solo `requirements-dev.txt`; `mypy .` no podía resolver `fastapi`/`pydantic`/`jinja2`/`psycopg` en `app/main.py` | Se corrigió el job de lint en ambos repos para instalar `requirements.txt -r requirements-dev.txt`; verificado en venv limpio (flake8/black/ruff/mypy/pytest/bandit/pip-audit pasan) |
 
 ### Lessons learned / self-explanation
 
