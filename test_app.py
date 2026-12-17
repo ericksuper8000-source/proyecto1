@@ -5,7 +5,14 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from app.main import _database_ok, _fetch_deployments, _success_rate, app
+from app.main import (
+    _database_ok,
+    _fetch_deployment,
+    _fetch_deployments,
+    _insert_deployment,
+    _success_rate,
+    app,
+)
 from app.schemas import (
     DeploymentCreate,
     DeploymentResponse,
@@ -314,3 +321,202 @@ def test_create_rejects_unknown_environment(db_client):
     )
     assert response.status_code == 422
     assert response.json() == {"detail": "environment_id does not exist"}
+
+
+DEPLOYMENT_ROW = {
+    "id": 1,
+    "version": "v1.2.3",
+    "environment_id": 1,
+    "environment_name": "dev",
+    "status": "success",
+    "message": None,
+    "deployed_by": "ci",
+    "created_at": datetime(2026, 12, 17, 10, 30),
+}
+STATS_TOTAL_ROW = {
+    "total_deployments": 1,
+    "successful_deployments": 1,
+    "last_deployment_at": datetime(2026, 12, 17, 10, 30),
+}
+STATS_ENV_ROW = {
+    "environment_id": 1,
+    "environment_name": "dev",
+    "total_deployments": 1,
+    "successful_deployments": 1,
+}
+
+
+class FakeCursor:
+    def __init__(self, one=None, all_rows=None, one_sequence=None):
+        self.one = one
+        self.all_rows = all_rows or []
+        self.one_sequence = list(one_sequence or [])
+
+    def execute(self, query, params=None):
+        self.query = query
+
+    def fetchone(self):
+        if self.one_sequence:
+            return self.one_sequence.pop(0)
+        return self.one
+
+    def fetchall(self):
+        return self.all_rows
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class FakeConnection:
+    def __init__(self, cursor):
+        self.cursor_obj = cursor
+
+    def execute(self, query, params=None):
+        return None
+
+    def cursor(self, row_factory=None):
+        return self.cursor_obj
+
+    def commit(self):
+        return None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+def fake_connect(cursor):
+    def connect(*args, **kwargs):
+        return FakeConnection(cursor)
+
+    return connect
+
+
+@pytest.fixture
+def fake_db(monkeypatch):
+    import psycopg
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://fake/fake")
+    monkeypatch.setattr(
+        psycopg,
+        "connect",
+        fake_connect(FakeCursor(one=DEPLOYMENT_ROW, all_rows=[DEPLOYMENT_ROW])),
+    )
+
+
+@pytest.fixture
+def fake_api_client(fake_db, monkeypatch):
+    monkeypatch.setenv("API_KEY", API_KEY)
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def stats_api_client(monkeypatch):
+    import psycopg
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://fake/fake")
+    monkeypatch.setenv("API_KEY", API_KEY)
+    cursor = FakeCursor(one=STATS_TOTAL_ROW, all_rows=[STATS_ENV_ROW])
+    monkeypatch.setattr(psycopg, "connect", fake_connect(cursor))
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def test_database_ok_true_with_fake_db(fake_db):
+    assert _database_ok() is True
+
+
+def test_fetch_deployments_success_with_fake_db(fake_db):
+    result = _fetch_deployments(limit=10)
+    assert result[0].version == "v1.2.3"
+
+
+def test_fetch_deployment_success_with_fake_db(fake_db):
+    assert _fetch_deployment(1).id == 1
+
+
+def test_fetch_deployment_not_found(monkeypatch):
+    import psycopg
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://fake/fake")
+    monkeypatch.setattr(psycopg, "connect", fake_connect(FakeCursor(one=None)))
+    assert _fetch_deployment(999) == "not_found"
+
+
+def test_insert_deployment_success(monkeypatch):
+    import psycopg
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://fake/fake")
+    cursor = FakeCursor(one_sequence=[{"ok": 1}, DEPLOYMENT_ROW])
+    monkeypatch.setattr(psycopg, "connect", fake_connect(cursor))
+    assert _insert_deployment(DeploymentCreate(**DEPLOYMENT_PAYLOAD)).id == 1
+
+
+def test_insert_deployment_invalid_environment(monkeypatch):
+    import psycopg
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://fake/fake")
+    monkeypatch.setattr(
+        psycopg, "connect", fake_connect(FakeCursor(one_sequence=[None]))
+    )
+    assert _insert_deployment(DeploymentCreate(**DEPLOYMENT_PAYLOAD)) == (
+        "invalid_environment"
+    )
+
+
+def test_fetch_stats_success(stats_api_client):
+    response = stats_api_client.get("/api/stats")
+    assert response.status_code == 200
+    assert response.json()["success_rate"] == 100.0
+
+
+def test_health_ok_with_fake_db(fake_api_client):
+    response = fake_api_client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "database": "ok"}
+
+
+def test_api_success_paths_with_fake_db(fake_api_client):
+    listing = fake_api_client.get("/api/deployments")
+    assert listing.status_code == 200
+    assert listing.json()[0]["version"] == "v1.2.3"
+
+    detail = fake_api_client.get("/api/deployments/1")
+    assert detail.status_code == 200
+
+    created = fake_api_client.post(
+        "/api/deployments",
+        json=DEPLOYMENT_PAYLOAD,
+        headers={"X-API-Key": API_KEY},
+    )
+    assert created.status_code == 201
+
+
+def test_timeline_page_with_fake_db(fake_api_client):
+    response = fake_api_client.get("/")
+    assert response.status_code == 200
+    assert "v1.2.3" in response.text
+
+
+def test_create_deployment_db_failure_is_503(monkeypatch):
+    import psycopg
+
+    def broken_connect(*args, **kwargs):
+        raise OSError("db down")
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://fake/fake")
+    monkeypatch.setenv("API_KEY", API_KEY)
+    monkeypatch.setattr(psycopg, "connect", broken_connect)
+    with TestClient(app) as test_client:
+        response = test_client.post(
+            "/api/deployments",
+            json=DEPLOYMENT_PAYLOAD,
+            headers={"X-API-Key": API_KEY},
+        )
+    assert response.status_code == 503

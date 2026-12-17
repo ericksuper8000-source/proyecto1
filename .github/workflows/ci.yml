@@ -72,8 +72,8 @@ jobs:
       - name: Aplicar schema.sql a la base de prueba
         run: python -c "import os, psycopg; from pathlib import Path; conn = psycopg.connect(os.environ['DATABASE_URL']); cur = conn.cursor(); cur.execute(Path('schema.sql').read_text()); conn.commit(); cur.close(); conn.close()"
 
-      - name: Ejecutar tests
-        run: pytest
+      - name: Ejecutar tests con cobertura (>= 80 %)
+        run: pytest --cov=app --cov-report=term-missing --cov-fail-under=80
 
   security:
     runs-on: ubuntu-latest

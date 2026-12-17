@@ -35,7 +35,7 @@ test:
         sleep 1
       done
     - python -c "import os, psycopg; from pathlib import Path; conn = psycopg.connect(os.environ['DATABASE_URL']); cur = conn.cursor(); cur.execute(Path('schema.sql').read_text()); conn.commit(); cur.close(); conn.close()"
-    - pytest
+    - pytest --cov=app --cov-report=term-missing --cov-fail-under=80
 
 security:
   stage: security
