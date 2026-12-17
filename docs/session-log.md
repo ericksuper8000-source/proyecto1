@@ -79,6 +79,73 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-17 — Stage 09 Session 5 (complete): Dockerfile v2 + Compose with PostgreSQL
+
+**Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 Session 5 (container & local stack).
+Branch: `develop` (documents/code updated locally; runtime verified in Docker).
+
+**What was done:**
+- Rewrote `Dockerfile`: base pinned to the multi-arch digest
+  `python:3.11-slim@sha256:7032841967d…`, deps before code, `COPY app/`,
+  non-root `appuser`, `EXPOSE 8000`, `HEALTHCHECK` on `GET /health`, and
+  `CMD uvicorn app.main:app --host 0.0.0.0 --port 8000`. It now packages the
+  real app instead of the toy `Principal.py`.
+- Rewrote `docker-compose.yml` as `app` + `postgres:16`: named volume
+  `postgres_data`, `schema.sql` mounted into `docker-entrypoint-initdb.d`
+  (applied only on an empty volume), DB port **not** published, `depends_on` with
+  `service_healthy`, and `DATABASE_URL`/`API_KEY` from the environment.
+  Watchtower was removed: local builds use `build: .` and production CD is
+  pipeline-driven (ADR-0013).
+- Updated `.env.example` with `POSTGRES_*`, `DATABASE_URL` (host `db`) and
+  `API_KEY`; `.env` stays gitignored.
+
+**Verification:**
+- `docker compose config` → renders both services, volumes, healthcheck and
+  network correctly. YAML parses; `pytest --cov=app --cov-fail-under=80` still
+  passes (45 passed, 5 skipped, 93,75 %).
+- After `docker desktop start` + `docker info`, `docker compose up -d` ran
+  cleanly. `docker compose ps`: `app` and `db` **Up (healthy)**.
+  `curl localhost:8000/health` → **200** `{"status":"ok","database":"ok"}`.
+- Real write-path smoke test: `POST /api/deployments` with `X-API-Key` created
+  a row; list, stats and the timeline page reflected it. The smoke row was then
+  deleted and the orphaned `watchtower` container from the old toy stack was
+  removed (`docker rm -f watchtower`), leaving a clean two-service stack.
+
+**Next:** Session 6 — CI/CD v2 (ADR-0013).
+
+**Commit / push:** not committed/pushed in this documentation update.
+
+---
+
+## 2026-12-17 — Stage 09 Session 3 (close): 80 % coverage gate + integration into master
+
+**Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 Session 3 (coverage gate close).
+Branches at close: `develop` = `a9c11d6`; `master` = `81cf890`.
+
+**What was done:**
+- Added `pytest-cov==7.1.0` to `requirements-dev.txt` and changed the `test` job
+  in both pipelines to run
+  `pytest --cov=app --cov-report=term-missing --cov-fail-under=80`.
+- Added 11 fake-DB unit tests (patched `psycopg.connect`) so the DB helper paths
+  in `app/main.py` are covered locally too, not only in CI.
+- Added `.coverage` to `.gitignore`.
+- Pushed `develop` (`b4875ea..a9c11d6`) to GitHub and GitLab, then merged it into
+  `master` (`80b1a5b..81cf890`) and pushed `master` to both remotes.
+  `git diff develop master` = 0 (identical content).
+
+**Verification:**
+- `pytest --cov=app --cov-fail-under=80` → **45 passed, 5 skipped**, coverage
+  **93,75 %** (app/main.py 92 %, app/schemas.py 100 %) — gate reached.
+- Black, Flake8, Ruff, MyPy, Bandit, pip-audit → clean; both CI YAMLs parse.
+
+**Exact current state:** Phase 9, Stage 09 — Session 3 complete. Next: Session 5
+(Dockerfile v2 + `docker-compose.yml` with app + PostgreSQL), then Sessions 6–8.
+
+**Commit / push:** `a9c11d6` on `develop` and merge `81cf890` on `master`, both
+pushed to GitHub and GitLab.
+
+---
+
 ## 2026-12-17 — Stage 09 Session 3 (part 2): API tests + PostgreSQL service container
 
 **Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 Session 3 (API tests and DB integration).

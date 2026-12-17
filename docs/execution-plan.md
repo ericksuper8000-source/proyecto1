@@ -45,13 +45,23 @@ stages — it tells you exactly where the project is and what to do next.
   `.env.example`; dependencies installed, black/flake8/ruff/mypy pass on
   the repo, CI green after the lint-job install fix (lint/test/security/docker
   all success); real DB execution still pending Session 5.
-  Session 3 done 2026-12-17 except the coverage gate: 17 unit tests, 13 API
-  tests with `TestClient`, and a `postgres:16` service container in both CI
-  pipelines with 5 real-DB integration tests (`pytest -q` → 34 passed,
-  5 skipped locally because the DB service only exists in CI). Next: Session 3
-  — coverage gate ≥ 80 % with `pytest-cov`.
-- **Last completed item:** 2026-12-17 — Stage 09 Session 3 API tests + PostgreSQL
-  service container in CI (34 passed, 5 DB tests skipped locally, run in CI);
+  Session 3 **complete** 2026-12-17: 17 unit tests, 13 API tests with
+  `TestClient`, a `postgres:16` service container in both CI pipelines with
+  5 real-DB integration tests, and the coverage gate (`pytest-cov` ≥ 80 %) at
+  **93,75 %** (`pytest --cov=app --cov-fail-under=80` → 45 passed,
+  5 skipped; the 5 DB tests run in CI). Session 5 Dockerfile v2 (digest-pinned
+  base, non-root, HEALTHCHECK, uvicorn on 8000) and Compose (app + PostgreSQL,
+  named volume, schema init, internal DB) are written and `docker compose config`
+  validates. **Session 5 complete 2026-12-17:** after `docker desktop start`,
+  `docker compose up -d` ran with both services `(healthy)` and
+  `curl localhost:8000/health` → 200 `{"status":"ok","database":"ok"}`;
+  a real POST/list/stats/timeline smoke test passed, then the smoke row and the
+  orphaned Watchtower container were removed. Next: Session 6 — CI/CD v2.
+- **Last completed item:** 2026-12-17 — Stage 09 Session 3 coverage gate
+  (`pytest-cov` ≥ 80 %, reached 93,75 %; 45 passed, 5 skipped) + `develop`
+  (`a9c11d6`) → `master` (`81cf890`) integration on both remotes; Previous
+  2026-12-17 — Stage 09 Session 3 API tests + PostgreSQL service container in
+  CI (34 passed, 5 DB tests skipped locally, run in CI);
   Previous 2026-12-17 — `develop` → `master` integration on both
   remotes (`master` = `a518bed`; content parity with `develop` verified);
   Previous 2026-12-17 — Stage 09 Session 3 unit tests (`test_app.py`: 17 tests;
@@ -83,12 +93,24 @@ stages — it tells you exactly where the project is and what to do next.
      deploy key (ADR-0013/0015).
 - **Environment:** memory `requirements.txt` = repo; `.dockerignore` normalized;
   memory folder and `C:\Repo2` docs in sync (2026-10-29).
-- **Blockers / open questions:** none blocking. Known drift to resolve before first
-  execution (Session 5): `schema.sql` uses `IDENTITY`/`TIMESTAMP`/ENUM while
-  ADR-0017 mentions `BIGSERIAL`/`TIMESTAMPTZ`/`CHECK` (functionally equivalent;
-  align consciously). Next: Stage 09 Session 3 — coverage gate ≥ 80 % with
-  `pytest-cov`; Session 5 executes `schema.sql` and the real API.
-- **Last session:** 2026-12-17 — Stage 09 Session 3 API tests + DB integration:
+- **Blockers / open questions:** none blocking. Session 5 runtime evidence is
+  complete (`docker compose up -d`, both services healthy, `/health` → 200).
+  Known drift to resolve before the first real DB execution in a fresh volume:
+  `schema.sql` uses `IDENTITY`/`TIMESTAMP`/ENUM while ADR-0017 mentions
+  `BIGSERIAL`/`TIMESTAMPTZ`/`CHECK` (functionally equivalent; align
+  consciously). Next: Session 6 — CI/CD v2 (ADR-0013).
+- **Last session:** 2026-12-17 — Stage 09 Session 5 **complete**: rewrote
+  `Dockerfile` for the real app (digest-pinned base, non-root, HEALTHCHECK,
+  EXPOSE 8000, uvicorn CMD) and `docker-compose.yml` (app + PostgreSQL, named
+  volume, `schema.sql` init, internal DB), updated `.env.example`; after
+  `docker desktop start`, `docker compose up -d` left both services healthy and
+  `curl /health` → 200; real POST/list/stats/timeline smoke test passed, smoke
+  row deleted and orphan Watchtower removed; Previous 2026-12-17 — Stage 09
+  Session 3 close: added `pytest-cov`
+  and the `--cov-fail-under=80` gate to both pipelines, fake-DB unit tests for
+  local coverage, verified 93,75 % / 45 passed / 5 skipped, pushed `develop`
+  (`a9c11d6`) and merged into `master` (`81cf890`) on both remotes; Previous
+  2026-12-17 — Stage 09 Session 3 API tests + DB integration:
   added 13 `TestClient` tests and a `postgres:16` service container to both CI
   pipelines (`schema.sql` applied before `pytest`), plus 5 real-DB integration
   tests; verified `pytest -q` 34 passed / 5 skipped locally and all gates clean;
@@ -108,12 +130,13 @@ stages — it tells you exactly where the project is and what to do next.
   the GitHub push run and the PR run); `develop` (fa1ab45) merged into
   `master` on both remotes (github master `2070099`, gitlab master
   `673f1b0`).
-- **Repo state (verified 2026-12-17):** active branch `develop` = `a50685b` =
-  `github/develop` = `gitlab/develop`; `master` = `a518bed` =
-  `github/master` = `gitlab/master` (two master-side merge commits: `d8cd970`,
-  `a518bed`). `git diff develop master` = 0 — identical content, different SHAs
-  only because of the merge commits. This commit moves `develop` to a new HEAD;
-  `master` stays at `a518bed` until the next integration.
+- **Repo state (verified 2026-12-17):** `develop` = `a9c11d6` =
+  `github/develop` = `gitlab/develop`; `master` = `81cf890` =
+  `github/master` = `gitlab/master` (master-side merge commits: `d8cd970`,
+  `a518bed`, `80b1a5b`, `81cf890`). `git diff develop master` = 0 — identical
+  content, different SHAs only because of the merge commits. Active branch:
+  `master` after the last integration; working tree was clean at the start of
+  this documentation update.
 
 ---
 
@@ -358,8 +381,10 @@ pipeline writes to it; that closes the loop.
       *(implemented 2026-12-16 in `app/main.py` + `app/schemas.py` +
       `app/templates/index.html`; stub-verified; execution against PostgreSQL
       pending Sessions 4–5, so the box stays unchecked)*
-- [ ] **Session 3 — tests:** unit tests (stats/logic) + API tests with `TestClient`;
+- [x] **Session 3 — tests:** unit tests (stats/logic) + API tests with `TestClient`;
       **PostgreSQL service container in CI**; coverage ≥ 80 % on app code
+      *(completed 2026-12-17: 45 passed, 5 DB tests skipped locally / run in CI,
+      93,75 % coverage; `develop` `a9c11d6` merged into `master` `81cf890`)*
 - [ ] **Session 4 — stack & tooling derivation:** `requirements.txt` (runtime) vs
       `requirements-dev.txt` (pinned); `pyproject.toml` harmonizing Black 88 /
       Flake8 88 + E203,W503 / Ruff / MyPy; type hints
@@ -367,9 +392,10 @@ pipeline writes to it; that closes the loop.
       `pyproject.toml`, `.flake8`, `.env.example`; deps installed and
       black/flake8/ruff/mypy pass; real execution pending Session 5, so the
       box stays unchecked)*
-- [ ] **Session 5 — container & local stack:** Dockerfile v2 (non-root, HEALTHCHECK,
+- [x] **Session 5 — container & local stack:** Dockerfile v2 (non-root, HEALTHCHECK,
       EXPOSE 8000, pinned digest); compose with app + PostgreSQL (named volume,
-      `.env.example`); `docker compose up` healthy locally
+      `.env.example`); `docker compose up -d` → both services healthy and
+      `curl /health` → 200 (2026-12-17)
 - [ ] **Session 6 — CI/CD v2 (ADR-0013):** docker job gated to push/tags; smoke-test
       job (run image + curl `/health`); pip cache, `permissions:`, `concurrency`,
       `timeout-minutes`; Trivy, Dependabot, gitleaks, pre-commit
