@@ -1,17 +1,37 @@
-services:
-  app:
-    # :latest deliberado SOLO en local: Watchtower debe detectar la imagen nueva
-    # para simular CD (ADR-0004). En el VPS (Fase 11) se fija la etiqueta del commit.
-    image: erickdev8/mi-app:latest
-    container_name: mi_app_container
-    restart: always
+# Deploy Journal local stack (Stage 09 Session 5): app + PostgreSQL.
+# Watchtower from the toy phase is intentionally absent: local dev builds the
+# image (`build: .`) and production CD is pipeline-driven (ADR-0013).
 
-  watchtower:
-    image: containrrr/watchtower:1.7.1
-    container_name: watchtower
-    restart: always
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+services:
+  db:
+    image: postgres:16
     environment:
-      - DOCKER_API_VERSION=1.41
-    command: --interval 30
+      POSTGRES_USER: ${POSTGRES_USER:-deploy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deploy}
+      POSTGRES_DB: ${POSTGRES_DB:-deploy_journal}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Applied only on an empty volume (ADR-0018).
+      - ./schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-deploy} -d ${POSTGRES_DB:-deploy_journal}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    # No ports published: only the app reaches the database on the internal network.
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-deploy}:${POSTGRES_PASSWORD:-deploy}@db:5432/${POSTGRES_DB:-deploy_journal}
+      API_KEY: ${API_KEY:-change-me}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

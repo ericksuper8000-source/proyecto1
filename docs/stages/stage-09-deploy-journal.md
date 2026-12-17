@@ -2,7 +2,7 @@
 
 > **Phase:** Phase 9 — Deploy Journal (product-first)
 > **Estimated duration:** 6–8 sessions
-> **Status:** 🔄 In progress — Current (Session 3 unit + API tests and PostgreSQL CI service done 2026-12-17; coverage gate pending)
+> **Status:** 🔄 In progress — Current (Session 3 complete; Session 5 complete 2026-12-17 — app + PostgreSQL healthy, `/health` 200; next Session 6)
 > **Prerequisites:** Phases 0–8 complete. **ADR-0015** (product), **ADR-0016**
 > (product-first derivation), ADR-0010 (multi-arch), ADR-0017 (PostgreSQL),
 > ADR-0018 (database operation model), ADR-0013 (CI/CD v2), ADR-0008 (why the
@@ -79,7 +79,10 @@ must be built around this product — not the other way around."*
       in the `test` job of both pipelines, `schema.sql` applied before `pytest`,
       5 integration tests using a real DB (2026-12-17; skipped locally without
       `DATABASE_URL`, they run in CI)
-- [ ] Coverage gate ≥ 80 % on app code (pytest-cov)
+- [x] Coverage gate ≥ 80 % on app code (`pytest-cov==7.1.0`) — both CI pipelines
+      run `pytest --cov=app --cov-report=term-missing --cov-fail-under=80`;
+      local result: **93,75 %** (app/main.py 92 %, app/schemas.py 100 %),
+      45 passed + 5 skipped (2026-12-17)
 
 ### Session 4 — Stack & tooling derivation
 
@@ -98,9 +101,13 @@ must be built around this product — not the other way around."*
 
 ### Session 5 — Container & local stack
 
-- [ ] Dockerfile v2: non-root USER, HEALTHCHECK, EXPOSE 8000, pinned base digest
-- [ ] `docker-compose.yml`: app + PostgreSQL (named volume, internal port only)
-- [ ] `docker compose up` → `curl /health` → ok (evidence)
+- [x] Dockerfile v2: non-root USER, HEALTHCHECK, EXPOSE 8000, pinned base digest
+      (`python:3.11-slim@sha256:703284…`; runs `uvicorn app.main:app` on 8000)
+- [x] `docker-compose.yml`: app + PostgreSQL (named volume, `schema.sql` applied
+      on empty volume, DB port internal only, app waits for DB healthy)
+- [x] `docker compose up -d` → `curl localhost:8000/health` → **200**
+      `{"status":"ok","database":"ok"}` (2026-12-17; both services `(healthy)`;
+      real POST/list/stats/timeline smoke test passed)
 
 ### Session 6 — CI/CD v2 (ADR-0013)
 
@@ -174,7 +181,7 @@ must be built around this product — not the other way around."*
   the new test file to the Bandit exclusion in both pipelines. Verified:
   `pytest -q` → 21 passed; Black/Flake8/Ruff/Bandit clean; MyPy clean locally
   with `--ignore-missing-imports` (psycopg is installed in CI from
-  `requirements.txt`). Only the coverage gate remains open.
+  `requirements.txt`). The coverage gate was closed in the third block below.
 - 2026-12-17 (integration close) — `develop` (`a50685b`) was merged into the
   main branch `master` (`a518bed`) on both remotes after reconciling the two
   mirrored `master` histories (`d8cd970`). `git diff develop master` = 0
@@ -187,6 +194,25 @@ must be built around this product — not the other way around."*
   timeline, invalid environment) behind a fixture that skips locally when
   `DATABASE_URL` is absent. Local verification: `pytest -q` → 34 passed,
   5 skipped; Black/Flake8/Ruff/Bandit/MyPy clean; both CI YAMLs parse.
+- 2026-12-17: Session 3 (third block, close) — added `pytest-cov==7.1.0`, fake-DB
+  unit tests to cover the DB paths locally, and the `--cov-fail-under=80` gate in
+  both pipelines. Verified **45 passed, 5 skipped, 93,75 % coverage** (gate
+  reached); Black/Flake8/Ruff/MyPy/Bandit/pip-audit clean; `.coverage` ignored.
+  `develop` (`a9c11d6`) was pushed to both remotes and merged into `master`
+  (`81cf890`), also pushed to both; `git diff develop master` = 0.
+- 2026-12-17: Session 5 (first two blocks) — rewrote `Dockerfile` to serve the
+  real app (`uvicorn app.main:app` on 8000) with a digest-pinned base, non-root
+  `USER`, `EXPOSE 8000` and a `HEALTHCHECK`; rewrote `docker-compose.yml` as
+  `app` + `postgres:16`, named volume, `schema.sql` init on an empty volume and
+  no DB port published. Watchtower was removed from this product stack: local
+  dev builds with `build: .` and production CD will be pipeline-driven
+  (ADR-0013). Updated `.env.example` with the local Compose variables.
+  `docker compose config` validated the file. After Docker Desktop was started,
+  `docker compose up -d` ran cleanly: both services `(healthy)`, `GET /health`
+  → 200 `{"status":"ok","database":"ok"}`, and a real `POST` (X-API-Key) +
+  list + stats + timeline smoke test passed. The orphaned Watchtower container
+  from the old stack was removed (`docker rm -f watchtower`) and the smoke row
+  deleted, leaving the stack clean.
 
 ### How it works / why
 
@@ -221,6 +247,14 @@ must be built around this product — not the other way around."*
 | (file edit) `test_app.py` | Session 3 API tests with `TestClient` (13) + real-DB integration tests (5) |
 | (file edit) `.github/workflows/ci.yml`, `.gitlab-ci.yml` | Add `postgres:16` service container, `DATABASE_URL`/`API_KEY` and `schema.sql` init to the `test` job |
 | `py -3.11 -m pytest -q -rs` | Verify: 34 passed, 5 skipped locally (DB tests need the CI service container) |
+| (file edit) `Dockerfile` | Session 5 v2: digest-pinned base, non-root user, EXPOSE 8000, HEALTHCHECK, uvicorn CMD |
+| (file edit) `docker-compose.yml`, `.env.example` | Session 5 stack: app + PostgreSQL, named volume, schema init, internal DB |
+| `docker compose config` | Validate the Compose file without the daemon (rendered services/volumes OK) |
+| `docker desktop start` / `docker info` | Start Docker Desktop and confirm the daemon is reachable |
+| `docker compose up -d` | Build app image, start app + db, apply `schema.sql` on the empty volume |
+| `curl localhost:8000/health` | Evidence: 200 `{"status":"ok","database":"ok"}` |
+| `docker compose ps` | Evidence: `app` and `db` Up (healthy) |
+| `docker rm -f watchtower` | Remove the orphaned container from the old toy stack |
 | `git status` | Evidence: `schema.sql` untracked (`??`) on `production`, no commit/push without explicit instruction |
 
 ### Problems encountered
@@ -250,11 +284,19 @@ must be built around this product — not the other way around."*
 - [ ] `/docs` (OpenAPI) screenshot + `curl /health` output
 - [x] API tests + PostgreSQL service container in CI configured (`test_app.py`;
       34 passed locally, 5 real-DB tests run in CI)
+- [x] Coverage gate ≥ 80 % reached (`pytest --cov=app --cov-fail-under=80` →
+      93,75 %; 45 passed, 5 skipped)
+- [x] Dockerfile v2 + Compose with app + PostgreSQL written; `docker compose
+      config` validated (digest pin, non-root, healthcheck, named volume)
+- [x] `docker compose up -d` + `curl localhost:8000/health` → 200
+      `{"status":"ok","database":"ok"}`; both services `(healthy)`
 - [ ] Pipeline green (GitHub + GitLab) screenshots
 - [ ] `docker manifest inspect` output
-- [ ] Smoke-test log showing `curl /health` → 200
+- [x] Smoke-test log showing `curl /health` → 200
+      (`{"status":"ok","database":"ok"}`)
 - [ ] Timeline page with a recorded deployment (screenshot/GIF)
 - [ ] Session log + execution plan updated; memory folder synced
 
-> 🚀 **Next:** Stage 10 — VPS Provisioning with Terraform + cloud-init (the server is
-> sized from this product, ADR-0016).
+> 🚀 **Next:** Stage 09 Session 6 — CI/CD v2 (ADR-0013): gate the `docker` job to
+> push/tags, smoke-test the image, add Trivy/Dependabot/gitleaks/pre-commit;
+> then Stage 10 (VPS provisioning, sized from this product, ADR-0016).

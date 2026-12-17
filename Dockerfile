@@ -1,18 +1,29 @@
-﻿# Python 3.11 slim - base for the app (Phase 5: portability)
-FROM python:3.11-slim
+﻿# Deploy Journal image (Stage 09 Session 5).
+# Base is pinned by digest: the multi-arch index resolves amd64/arm64 to fixed bytes.
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
 
-# Avoid .pyc and enable unbuffered logs
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-# Install deps first for layer cache (only re-installs when requirements.txt changes)
+# Dependencies first: a code-only change reuses the pip layer (lasaña/caché).
 COPY requirements.txt .
-RUN pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --upgrade pip \
+ && pip install --no-cache-dir -r requirements.txt
 
-# Copy app code (respects .dockerignore: excludes .git, __pycache__, .venv, docs, etc.)
-COPY Principal.py .
+# Application package (docs/tests are excluded by .dockerignore).
+COPY app/ ./app/
 
-# Run as non-root is ideal; kept simple for Phase 5 (hardened in Phase 10/12 with USER)
-CMD ["python", "Principal.py"]
+# Least privilege: do not run as root inside the container.
+RUN useradd --create-home --shell /bin/sh appuser \
+ && chown -R appuser:appuser /app
+USER appuser
+
+EXPOSE 8000
+
+# Liveness probe: /health returns 200 only when PostgreSQL is reachable.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

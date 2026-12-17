@@ -167,7 +167,7 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 
 1. Read [`docs/execution-plan.md`](docs/execution-plan.md) → **Current Status** (Phase 9 — Deploy Journal, route v2.2).
 2. Read [`docs/adr/0015-application-deploy-journal.md`](docs/adr/0015-application-deploy-journal.md) and [`docs/adr/0016-product-first-phase-order-v21.md`](docs/adr/0016-product-first-phase-order-v21.md).
-3. Continue **Stage 09 — Session 3** (tests) ([`docs/stages/stage-09-deploy-journal.md`](docs/stages/stage-09-deploy-journal.md)); the Session 4 stack files are in place (`requirements.txt`, `requirements-dev.txt`, `pyproject.toml`, `.flake8`, `.env.example`), and Session 1's schema baseline execution test lands in Session 5.
+3. Continue **Stage 09 — Session 6** (CI/CD v2) ([`docs/stages/stage-09-deploy-journal.md`](docs/stages/stage-09-deploy-journal.md)); Sessions 3 and 5 are complete: unit + API tests, PostgreSQL service container in CI, 93,75 % coverage, and a local Compose stack (`app` + PostgreSQL) with `curl localhost:8000/health` → 200.
 
 ---
 
