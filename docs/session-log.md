@@ -79,6 +79,68 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-17 — Stage 09 Session 3 (part 2): API tests + PostgreSQL service container
+
+**Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 Session 3 (API tests and DB integration).
+Branch: `develop`.
+
+**What was done:**
+- Added 13 API tests with `TestClient` (httpx) to `test_app.py`: no-DB paths
+  (`/health`, list, detail, stats → 503), timeline page → 503, `POST` auth
+  (401 without/wrong key, 503 with key but no DB), validation (422) and public
+  `/docs` + `/openapi.json`.
+- Added a `postgres:16` service container to the `test` job in both pipelines:
+  GitHub Actions on `localhost:5432` with `pg_isready` healthcheck, GitLab CI
+  with the `postgres` alias and a 30 s readiness loop. `schema.sql` is applied
+  before `pytest`; `DATABASE_URL` and `API_KEY` are job variables.
+- Added 5 real-DB integration tests (health 200, create/list/detail, stats,
+  timeline page, invalid environment 422) with a `db_client` fixture that
+  truncates `deployments` before each test and skips locally when `DATABASE_URL`
+  is absent.
+
+**Verification:**
+- `py -3.11 -m pytest -q -rs` → **34 passed, 5 skipped** locally (the 5 DB tests
+  need the CI service container).
+- `black --check .`, `flake8 .`, `ruff check .`, `bandit` (with `test_app.py`
+  excluded), `mypy .` → clean. Both CI YAMLs parse correctly.
+
+**Still open in Session 3:** coverage gate ≥ 80 % on app code (`pytest-cov`).
+
+**Commit / push:** included in the `develop` commit pushed to both remotes.
+
+---
+
+## 2026-12-17 — Integration: develop → master on both remotes (state verified)
+
+**Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 (integration close of the unit-test block).
+Branches: `develop` = `a50685b`; `master` = `a518bed`. Active branch: `develop`.
+
+**What happened:**
+- `develop` was merged into the repository's main branch `master` (this repo uses
+  `master`, not `main`).
+- The two divergent mirrored `master` histories were reconciled first: `d8cd970`
+  merged `github/master` (`2070099`) into the local `master` that was at GitLab's
+  `673f1b0`; then `a518bed` merged `develop` (`a50685b`) into `master`.
+- Pushed `master` to both remotes: GitHub `2070099..a518bed`, GitLab
+  `673f1b0..a518bed`. Both now report `a518bed` for `master`.
+- `develop` stays at `a50685b` and is the active branch. `git diff develop master`
+  = 0, so the content is identical; the SHA differs only because of the two
+  master-side merge commits.
+
+**Validation on the integrated tree:** `pytest -q` → 21 passed with Python 3.11
+(same as CI); Black, Flake8, Ruff and Bandit clean; MyPy clean; pip-audit found
+no known vulnerabilities.
+
+**Exact current state:** Phase 9, Stage 09 — Session 3 first block (unit tests)
+done. Still pending: API tests with `TestClient`, PostgreSQL service container
+in CI, coverage gate ≥ 80 % on app code, then Sessions 5–8.
+
+**Commit / push:** the integration commits `d8cd970` and `a518bed` were pushed to
+both remotes. This documentation update is local-only until an explicit
+commit/push request.
+
+---
+
 ## 2026-12-17 — Stage 09 Session 3 (part 1): unit tests for Deploy Journal
 
 **Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 Session 3 (unit tests, first block).

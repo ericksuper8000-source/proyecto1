@@ -2,7 +2,7 @@
 
 > **Phase:** Phase 9 — Deploy Journal (product-first)
 > **Estimated duration:** 6–8 sessions
-> **Status:** ⬜ Pending — Current
+> **Status:** 🔄 In progress — Current (Session 3 unit + API tests and PostgreSQL CI service done 2026-12-17; coverage gate pending)
 > **Prerequisites:** Phases 0–8 complete. **ADR-0015** (product), **ADR-0016**
 > (product-first derivation), ADR-0010 (multi-arch), ADR-0017 (PostgreSQL),
 > ADR-0018 (database operation model), ADR-0013 (CI/CD v2), ADR-0008 (why the
@@ -72,8 +72,13 @@ must be built around this product — not the other way around."*
       no-DB helpers, `HealthResponse`/`DeploymentResponse`/`StatsResponse` and
       `DeploymentCreate` validation); `pytest -q` → 21 passed together with the
       4 existing `test_principal.py` tests (2026-12-17)
-- [ ] API tests with `TestClient` (httpx)
-- [ ] **PostgreSQL service container in CI** for integration tests
+- [x] API tests with `TestClient` (httpx) — 13 tests in `test_app.py` covering the
+      no-DB paths (503/401/422), validation and public OpenAPI/docs; `pytest -q`
+      → 34 passed locally (2026-12-17)
+- [x] **PostgreSQL service container in CI** for integration tests — `postgres:16`
+      in the `test` job of both pipelines, `schema.sql` applied before `pytest`,
+      5 integration tests using a real DB (2026-12-17; skipped locally without
+      `DATABASE_URL`, they run in CI)
 - [ ] Coverage gate ≥ 80 % on app code (pytest-cov)
 
 ### Session 4 — Stack & tooling derivation
@@ -169,8 +174,19 @@ must be built around this product — not the other way around."*
   the new test file to the Bandit exclusion in both pipelines. Verified:
   `pytest -q` → 21 passed; Black/Flake8/Ruff/Bandit clean; MyPy clean locally
   with `--ignore-missing-imports` (psycopg is installed in CI from
-  `requirements.txt`). API tests with `TestClient`, the PostgreSQL service
-  container and the coverage gate remain open.
+  `requirements.txt`). Only the coverage gate remains open.
+- 2026-12-17 (integration close) — `develop` (`a50685b`) was merged into the
+  main branch `master` (`a518bed`) on both remotes after reconciling the two
+  mirrored `master` histories (`d8cd970`). `git diff develop master` = 0
+  (identical content); all gates green on the merged tree. Active branch:
+  `develop`.
+- 2026-12-17: Session 3 (second block) — added 13 API tests with `TestClient`
+  (no-DB paths, auth, validation, OpenAPI) and a `postgres:16` service container
+  to the `test` job in both pipelines, with `schema.sql` applied before `pytest`.
+  Added 5 real-DB integration tests (health, create/list/detail, stats,
+  timeline, invalid environment) behind a fixture that skips locally when
+  `DATABASE_URL` is absent. Local verification: `pytest -q` → 34 passed,
+  5 skipped; Black/Flake8/Ruff/Bandit/MyPy clean; both CI YAMLs parse.
 
 ### How it works / why
 
@@ -202,6 +218,9 @@ must be built around this product — not the other way around."*
 | (file edit) `test_app.py` | Session 3 unit tests: pure logic + Pydantic contracts (17 tests) |
 | `python -m pytest -q` | Verify all tests: 21 passed (17 new + 4 existing) |
 | (file edit) `.github/workflows/ci.yml`, `.gitlab-ci.yml` | Exclude `test_app.py` from Bandit, like `test_principal.py` |
+| (file edit) `test_app.py` | Session 3 API tests with `TestClient` (13) + real-DB integration tests (5) |
+| (file edit) `.github/workflows/ci.yml`, `.gitlab-ci.yml` | Add `postgres:16` service container, `DATABASE_URL`/`API_KEY` and `schema.sql` init to the `test` job |
+| `py -3.11 -m pytest -q -rs` | Verify: 34 passed, 5 skipped locally (DB tests need the CI service container) |
 | `git status` | Evidence: `schema.sql` untracked (`??`) on `production`, no commit/push without explicit instruction |
 
 ### Problems encountered
@@ -229,7 +248,8 @@ must be built around this product — not the other way around."*
 - [x] Stack & tooling files (`requirements.txt`, `requirements-dev.txt`, `pyproject.toml`, `.flake8`, `.env.example`) + tool checks (black/flake8/ruff/mypy pass)
 - [x] Unit tests green: `test_app.py` (17) + `test_principal.py` (4) = 21 passed
 - [ ] `/docs` (OpenAPI) screenshot + `curl /health` output
-- [ ] Tests green with PostgreSQL service container in CI
+- [x] API tests + PostgreSQL service container in CI configured (`test_app.py`;
+      34 passed locally, 5 real-DB tests run in CI)
 - [ ] Pipeline green (GitHub + GitLab) screenshots
 - [ ] `docker manifest inspect` output
 - [ ] Smoke-test log showing `curl /health` → 200

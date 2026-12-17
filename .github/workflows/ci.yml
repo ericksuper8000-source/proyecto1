@@ -38,6 +38,25 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: deploy
+          POSTGRES_PASSWORD: deploy
+          POSTGRES_DB: deploy_journal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://deploy:deploy@localhost:5432/deploy_journal
+      API_KEY: test-api-key
+
     steps:
       - uses: actions/checkout@v4
 
@@ -49,6 +68,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Aplicar schema.sql a la base de prueba
+        run: python -c "import os, psycopg; from pathlib import Path; conn = psycopg.connect(os.environ['DATABASE_URL']); cur = conn.cursor(); cur.execute(Path('schema.sql').read_text()); conn.commit(); cur.close(); conn.close()"
 
       - name: Ejecutar tests
         run: pytest
