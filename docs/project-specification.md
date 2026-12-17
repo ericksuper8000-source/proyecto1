@@ -31,7 +31,10 @@ Build, step by step, the **Deploy Journal** product — a small deployment-histo
 product, builds multi-arch images, publishes them to three registries, and deploys to a
 free VPS **provisioned with Terraform and configured with Ansible** — then hardens it
 (Nginx, HTTPS, backups) and **observes** it (monitoring, dashboards, alerts) — all
-documented end to end with good engineering practices.
+documented end to end with good engineering practices. After the portfolio (Phase 15),
+an optional, segregated **Phase 16 Kubernetes/GitOps lab** (ADR-0019) practices
+Minikube multi-node → Hetzner k3s with Helm, ArgoCD/ApplicationSets, Ingress and
+timed failure drills — without displacing the proven Compose production path.
 
 ### The product (ADR-0015)
 
@@ -71,12 +74,20 @@ Included:
 - **Observability: Uptime Kuma, cAdvisor, Prometheus, Grafana, Telegram alerts (ADR-0011)**
 - Deployment with immutable tags, CD over SSH, and rollback (ADR-0013)
 - Public portfolio packaging: README v2, demo, LICENSE, releases (ADR-0014)
+- **Post-core stretch lab (Phase 16, ADR-0019):** Minikube multi-node → Helm →
+  ArgoCD/ApplicationSets → Ingress → timed pod/service/node failure drills →
+  replication to k3s on the owned Hetzner server; promotion to production
+  only by measured criteria
 
 Explicitly out of scope:
 
-- Large-enterprise infrastructure, high availability, complex clusters
-- Kubernetes (only referenced conceptually, never a goal)
-- Paid services of any kind (zero-cost rule, ADR-0005)
+- Large-enterprise infrastructure, multi-region HA, complex clusters as a
+  *production claim* — HA is practised honestly by node count: ≥2 real nodes
+  for inter-server drills, Minikube simulation otherwise (ADR-0019)
+- Kubernetes as the main-route runtime (Phases 9–15 stay Compose); practical
+  Kubernetes exists only inside the Phase 16 lab after its prerequisites
+- Paid services of any kind (zero-cost rule, ADR-0005) — an extra server for
+  multi-node practice needs explicit pre-approval first
 
 ---
 
@@ -132,6 +143,8 @@ What remains to be built from here (route v2.1, 2026-10-29):
 - Production hardening: Nginx, HTTPS, persistence, logs, backups + restore drill
 - Observability: Uptime Kuma, metrics, dashboards, Telegram alerts
 - Public portfolio packaging: README v2, demo, LICENSE, releases
+- Stretch (Phase 16, ADR-0019): Minikube multi-node lab → Helm/ArgoCD/Ingress
+  drills → k3s replication on the owned Hetzner; promotion decision measured
 
 ---
 
@@ -143,6 +156,8 @@ Current infrastructure:
 - Visual Studio Code + Git Bash
 - Python 3.11
 - Docker Desktop (Engine + Compose)
+- Minikube + kubectl + Helm installed locally (verified 2026-12-16; used by the Phase 16 lab)
+- An owned Hetzner server (preferred VPS path per ADR-0009; specs/node-count verified at Stage 10/16 gates)
 - Repositories on GitHub (`proyecto1`) and GitLab (`repo2`), mirrored
 - Three container registries (Docker Hub, GHCR, GitLab Container Registry)
 
@@ -213,6 +228,8 @@ Deployment (immutable tag, CD, rollback)
 Production Hardening (Nginx, HTTPS, Volumes, Logs, Backups)
   ↓
 Observability (Uptime Kuma, Prometheus, Grafana, Alerts)
+  ↓
+Kubernetes/GitOps Lab — Phase 16 only, after production is proven (Minikube → k3s)
 ```
 
 ---
@@ -237,6 +254,7 @@ Observability (Uptime Kuma, Prometheus, Grafana, Alerts)
 | 13 | Production Hardening | Nginx, HTTPS, persistence, backups + restore | ⬜ |
 | 14 | Observability & Alerting | Uptime Kuma, metrics, Grafana, Telegram alerts | ⬜ |
 | 15 | Portfolio & Interview | Public README v2, demo, LICENSE, curation | ⬜ |
+| 16 | Kubernetes/GitOps Lab | Minikube multi-node → Helm/ArgoCD/Ingress drills → Hetzner k3s (ADR-0019) | ⬜ |
 
 > Detailed checklists and current status: [`execution-plan.md`](execution-plan.md)
 
@@ -259,6 +277,10 @@ By the end of the project, the student can:
 - Monitor the system and receive real alerts
 - Diagnose pipeline and server failures
 - Present and defend the project with a public demo and the ADRs
+- *(Phase 16 lab)* Operate the same product declaratively in Kubernetes
+  (Deployment/Service/Ingress, probes/HPA/PDB), package it with Helm,
+  reconcile it with ArgoCD/ApplicationSets, and demonstrate — with timings —
+  pod/service/node failure recovery without overstating single-node limits
 
 ---
 

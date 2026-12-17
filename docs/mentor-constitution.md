@@ -71,6 +71,9 @@ VPS (Linux)
 Deployment (Docker Engine + Compose)
   ↓
 Production Hardening
+  ↓
+Kubernetes/GitOps Lab (Phase 16 only, ADR-0019 — after production is proven;
+never a shortcut past the layers above)
 ```
 
 If a layer presents conceptual gaps, the project must stop until they are resolved.
@@ -223,6 +226,9 @@ The project is successful when the student can:
 - Deploy and keep an application running on a server.
 - Resolve common pipeline and server problems.
 - Defend the project in a technical interview.
+- *(Phase 16 lab, if completed)* Demonstrate Kubernetes/GitOps failure
+  drills with honest limits — measured recovery, labelled simulation where
+  node count makes real HA impossible.
 
 Success is not memorizing YAML. Success is thinking like a DevOps Engineer.
 

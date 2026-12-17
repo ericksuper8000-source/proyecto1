@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Deploy Journal</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 2rem auto;
+        max-width: 44rem;
+        padding: 0 1rem;
+      }
+      .deployments {
+        list-style: none;
+        padding: 0;
+      }
+      .deployments li {
+        border: 1px solid #ddd;
+        border-radius: 0.5rem;
+        margin-bottom: 0.75rem;
+        padding: 0.75rem 1rem;
+      }
+      .error {
+        color: #b00020;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Deploy Journal</h1>
+      <p>Deployment history</p>
+    </header>
+    <main>
+      {% if database_error %}
+        <p class="error">The deployment journal is unavailable.</p>
+      {% elif deployments %}
+        <ul class="deployments">
+          {% for deployment in deployments %}
+            <li>
+              <strong>{{ deployment.version }}</strong>
+              &middot; {{ deployment.environment_name }}
+              &middot; {{ deployment.status }}
+              {% if deployment.message %}
+                &middot; {{ deployment.message }}
+              {% endif %}
+              &middot; {{ deployment.deployed_by }}
+              &middot; <time>{{ deployment.created_at }}</time>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>No deployments recorded yet.</p>
+      {% endif %}
+    </main>
+  </body>
+</html>

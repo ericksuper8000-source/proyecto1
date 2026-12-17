@@ -2,7 +2,7 @@
 
 > **Type:** Interactive living story (memory aid, not spec)
 > **Version:** v2.8 (2026-10-21)
-> **Scope:** Only validated concepts up to Phase 8 + audit 2026-09-29. Phases 9–14 as upcoming map only.
+> **Scope:** Only validated concepts up to Phase 8 + audit 2026-09-29. Phases 9–16 as upcoming map only.
 > **Rule:** This story is **source material** for the mandatory concept-by-concept review.
 > It is told **incrementally**, never as a full monologue and never as a general summary.
 > Every time a new concept is validated, this file grows (v1.1, v1.2...). Never shrink it,
@@ -359,3 +359,8 @@ Reglas: orden exacta con máquina exacta; el lector ordena y el ejecutor ejecuta
   principle: **the pipeline revolves around the product** — every job/tool/resource must
   trace to a product requirement or a named risk (traceability matrix in ADR-0016).
   Story append rule unchanged: only validated stages are added.
+- **v3.1 (2026-12-16):** Route v2.2 — Phase 16 Kubernetes/GitOps lab added after
+  Phase 15 (ADR-0019, student decision): Minikube multi-node → Helm → ArgoCD/
+  ApplicationSets → Ingress → timed failure drills → Hetzner k3s replication,
+  with HA-honesty by real node count. No concept validated yet, so no story
+  content added — each lab concept enters here only when validated in session.

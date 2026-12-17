@@ -5,7 +5,8 @@
 > **Status:** ⬜ Pending — Current
 > **Prerequisites:** Phases 0–8 complete. **ADR-0015** (product), **ADR-0016**
 > (product-first derivation), ADR-0010 (multi-arch), ADR-0017 (PostgreSQL),
-> ADR-0013 (CI/CD v2), ADR-0008 (why the app comes before deployment).
+> ADR-0018 (database operation model), ADR-0013 (CI/CD v2), ADR-0008 (why the
+> app comes before deployment).
 
 ---
 
@@ -43,19 +44,27 @@ must be built around this product — not the other way around."*
 
 ### Session 1 — Data model
 
-- [ ] PostgreSQL schema: `environments(id, name)` seeded dev/prod;
+- [x] PostgreSQL schema defined in `schema.sql`: `environments(id, name)` seeded dev/prod;
       `deployments(id, version, environment_id FK, status ENUM, message, deployed_by,
-      created_at)` with indexes
-- [ ] Init script (SQL) + explain every column/index/FK
+      created_at)` with indexes — **defined, not yet executed against PostgreSQL
+      (execution test belongs to Session 5 compose)**
+- [x] Init script (SQL) + explain every column/index/FK (2026-12-16 session-log entry)
 - [ ] `schema.sql` versioned; how it will be applied locally (compose init)
+      — file drafted in the working tree on `production` (pending commit); compose-init
+      application planned/documented in ADR-0018, not yet implemented (Session 5)
 
 ### Session 2 — API contract
 
-- [ ] FastAPI app + uvicorn; `GET /health` (returns DB status)
-- [ ] `POST /api/deployments` (X-API-Key), `GET /api/deployments` (limit/filter),
-      `GET /api/deployments/{id}`, `GET /api/stats`
-- [ ] Pydantic models/validation; `/docs` OpenAPI visible
-- [ ] `GET /` timeline page (Jinja2 or static HTML + fetch); no frontend framework
+- [x] FastAPI app + uvicorn; `GET /health` (returns DB status) — implemented in
+      `app/main.py`; stub-verified; real run pending Sessions 4–5 (deps + PostgreSQL)
+- [x] `POST /api/deployments` (X-API-Key), `GET /api/deployments` (limit/filter),
+      `GET /api/deployments/{id}`, `GET /api/stats` — implemented in `app/main.py`
+      + `app/schemas.py`; stub-verified; real run pending Sessions 4–5
+- [x] Pydantic models/validation; `/docs` OpenAPI visible — models in
+      `app/schemas.py`; `/docs` only visible once FastAPI runs (Session 4)
+- [x] `GET /` timeline page (Jinja2 or static HTML + fetch); no frontend framework
+      — server-rendered Jinja2 template `app/templates/index.html`; render checked
+      with a temporary jinja2 install; no frontend framework kept
 
 ### Session 3 — Tests
 
@@ -66,11 +75,18 @@ must be built around this product — not the other way around."*
 
 ### Session 4 — Stack & tooling derivation
 
-- [ ] `requirements.txt` (runtime: fastapi, uvicorn, sqlalchemy/psycopg…) vs
+- [x] `requirements.txt` (runtime: fastapi, uvicorn, psycopg[binary], jinja2, pydantic) vs
       `requirements-dev.txt` (pinned: pytest, httpx, coverage, ruff, black, flake8, mypy,
-      bandit, pip-audit, pre-commit, gitleaks)
-- [ ] `pyproject.toml`: Black 88 / Flake8 88 + E203,W503 / Ruff / MyPy + type hints
-- [ ] `.env.example` committed; `.env` ignored; `X-API-Key` value documented as secret
+      bandit, pip-audit, pre-commit; gitleaks noted as Go binary, not pip)
+      — implemented with pinned versions; tools installed from these files; gitleaks
+      documented as a separate (free) binary in CI
+- [x] `pyproject.toml`: Black 88 / Flake8 88 + E203,W503 (in `.flake8`, since flake8
+      does not read pyproject.toml) / Ruff (E4,E7,E9,F selection) / MyPy —
+      configured; mypy passes after adding a `totals is None` guard in
+      `_fetch_stats`; full type-hint annotation of the app code remains a
+      follow-up (the existing signatures are partially annotated)
+- [x] `.env.example` committed; `.env` ignored; `X-API-Key` value documented as secret
+      — `.env.example` created (`.gitignore` keeps `.env` ignored)
 
 ### Session 5 — Container & local stack
 
@@ -112,33 +128,92 @@ must be built around this product — not the other way around."*
 
 ### What I did
 
+- 2026-12-16: Session 2 — API contract implemented in `app/main.py` +
+  `app/schemas.py` (all 6 endpoints: `GET /health`, `GET /api/deployments`,
+  `POST /api/deployments` with `X-API-Key`, `GET /api/deployments/{id}`,
+  `GET /api/stats`) and the public timeline page
+  `app/templates/index.html` (server-rendered Jinja2, no frontend framework).
+  Logic verified with stub modules (deps not installed yet); template render
+  checked with a temporary jinja2 install. Real execution pending Sessions 4–5.
+- 2026-12-16: Session 4 — stack & tooling derived: `requirements.txt` (runtime:
+  fastapi, uvicorn, psycopg[binary], jinja2, pydantic; pinned) and
+  `requirements-dev.txt` (pinned: pytest, httpx, coverage, ruff, black, flake8,
+  mypy, bandit, pip-audit, pre-commit; gitleaks noted as Go binary), `pyproject.toml`
+  (Black 88 / Ruff E4,E7,E9,F selection / MyPy) + `.flake8` (max-line-length 88,
+  ignore E203/W503), `.env.example` (DATABASE_URL + API_KEY documented as
+  secret). Dependencies installed from these files; `black --check`, `flake8`,
+  `ruff check` and `mypy` pass on the repo; real DB execution still pending
+  Session 5.
+- 2026-12-16: created `schema.sql` (PostgreSQL baseline, Session 1 part 1):
+  `environments` (`id` IDENTITY PK, `name` VARCHAR(50) NOT NULL UNIQUE) + seed
+  `INSERT dev/prod`; `deployment_status` ENUM (`success`/`failed`/`rollback`);
+  `deployments` (`version` NOT NULL, `environment_id` FK → `environments(id)`,
+  `status`, optional `message`, `deployed_by` NOT NULL, `created_at` DEFAULT
+  CURRENT_TIMESTAMP); indexes on `deployments(environment_id)` and
+  `deployments(created_at)`.
+- Recorded **ADR-0018** (database operation model): versioned baseline applied
+  on an empty volume, official PostgreSQL image + named volume + internal-only
+  networking, least-privilege app role/secrets off-Git, nightly encrypted
+  `pg_dump` off-server (Phase 13) with a timed restore drill; no HA/managed DB
+  in the MVP (accepted risk, RPO ~24 h until WAL/PITR ever justified).
+- Not done yet: the SQL has **not** been executed against PostgreSQL, no Compose
+  service exists yet (Session 5), and nothing is committed/pushed. The API
+  contract (Session 2) is implemented in code, but not executed either
+  (deps install in Session 4; PostgreSQL in Session 5). Session 4 files
+  (requirements, pyproject, .flake8, .env.example) are in place.
+
 ### How it works / why
+
+- In the student's validated words: "`schema.sql` es como un plano, un
+  recetario que guardamos en el repositorio con las instrucciones para poder
+  replicar la base de datos en un futuro si es necesario."
+- Precision added in session: it replicates **structure + rules + seeds**, not
+  data. Live rows will live in the PostgreSQL volume; copies for disaster
+  recovery are backups (`pg_dump`), restored and verified by drill. The API
+  (Session 2) will be the door; `deployments` is only the table.
+- `environments` = the only two valid places (`dev`=1, `prod`=2);
+  `deployments` = one history row per deployment, pointing to an environment
+  by number instead of free text (no `prd`/`produccionn` drift, stats per
+  environment become reliable).
 
 ### Commands I used
 
 | Command | Why I used it |
 |---|---|
-| `uvicorn app.main:app` | Run the service |
-| `pytest --cov` | Tests + coverage gate |
-| `docker compose up -d` | Local stack (app + PostgreSQL) |
-| `docker buildx build --platform linux/amd64,linux/arm64` | Multi-arch image |
-| `docker manifest inspect` | Verify both platforms |
-| `trivy image …` | Scan the image for CVEs |
+| `git fetch github` / `git fetch gitlab` | Verify both remotes before trusting repo state (parity `git diff` = 0) |
+| `git branch -D production` + `git branch production develop` | Correct the branch origin: change branches are always created from `develop` (content was identical to `master`, history/role are not) |
+| (file edit) `schema.sql` | Create the Session 1 baseline: two tables, seed, ENUM status, FK, indexes |
+| (file edit) `app/main.py` + `app/schemas.py` + `app/templates/index.html` | Session 2 API contract: `GET /health`, list, create (X-API-Key), detail, stats, and the Jinja2 timeline page — stub-verified (deps not installed yet); template render checked with a temporary jinja2 install |
+| `pip install -r requirements.txt -r requirements-dev.txt` | Session 4: install the runtime + dev dependencies (pinned versions from the new requirements files) |
+| `black --check .` / `flake8 .` / `ruff check .` / `mypy .` | Verify the tool config from `pyproject.toml` / `.flake8` on the repo (all pass) |
+| (file edit) `.github/workflows/ci.yml`, `.gitlab-ci.yml` | Corregir instalación de deps tras mover pytest a `requirements-dev.txt` (lint/security desde `requirements-dev.txt`; test instala `requirements.txt -r requirements-dev.txt`; `pip-audit` audita ambos) |
+| (file edit) `.github/workflows/ci.yml`, `.gitlab-ci.yml` (job de lint) | El job de lint instala `requirements.txt -r requirements-dev.txt` porque `mypy .` necesita resolver los imports runtime (`fastapi`, `pydantic`, `jinja2`, `psycopg`) |
+| (file edit) `docs/environment.md`, `README.md` | Actualizar el árbol de archivos / Repository Layout / First Steps |
+| `git status` | Evidence: `schema.sql` untracked (`??`) on `production`, no commit/push without explicit instruction |
 
 ### Problems encountered
 
 | Problem | Investigation | Solution |
 |---|---|---|
-| … | … | … |
+| Schema defined but never executed; no PostgreSQL exists yet in the project | Stage plan: Compose + init application is Session 5, CI service container is Session 3 | Session 1 checklist keeps "applied locally" unchecked; ADR-0018 documents the intended application. Next execution test: Session 5 |
+| Type drift vs ADR-0017: file uses `IDENTITY`/`TIMESTAMP`/`ENUM`, ADR-0017 mentions `BIGSERIAL`/`TIMESTAMPTZ`/`CHECK` | Compared `schema.sql` against ADR-0017 §Consequences (2026-12-16) | Functionally equivalent for the MVP; align consciously before first execution (Session 5) and note the decision in session-log |
+| FastAPI/Pydantic/psycopg/jinja2 not installed (deps arrive in Session 4) | Logic was verified with stub modules (fake fastapi/pydantic/psycopg/fastapi.templating); template render checked with a temporary jinja2 install (3.1.6, then removed) | No real execution yet; real run is Session 4 (deps) + Session 5 (PostgreSQL) |
+| VS Code incident while opening `schema.sql`: an unrequested `code` launch coincided with a VS Code update and replaced the student's open workspace window | Read-only inspection of VS Code `workspaceStorage` history identified the last saved workspace (`C:\Repo`, 4 editors); a new session was created at 16:29–16:30 during `vscode-updating` | Reopened the `C:\Repo` workspace (4 files restored), then reopened `schema.sql` with `-r` in the **same** session; verified 5 serialized editors. Rule reinforced: never open GUI apps unrequested |
+| Job `lint` falló en el step "Ejecutar MyPy" (missing imports) | El job de lint instalaba solo `requirements-dev.txt`; `mypy .` no podía resolver `fastapi`/`pydantic`/`jinja2`/`psycopg` en `app/main.py` | Se corrigió el job de lint en ambos repos para instalar `requirements.txt -r requirements-dev.txt`; verificado en venv limpio (flake8/black/ruff/mypy/pytest/bandit/pip-audit pasan) |
 
 ### Lessons learned / self-explanation
 
-> In your own words: how the product requirements determined the stack, the tests, the
-> container and every pipeline job — and why nothing here was chosen "because it's cool".
+> `schema.sql` es el plano/recetario versionado en Git: crea la estructura y
+> las reglas una vez en cada volumen vacío. Los datos viven en el volumen de
+> PostgreSQL, las copias viven fuera en backups, y solo un restore drill
+> probado convierte un backup en recuperación real. Nada de HA/clústeres en
+> este MVP: no hay requisito del producto que pague esa complejidad (ADR-0016).
 
 ### Evidence
 
-- [ ] Schema + explain every column/index
+- [x] Schema + explain every column/index (defined in `schema.sql`; explanations in 2026-12-16 session-log — execution evidence pending Session 5)
+- [x] API contract code: 6 endpoints + timeline page (`app/main.py`, `app/schemas.py`, `app/templates/index.html`; stub-verified; real execution pending Sessions 4–5)
+- [x] Stack & tooling files (`requirements.txt`, `requirements-dev.txt`, `pyproject.toml`, `.flake8`, `.env.example`) + tool checks (black/flake8/ruff/mypy pass)
 - [ ] `/docs` (OpenAPI) screenshot + `curl /health` output
 - [ ] Tests green with PostgreSQL service container in CI
 - [ ] Pipeline green (GitHub + GitLab) screenshots
