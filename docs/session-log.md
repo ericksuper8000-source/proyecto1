@@ -79,6 +79,297 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-16 — Stage 09 Session 4: stack & tooling (requirements, pyproject, .flake8, .env.example)
+
+**Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 (Session 4).
+Branch at close: `production` (local). No commit/push.
+
+**What was built:**
+- `requirements.txt` (runtime, pinned): `fastapi==0.168.1`, `uvicorn==0.58.0`,
+  `psycopg[binary]==3.3.10`, `jinja2==3.1.6`, `pydantic==2.14.4`.
+- `requirements-dev.txt` (pinned): pytest 9.2.0, httpx 0.29.0, coverage 7.18.0,
+  ruff 0.17.7, black 26.12.0, flake8 7.5.0, mypy 2.5.0, bandit 1.9.4,
+  pip-audit 2.10.1, pre-commit 4.7.0; gitleaks noted as a Go binary (not pip).
+- `pyproject.toml`: Black line-length 88; Ruff line-length 88 + explicit
+  selection `E4,E7,E9,F`; MyPy `python_version = "3.11"`. Full type-hint
+  annotation of the app code remains a follow-up (mypy passes as
+  configured).
+- `.flake8`: `max-line-length = 88`, `extend-ignore = E203,W503` (flake8 does
+  not read pyproject.toml without a plugin).
+- `.env.example`: `DATABASE_URL` + `API_KEY` (documented as secret).
+- `.github/workflows/ci.yml` y `.gitlab-ci.yml` corregidos por el cambio de
+  `requirements.txt`: jobs `lint`/`security` instalan desde `requirements-dev.txt`;
+  job `test` instala `requirements.txt -r requirements-dev.txt`;
+  `pip-audit` audita ambos archivos (`-r requirements.txt -r requirements-dev.txt`).
+- `docs/environment.md`: árbol "Current key files" actualizado (app/, requirements-dev.txt, pyproject.toml, .flake8, .env.example, schema.sql).
+- `README.md`: árbol "Repository Layout" actualizado; "First Steps" ahora apunta a Session 3.
+- Caches locales (`.mypy_cache`, `.pytest_cache`, `.ruff_cache`, `__pycache__/` raíz y de `app/`) eliminados.
+
+**Verification:**
+- Installed everything: `pip install -r requirements.txt -r requirements-dev.txt`.
+- `import app.main` OK with real fastapi/pydantic/psycopg/jinja2; routes:
+  `/`, `/health`, `/api/deployments`, `/api/deployments/{id}`, `/api/stats`,
+  `POST /api/deployments`, `/docs`, `/openapi.json`, `/redoc`.
+- TestClient smoke (sin `DATABASE_URL`): `/health`, `/api/deployments`,
+  `/api/deployments/1`, `/api/stats` → 503 `{"status":"error","database":"error"}`;
+  POST sin key o con key equivocada → 401; GET `/` → 503 HTML con
+  "The deployment journal is unavailable."; POST con key correcta pero sin
+  base → 503; validaciones Pydantic/limit/path → 422 (status inválido,
+  version vacío, limit=0, limit=999, id=0); `/openapi.json` → 200 con todos
+  los paths.
+- Tools: `black --check .` (6 files unchanged), `flake8 .` (clean),
+  `ruff check .` (clean, selección E4,E7,E9,F) y `mypy app` (clean);
+  mypy pasó tras añadir un guard `totals is None` en `_fetch_stats`.
+
+**Decisions:**
+- Runtime includes pydantic (importado directamente en `app/schemas.py`) y
+  jinja2 (necesario por `fastapi.templating`); psycopg se instala como
+  `psycopg[binary]` para incluir el adaptador C.
+- Ruff: selección explícita `E4,E7,E9,F` (las reglas BLE001/SIM117 quedan
+  fuera a propósito: el `except Exception` en los helpers de BD es el patrón
+  deliberado degrade-a-503; el `with` anidado es una preferencia de estilo).
+- Flake8: config en `.flake8` (flake8 no lee pyproject.toml sin plugin).
+- `.env.example` queda versionado (`.gitignore` lo desbloquea con
+  `!.env.example`); `.env` sigue ignorado.
+
+**Errors / open items:** mypy reportó `totals` como `dict | None` en
+`_fetch_stats` (indexing sin guard) → añadido `if totals is None: return None`.
+Ejecución contra PostgreSQL sigue pendiente (Session 5).
+
+**Docs updated:** `docs/stages/stage-09-deploy-journal.md` (Session 4
+checklist + report + tabla de comandos), `docs/execution-plan.md`
+(Current Status, casilla Phase 9 Session 4 anotada), `.github/workflows/ci.yml`,
+`.gitlab-ci.yml`, `docs/environment.md`, `README.md`.
+
+**Next:** Session 3 (tests) — ahora factible con las deps instaladas;
+Session 5 ejecuta `schema.sql` y la API contra PostgreSQL.
+
+**Commit / push:** none (explicit-request rule).
+
+---
+
+## 2026-12-16 — Stage 09 Session 2: API contract (health, list, create, detail, stats, timeline page)
+
+**Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 (Session 2, API contract).
+Branch at close: `production` (local). No commit/push.
+
+**What was built (micro-steps, one endpoint at a time):**
+- `GET /health` — public; returns app + DB status; when the DB is unavailable it
+  returns 503 with `{"status":"error","database":"error"}`.
+- `GET /api/deployments` — public list, newest first; `?limit=` (default 50,
+  1–200); 503 with the error model when the DB is unavailable.
+- `POST /api/deployments` — the only write; requires `X-API-Key` (compared with
+  `hmac.compare_digest` against the server secret); Pydantic `DeploymentCreate`
+  validates `version` (1–64), `environment_id` (≥1), `status` ∈
+  {success, failed, rollback}, `deployed_by` (1–100), `message` optional;
+  nonexistent environment → 422; wrong/missing key → 401; success → 201 with
+  the created row (id + created_at auto).
+- `GET /api/deployments/{id}` — public detail; 404 if the id does not exist;
+  503 if the DB is unavailable.
+- `GET /api/stats` — total, success rate (%), last deployment, per-environment
+  breakdown (LEFT JOIN so dev/prod appear even at zero); total 0 → rate 0
+  (no division by zero).
+- `GET /` — public timeline page; server-rendered HTML via Jinja2 template
+  `app/templates/index.html` (no frontend framework); reuses `_fetch_deployments`
+  (same JOIN/order as the list) with limit 200 (max of the list endpoint); the
+  template renders the list (version, environment, status, message, author,
+  date), the empty message, or the unavailable message with HTTP 503 when the
+  DB is down.
+
+**Files:** `app/main.py`, `app/schemas.py` (HealthResponse, DeploymentResponse,
+DeploymentCreate, PerEnvironmentStats, StatsResponse), `app/templates/index.html`
+(new), plus the existing `schema.sql`.
+
+**Verification (honest scope):** FastAPI/Pydantic/psycopg/jinja2 are not
+installed yet (Session 4 deps). Syntax checked with `py -3.11 -m py_compile`;
+logic tested with stub modules (fake fastapi/pydantic/psycopg/fastapi.templating)
+covering: 503 paths for every endpoint, 401 (no/wrong key), 422 (nonexistent
+environment), 404 (missing id), 201 (created row), stats with data/empty, and
+the timeline route's three render contexts (database_error + 503, deployments
+list, empty list). Template render checked with a temporary jinja2 3.1.6
+install (then removed) for the four cases: database_error, data, empty list,
+message=None.
+
+**Decisions:** the timeline page renders the Jinja2 template even when the
+DB is down, passing `database_error=True` and HTTP status 503 (the template
+has an explicit unavailable branch); the page reuses `_fetch_deployments`
+(same JOIN/order as the list) with limit 200 (max of the list endpoint).
+
+**Errors / open items:** Jinja2 import kept lazy (`_get_templates`) so
+`import app.main` still works without jinja2; known SQL type drift vs
+ADR-0017 (`IDENTITY`/`TIMESTAMP`/ENUM vs `BIGSERIAL`/`TIMESTAMPTZ`/`CHECK`)
+remains, to align before Session 5. Real PostgreSQL execution still pending
+(Session 4 deps + Session 5 compose init).
+
+**Docs updated:** `docs/stages/stage-09-deploy-journal.md` (Session 2
+checklist + report), `docs/execution-plan.md` (Current Status + Phase 9
+Session 2 annotation).
+
+**Next:** Stage 09 Session 3 (tests) once deps install (Session 4); Session 5
+executes `schema.sql` and the real API against PostgreSQL.
+
+**Commit / push:** none (explicit-request rule).
+
+---
+
+## 2026-12-16 — Route v2.2: Phase 16 Kubernetes/GitOps lab approved and documented (ADR-0019)
+
+**Phase / Stage:** Phase 9 (current) · future Phase 16 (post-core lab). Documentation
+session — no cluster built, no server touched. Branch: `production`, no commit/push.
+
+**Student request:** practice Kubernetes via Minikube → own Hetzner server aiming at
+HA, resilience, load balancing, moving production between servers and responding to
+service/server failure — *if* it is possible with this small project — and update the
+most correct path. Approved the mentor's prior proposal (segregated post-core lab).
+
+**Review performed (all documentation + current state):** `AGENTS.md`,
+`project-specification.md`, `learning-roadmap.md`, `mentor-constitution.md`,
+`execution-plan.md` (Current Status post-Session-1 update), `environment.md`,
+`delivery-story.md`, `session-log.md` (latest entries), stages index/template/09/10/15,
+ADRs 0005/0008/0009/0010/0011/0014/0015/0016/0017/0018 + ADR index/template, `README.md`.
+Local tool inventory (read-only): Minikube 1.39.0 (`E:\Datos\minikube\bin`),
+kubectl client 1.36.1, Helm 4.3.2, Docker 29.9.3; Docker daemon stopped at check
+time, existing Minikube profile stopped; host ≈16 GB RAM / 12 logical processors.
+Hetzner specs/node-count are **not yet verified** (student states he owns a server;
+Stage 10 Session 0 gate remains).
+
+**Key correction recorded:** HA between servers needs ≥2 schedulable nodes with
+capacity. One Hetzner node + Minikube on the PC are two separate clusters, not HA
+production. Multi-node Minikube (≥2 workers) *simulates* node loss for free;
+single-node Hetzner k3s practises real pod/service resilience only. Extra nodes =
+explicit pre-approval (ADR-0005). PostgreSQL remains the hard stateful part
+(ADR-0018 discipline preserved; operator evaluated in-lab, Session 3).
+
+**Decision — ADR-0019 (Accepted):** add **Phase 16** after Phase 15; Phases 9–15
+unchanged (Compose stays production). Sequence: Session 0 inventory/honesty gate →
+multi-node Minikube → Deployment/Service/probes/HPA → data lab → Ingress → Helm →
+ArgoCD Application self-heal → ApplicationSet → timed drills (pod/service/node,
+bad rollout) → Hetzner k3s replication from the same Git source → inter-server
+practice or labelled simulation → **measured** promotion decision vs Compose.
+Supersedes only the K8s "never install" scope rule, only inside this lab.
+
+**Docs updated:** ADR-0019 + index; new `stage-16-kubernetes-gitops-lab.md` +
+stages index; `AGENTS.md` (route v2.2, zero-cost list, Block H, Technology
+Introduction Rule); `execution-plan.md` (Current Status, Phase 7 note, Phase 16
+section, Priority Action #16, timeline ~35–48 sessions); `project-specification.md`
+(scope in/out, resources, roadmap, competencies); `learning-roadmap.md` (Phase 16
+competencies + tracker); `mentor-constitution.md` (structural layer + success);
+`environment.md` (tool inventory); `stage-15` (stretch → Phase 16 pointer);
+`README.md` (story/phase map); `delivery-story.md` (changelog v3.1 only — no
+unvalidated K8s content added, per its own rule).
+
+**Not done today:** no Minikube cluster started, nothing installed on Hetzner,
+no manifests/charts created (they are Phase 16 Session 1+ deliverables).
+
+**Next review queue:** unchanged — smoke-test gate first, then varied re-check of
+image/container/volume/data, then one older rotation concept (Block H Kubernetes
+conceptual comparison stays the bridge to Phase 16).
+
+**Next practical objective:** unchanged — Stage 09 Session 2 (API contract).
+Phase 16 does **not** move up the queue; it starts after Phases 9–14.
+
+**Commit / push:** none (explicit-request rule). All files above + `schema.sql`
+remain uncommitted on `production` until the student asks.
+
+---
+
+## 2026-12-16 — Stage 09 Session 1 part 1: schema.sql baseline + database foundations (ADR-0018)
+
+**Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 (in progress, Session 1 part 1).
+Branch at close: `production` (local, created **from `develop`**). No commit/push.
+
+**Daily recap (start of day) — per-concept log:**
+
+- **Concept 6 — Smoke test (canonical, from 2026-11-04):** re-explained with the saved
+  analogy (cocinar = build, probar el plato = smoke test; Concept 5 container →
+  Concept 6 ¿arranca y responde? → pipeline publishes only if alive; today there is
+  no HTTP server, so no smoke test exists until `/health` in Session 2).
+  Comprehension gate asked; the student diverted to repo/branch/database questions
+  before answering. **Verdict: ⏳ pending gate — not validated today.**
+- **Concept: data model `environments` / `deployments`:** archivador/menu analogy
+  (environments = only valid places `dev`=1/`prod`=2; deployments = one history row
+  pointing to that number). Student questions: ¿dónde están las carpetas? (answer:
+  nowhere yet — defined in ADR-0015 lines 51–65, no `.sql` existed), ¿`deployments`
+  es una API? (no: table = archive, API = later door/endpoints). **Verdict: ✅** =
+  student restated it in his own words ("schema.sql es como un plano, un recetario…
+  para replicar la base de datos").
+- **Concept: `schema.sql` (structure vs data):** verification Q asked (volume lost →
+  what returns / what doesn't / why Git?). Answer: structure returns via schema,
+  data lives apart — correct core; **gap:** why Git (explained: transport to
+  laptop/CI/VPS + survives a dead disk + reviewed as code). **Verdict: ⚠️ partial →
+  gap explained.**
+- **Concept: runtime layers (image / container / volume / S3) + moving data:**
+  student asked how 500 existing clients would "get into the container". Taught:
+  image = engine software without data; container = engine running; volume = the
+  persistent disk that holds rows; S3/R2 = backup files, never the live DB.
+  Moving data = dump/restore (`pg_dump`/`pg_restore`), volume reuse if already
+  Docker-born, or export/import — schema alone only creates empty shelves.
+  Student's restated order (container connects later to a separate local DB) was
+  **inverted/incorrect** → corrected sequence (image → container+volume → schema
+  creates tables inside on first init → app connects after); student accepted the
+  corrected order ("sí"). Professional standard taught: managed DB preferred at
+  scale, logical replication for zero-downtime migration, dump/restore for small
+  windows, 3-2-1 + PITR + tested restore drills, least privilege/TLS/private
+  network. **Verdict: ⚠️ partial, corrected; re-verify with a varied scenario next
+  session (`refuerzo útil ⏰`).**
+- **Feedback:** mentor's exact-status dump overwhelmed ("no entiendo"); student
+  asked for *one unique easy step* — session adapted to micro-steps
+  (environments → seed → deployments → indexes), one at a time.
+
+**Work session (today's build):**
+
+- **Bootstrap:** read `AGENTS.md`, `delivery-story.md`, `execution-plan.md`, latest
+  session-log entry, `stage-09-deploy-journal.md`.
+- **Git/branches:** `git fetch github` ✅ + `git fetch gitlab` ✅ (no BatchMode);
+  `develop=df7bbe7=github/develop=gitlab/develop`, content parity `git diff`=0 vs
+  both `master`s (`gitlab/master` `d13e8c4..dab81a0` on this fetch). Created
+  `production` from `master` by mistake of interpretation → student corrected:
+  *"las ramas de cambios siempre deben crearse desde develop"* (identical content
+  ≠ identical role) → deleted and recreated `production` from `develop`
+  (`df7bbe7`), local only, no push.
+- **Built:** `schema.sql` in 4 micro-steps — `environments` table
+  (`id` IDENTITY PK, `name` VARCHAR(50) NOT NULL UNIQUE); seed
+  `INSERT ('dev'), ('prod')` (ids are auto-generated); ENUM type
+  `deployment_status` + `deployments` table (`version` NOT NULL,
+  `environment_id` FK NOT NULL, `status`, optional `message`, `deployed_by`
+  NOT NULL, `created_at` DEFAULT CURRENT_TIMESTAMP); indexes
+  `idx_deployments_environment_id`, `idx_deployments_created_at`.
+  **Not executed against PostgreSQL yet** (compose init = Session 5).
+- **Decisions:** **ADR-0018** (accepted 2026-12-16) — versioned baseline on empty
+  volume, official postgres:16 image + named volume + internal-only networking,
+  least-privilege app role & secrets off-Git, nightly encrypted `pg_dump`
+  off-server (Phase 13, R2/Drive) with timed restore drill; RPO ~24 h accepted;
+  no HA/replication/managed DB in MVP. Docs updated: this entry,
+  `stage-09` report/checklist, `execution-plan` Current Status, ADR index.
+- **Errors:** (1) mentor opened `schema.sql` in VS Code **unrequested** while VS
+  Code was updating; the window was replaced. Recovered by read-only inspection
+  of VS Code `workspaceStorage` (last workspace `C:\Repo`, 4 editors), reopening
+  it, then reopening the file with `code -r` — verified 5 serialized editors.
+  Permanent rule reinforced: never open GUI apps without an explicit request.
+  (2) Type drift noted, unresolved: file uses `IDENTITY`/`TIMESTAMP`/ENUM vs
+  ADR-0017 `BIGSERIAL`/`TIMESTAMPTZ`/`CHECK` — align before Session 5 execution.
+- **Evidence:** `schema.sql` (21→24 lines, untracked `??`), `git status` on
+  `production`, fetch outputs above, VS Code `state.vscdb` editor list (5 tabs).
+  No screenshots (text session).
+
+**Questions still open:** smoke-test gate (above); schema-type alignment vs
+ADR-0017; Session 4 stack/migration-tool decision; Phase 13 backup target +
+retention values.
+
+**Next review queue (3–5, fragile first):** smoke test gate (finish Concept 6) →
+varied scenario re-check `imagen/contenedor/volumen/datos` (`refuerzo útil ⏰`) →
+one older concept from 2026-11-04 queue (registries / runners / Compose).
+
+**Next practical objective:** Stage 09 Session 2 — API contract design
+(FastAPI endpoints incl. `GET /health` with DB check, list/detail/stats,
+writes behind `X-API-Key`). Session 1's compose-init execution test remains
+pending evidence for Session 5.
+
+**Commit / push:** none (explicit-request rule). Pending when the student asks:
+`schema.sql`, ADR-0018 + index, stage-09 + execution-plan + this entry.
+
+---
+
 ## 2026-11-04 — Session close (repaso día nuevo — Bloques A–H)
 
 **Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 (pending) — review only; no code changed.

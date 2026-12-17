@@ -10,7 +10,7 @@ lint:
   stage: lint
   image: python:3.11
   script:
-    - pip install flake8 black ruff mypy
+    - pip install -r requirements-dev.txt
     - flake8 .
     - black --check .
     - ruff check .
@@ -20,13 +20,13 @@ test:
   stage: test
   image: python:3.11
   script:
-    - pip install -r requirements.txt
+    - pip install -r requirements.txt -r requirements-dev.txt
     - pytest
 
 security:
   stage: security
   image: python:3.11
   script:
-    - pip install bandit pip-audit
+    - pip install -r requirements-dev.txt
     - bandit -r . -x "./__pycache__,./test_principal.py"
-    - pip-audit -r requirements.txt
+    - pip-audit -r requirements.txt -r requirements-dev.txt

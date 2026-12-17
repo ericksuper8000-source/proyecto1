@@ -4,7 +4,11 @@
 **Objective:** Document the local environment where the project lives, so every stage can
 assume a verified baseline instead of unknown state.
 
-**Last verified:** 2026-10-29 (audit + route v2.1, documentation-only) — docs updated to
+**Last verified:** 2026-10-29 baseline; **tool inventory re-verified 2026-12-16**
+(Minikube 1.39.0, kubectl client 1.36.1, Helm 4.3.2, Docker 29.9.3 — Docker daemon
+was stopped at check time and the existing Minikube profile was stopped; host
+≈16 GB RAM / 12 logical processors. Phase 16 Session 0 re-verifies and sizes.)
+Previous baseline: 2026-10-29 (audit + route v2.1, documentation-only) — docs updated to
 route v2.1 (ADR-0015/0016) and synced between this folder and `C:\Repo2`. **No commit
 made yet** for the v2.1 docs (sync-only rule).
 ✅ Drift fixed this day: memory `requirements.txt` now matches the repo
@@ -33,6 +37,9 @@ curated, or stop calling it a public mirror).
 | Python 3.11 | The application runtime |
 | Python 3.11 quality toolchain | flake8, black, ruff, mypy, bandit, pip-audit, pytest 9.0.3 (mirrors the CI jobs) |
 | Docker Desktop | Docker Engine + Compose + BuildKit on Windows |
+| Minikube (1.39.0) | Local Kubernetes for the Phase 16 lab (multi-node profile; driver/resources sized at lab Session 0) |
+| kubectl (client 1.36.1) | Kubernetes CLI (ships with Docker Desktop) |
+| Helm (4.3.2) | Chart packaging for the Phase 16 lab |
 | Git Bash | Git CLI and command convenience |
 | Terraform CLI (planned, Phase 10) | Provision the VPS from code — free (ADR-0009) |
 | Ansible (planned, Phase 11) | Reproducible server bootstrap — free (ADR-0009) |
@@ -57,15 +64,20 @@ Current key files:
 
 ```
 C:\Repo2\
-├── .github/workflows/ci.yml   # GitHub Actions pipeline
+├── .env.example               # Environment template (API_KEY documented as secret)
+├── .flake8                   # Flake8 config (max-line-length 88, E203/W503 ignored)
+├── .github/workflows/ci.yml  # GitHub Actions pipeline
 ├── .gitattributes             # Line-ending policy (LF normalization)
-├── .gitlab-ci.yml             # GitLab CI pipeline
-├── Dockerfile                 # Image definition
-├── docker-compose.yml         # Stack: app + watchtower
-├── Principal.py               # The application
-├── test_principal.py          # Unit tests
-├── requirements.txt           # Python dependencies
-├── README.md                  # Existing public README
+├── .gitlab-ci.yml             # GitLab CI pipeline (validation only)
+├── AGENTS.md
+├── README.md
+├── app\                      # Deploy Journal app (main.py, schemas.py, templates/)
+├── Dockerfile                 # Old Phase 5 image (to be replaced in Session 5)
+├── docker-compose.yml         # Old Phase 5 stack (to be replaced in Session 5)
+├── pyproject.toml             # Black/Ruff/Mypy config
+├── requirements.txt          # Runtime dependencies (pinned)
+├── requirements-dev.txt      # Dev dependencies (pinned)
+├── schema.sql                 # PostgreSQL baseline
 └── .git/
 ```
 

@@ -29,6 +29,14 @@ the **product-first principle** (ADR-0016). The route:
   built, tested, containerized and published **before any server exists** (ADR-0015).
 - **Phases 10–15:** 10 Terraform VPS (sized from the product) → 11 Linux+Ansible →
   12 Deploy+CD+rollback → 13 Hardening+HTTPS+backups → 14 Observability → 15 Portfolio.
+- **Extension v2.2 (2026-12-16, ADR-0019): Phase 16 Kubernetes/GitOps Lab** — a
+  segregated, post-core lab *after* Phase 15 (Minikube multi-node locally →
+  same Helm/ArgoCD source replicated to k3s on the owned Hetzner server).
+  Prerequisites: Phases 9–14 complete. The Compose production path (Phases
+  9–15) is unchanged and stays production unless Phase 16 drills earn a
+  promotion decision by measurement. HA honesty: inter-server HA needs ≥2
+  real nodes; with one Hetzner node, node-loss is simulated in Minikube and
+  labelled as such. No new paid server without explicit pre-approval.
 - **Product-first rule (ADR-0016):** every pipeline element must trace to a product
   requirement or a named risk (traceability matrix in the ADR). No tool without
   justification. The pipeline revolves around the product, never the reverse.
@@ -39,9 +47,11 @@ the **product-first principle** (ADR-0016). The route:
   advance one of these actions.
 - **Zero-cost stays absolute** (ADR-0005): Terraform, Ansible, buildx/QEMU, Trivy,
   Dependabot, gitleaks, Uptime Kuma, Prometheus, Grafana, Telegram, PostgreSQL, DuckDNS/
-  sslip.io — all free. Any new tool must be free or pre-approved.
+  sslip.io, Minikube/k3s/Helm/ArgoCD (Phase 16 lab) — all free. Any new tool must be
+  free or pre-approved; an extra server for multi-node HA is a cost decision.
 - **Pending student decisions** (record resolution in `docs/session-log.md`): provider
-  (Oracle vs owned Hetzner — gate at Stage 10 Session 0), GitLab public/private
+  (student owns a Hetzner server, confirmed 2026-12-16 — specs/capacity/node-count
+  verification is the Stage 10 Session 0 gate), GitLab public/private
   (ADR-0014), secret scopes/rotation (ADR-0013/0015).
 
 ---
@@ -317,9 +327,11 @@ single checklist that guarantees nothing is forgotten.
   `~/.ssh/config`), **VPS** (instance, shape, Oracle Always Free quotas), **Linux** (users,
   permissions, FHS, `apt`, UFW), **Nginx** (reverse proxy), **HTTPS** (Let's Encrypt),
   **volumes/bind mounts** (persistence), **logs/backups/monitoring** (health checks);
-  **Kubernetes (conceptual only)** — what problem it solves when Compose is not enough
-  (orchestration at scale, declarative desired state, scheduler), compared to our Compose
-  flow, **no installation** (out of scope, reference only per `docs/project-specification.md`).
+  **Kubernetes (conceptual in the main route)** — what problem it solves when Compose
+  is not enough (orchestration at scale, declarative desired state, scheduler),
+  compared to our Compose flow. Practical installation exists **only** in the
+  Phase 16 lab (ADR-0019: Minikube multi-node → Hetzner k3s, after Phases 9–14);
+  in Phases 0–15 reviews it stays a conceptual comparison, no cluster.
 
 **Per-topic gates:**
 - A topic is passed only when: (1) comprehension check = asimilado, (2) evaluation shows
@@ -972,12 +984,18 @@ technical need exists:
 - Do not create the VPS until SSH is understood (Phase 8 before Phase 9).
 - Do not install Nginx until the application is already running on the server.
 - Do not add a database until the application has a real need for it.
-- Do not install Kubernetes (out of scope — it is **conceptually referenced only**).
-  The student explicitly requested to **understand** Kubernetes (what it solves when
-  Compose is not enough, declarative state, scheduler vs manual `compose up`), so the
-  mentor explains it as a **conceptual comparison** inside Block H, without any install
-  or cluster. This satisfies the exhaustive flow coverage (`CICD.txt`) while respecting
-  the zero-cost and scope constraints.
+- Do not install Kubernetes **in the main route** (Phases 0–15): there it is
+  **conceptually referenced only** (Block H comparison: what it solves when
+  Compose is not enough, declarative state, scheduler vs manual `compose up`).
+  The sole exception is the segregated **Phase 16 lab** (ADR-0019, student
+  decision 2026-12-16), which starts only after Phases 9–14 are complete:
+  Minikube multi-node locally → Helm → ArgoCD/ApplicationSets → Ingress →
+  timed failure drills → replication to k3s on the owned Hetzner server.
+  The lab never silently replaces the Compose production path; promotion
+  requires measured drill criteria. Inter-server HA claims require ≥2 real
+  nodes — with one node, node-loss practice is Minikube simulation, labelled
+  as such. This keeps the exhaustive flow coverage (`CICD.txt`), the
+  zero-cost rule, and the scope constraints intact.
 
 ---
 

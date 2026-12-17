@@ -29,14 +29,27 @@ stages — it tells you exactly where the project is and what to do next.
 
 - **Route:** **v2.1** (2026-10-29, product-first) — phases renumbered per **ADR-0016**;
   **ADR-0015** defines the product (Deploy Journal). Full index: `docs/adr/README.md`.
-  Phases 0–8 are unchanged.
+  Phases 0–8 are unchanged. **Extension v2.2 (2026-12-16, ADR-0019):** adds
+  **Phase 16 — Kubernetes/GitOps Lab** after Phase 15 (Minikube multi-node →
+  Hetzner k3s, timed failure drills, measured promotion decision). Phases 9–15
+  are unchanged; the Compose production path stays in charge until Phase 16
+  drills earn promotion. HA honesty: ≥2 real nodes required for inter-server
+  HA claims; single-node Hetzner = Minikube simulation, labelled as such.
 - **Current phase:** Phase 9 — **Deploy Journal** (product + FastAPI + PostgreSQL +
   CI/CD v2). Stage: `docs/stages/stage-09-deploy-journal.md`.
-- **Current stage / task:** Stage 09 — product defined (ADR-0015); next: **Session 1 —
-  data model** (`environments`, `deployments`) + schema explanation. Zero checkboxes
-  marked yet.
-- **Last completed item:** 2026-10-29 — route v2.1 documentation (product-first,
-  reordering, ADR-0015/0016). Previous work: Session 07 (2026-10-21).
+- **Current stage / task:** Stage 09 — **Session 4 done (2026-12-16):** stack &
+  tooling derived: `requirements.txt` (runtime: fastapi, uvicorn, psycopg[binary],
+  jinja2, pydantic) and `requirements-dev.txt` (pinned dev tools), `pyproject.toml`
+  (Black 88 / Ruff E4,E7,E9,F selection / MyPy) + `.flake8` (88, E203/W503),
+  `.env.example`; dependencies installed and black/flake8/ruff/mypy pass on
+  the repo; real DB execution still pending Session 5.
+  Next: Session 3 (tests) — now feasible with deps installed.
+- **Last completed item:** 2026-12-16 — Session 4 stack & tooling (requirements
+  pinned, `pyproject.toml` + `.flake8`, `.env.example`); Previous: Session 2
+  API contract (all 6 endpoints + timeline page), stub-verified; Session 1
+  schema baseline + ADR-0018; 2026-11-04 PostgreSQL sync review
+  (Concepts 1–21); 2026-10-29 route v2.1 documentation (ADR-0015/0016);
+  Session 07 (2026-10-21).
 - **Audit 2026-10-29 (technical rival review):** full review of `C:\Repo2` (HEAD
   `ec181df` at audit close) and this memory folder. Verdict: **4.5/10** as a junior
   portfolio today; **8.5/10** when the revised route is completed. Findings C1–C12 are
@@ -46,25 +59,36 @@ stages — it tells you exactly where the project is and what to do next.
   environment, status, message, author), public timeline, `/health` with DB check,
   writes protected by `X-APIKey`. Stack: Python + FastAPI + PostgreSQL + HTML page.
 - **Pending student decisions (resolve and record in `session-log.md`):**
-  1. **VPS provider** — Oracle Cloud Always Free (card required for verification, no
-     charge) vs an already-owned Hetzner VPS (no incremental cost). Gate: **Stage 10
-     Session 0** (ADR-0009).
+  1. **VPS provider** — student confirmed 2026-12-16 he **already owns a Hetzner
+     server** (preferred per ADR-0009: no incremental cost). Still to verify at
+     **Stage 10 Session 0**: specs/arch/OS, existing services, node count/capacity
+     (also feeds the Phase 16 HA-honesty gate, ADR-0019).
   2. **GitLab mirror** — make public with curation (ADR-0014) or stop calling it a
      public mirror (today it is private).
   3. **Secret scopes/rotation** — Docker Hub PAT, GitLab token, journal API key,
      deploy key (ADR-0013/0015).
 - **Environment:** memory `requirements.txt` = repo; `.dockerignore` normalized;
   memory folder and `C:\Repo2` docs in sync (2026-10-29).
-- **Blockers / open questions:** none. Documentation sync to PostgreSQL completed
-  2026-11-04. Next session: Stage 09 Session 1 (PostgreSQL data model from the product
-  requirements).
-- **Last session:** 2026-11-04 — Review session (día nuevo): concepts 1–21 reviewed and
-  canonically logged in `session-log.md`; no code changes, no commit/push.
-- **Repo state (verified by fetch 2026-10-29):** `develop` = `ec181df` = `github/develop`
-  = `gitlab/develop`; local `master` = `ee5983e` = `github/master`; `gitlab/master` =
-  `d13e8c4` (SHA differs by GitLab merge commit; `git diff` = 0). `git diff develop
-  master` = 0. Route v2.1 docs are synced to `C:\Repo2` and **pending commit** —
-  commit/push only when the student asks.
+- **Blockers / open questions:** none blocking. Known drift to resolve before first
+  execution (Session 5): `schema.sql` uses `IDENTITY`/`TIMESTAMP`/ENUM while
+  ADR-0017 mentions `BIGSERIAL`/`TIMESTAMPTZ`/`CHECK` (functionally equivalent;
+  align consciously). Next: Stage 09 Session 3 (tests) after deps install
+  (Session 4); Session 5 executes `schema.sql` and the real API.
+- **Last session:** 2026-12-16 — Stage 09 Session 4 (stack & tooling): runtime
+  `requirements.txt` (fastapi, uvicorn, psycopg[binary], jinja2, pydantic) and
+  pinned `requirements-dev.txt` (pytest, httpx, coverage, ruff, black, flake8,
+  mypy, bandit, pip-audit, pre-commit; gitleaks noted as Go binary),
+  `pyproject.toml` (Black 88 / Ruff E4,E7,E9,F / MyPy) + `.flake8`
+  (88, E203/W503), `.env.example`; deps installed, black/flake8/ruff/mypy
+  pass; TestClient smoke of the no-DB paths (503/401/422) and template
+  render check. Branch `production` local, no commit/push.
+- **Repo state (verified by fetch 2026-12-16):** `develop` = `df7bbe7` =
+  `github/develop` = `gitlab/develop`; `production` (local) = `develop`;
+  `git diff` between `develop` and `github/master` / `gitlab/master` = 0
+  (master SHAs differ by mirror merge commits; `gitlab/master` moved
+  `d13e8c4..dab81a0` on this fetch). Working tree on `production`:
+  `schema.sql` + these doc updates, **uncommitted** — commit/push only when
+  the student asks.
 
 ---
 
@@ -72,7 +96,7 @@ stages — it tells you exactly where the project is and what to do next.
 
 | Item | State |
 |---|---|
-| Project | ☒ In progress (route v2.1 — product-first) |
+| Project | ☒ In progress (route v2.2 — product-first + Phase 16 lab) |
 | Plan | ☒ Defined (execution-plan v2.1 + ADR-0001…0016) |
 | Product | ☒ Defined — Deploy Journal (ADR-0015), implementation next |
 | Zero-cost policy | ☒ Active (ADR-0005; free stack in ADR-0009/0011) |
@@ -86,6 +110,7 @@ stages — it tells you exactly where the project is and what to do next.
 | VPS + IaC | ⬜ Planned (Phase 10 — Terraform + cloud-init) |
 | Observability | ⬜ Planned (Phase 14 — ADR-0011) |
 | Backups | ⬜ Planned (Phase 13) |
+| Kubernetes/GitOps lab | ⬜ Planned (Phase 16 post-core stretch — ADR-0019; Minikube → Hetzner k3s) |
 
 ---
 
@@ -256,7 +281,7 @@ stages — it tells you exactly where the project is and what to do next.
 - [x] Understand container lifecycle and restart policies
 - [x] Understand why persistence will matter in Phase 13 (volumes for the DB)
 - [x] Understand exhaustive flow `build → image → registry → compose → engine → watchtower` and failure modes
-- [ ] **Kubernetes (conceptual)** — understand what it solves when Compose is not enough (multi-host, scheduler) — reference only, no install (see AGENTS.md Technology Introduction Rule)
+- [ ] **Kubernetes (conceptual in this phase)** — understand what it solves when Compose is not enough (multi-host, scheduler); hands-on practice lives in Phase 16 (ADR-0019), never before the Phase 9–14 prerequisites
 
 **Status:** ✅ COMPLETE (core) — Kubernetes conceptual added to Block G/H spiral recaps
 
@@ -300,14 +325,23 @@ pipeline writes to it; that closes the loop.
 
 - [ ] **Session 1 — data model:** PostgreSQL schema (`environments`, `deployments`) derived
       from the product requirements; init script; explain every column and index
+      *(part 1 defined 2026-12-16 in `schema.sql` + ADR-0018; execution via compose
+      init still pending in Session 5, so the box stays unchecked)*
 - [ ] **Session 2 — API contract:** FastAPI with `GET /health` (checks DB),
       `GET/POST /api/deployments`, `GET /api/deployments/{id}`, `GET /api/stats`;
       Pydantic validation; `X-API-Key` on writes; `GET /` timeline page
+      *(implemented 2026-12-16 in `app/main.py` + `app/schemas.py` +
+      `app/templates/index.html`; stub-verified; execution against PostgreSQL
+      pending Sessions 4–5, so the box stays unchecked)*
 - [ ] **Session 3 — tests:** unit tests (stats/logic) + API tests with `TestClient`;
       **PostgreSQL service container in CI**; coverage ≥ 80 % on app code
 - [ ] **Session 4 — stack & tooling derivation:** `requirements.txt` (runtime) vs
       `requirements-dev.txt` (pinned); `pyproject.toml` harmonizing Black 88 /
       Flake8 88 + E203,W503 / Ruff / MyPy; type hints
+      *(implemented 2026-12-16 in `requirements.txt`, `requirements-dev.txt`,
+      `pyproject.toml`, `.flake8`, `.env.example`; deps installed and
+      black/flake8/ruff/mypy pass; real execution pending Session 5, so the
+      box stays unchecked)*
 - [ ] **Session 5 — container & local stack:** Dockerfile v2 (non-root, HEALTHCHECK,
       EXPOSE 8000, pinned digest); compose with app + PostgreSQL (named volume,
       `.env.example`); `docker compose up` healthy locally
@@ -480,19 +514,78 @@ understand in 5 minutes — and that the student can defend.
       plan`, HTTPS, dashboards, alert received, restore drill)
 - [ ] Final architecture diagram + 5-minute walkthrough video
 - [ ] Interview rehearsal: every ADR question + learning-roadmap competencies
-- [ ] Optional stretch: k3s mini-lab (conceptual only per spec)
+- [ ] Kubernetes lab evidence scheduled as **Phase 16** (ADR-0019) and folded
+      into the final portfolio update there — not done inside this phase
 - [ ] Final portfolio review with the mentor (rival pass)
 
 **Status:** ⬜ Pending
 
 ---
 
+## Phase 16 — Kubernetes/GitOps Lab: Minikube → Hetzner k3s (post-core, ADR-0019)
+
+**Objective:** Practice production-grade orchestration on the same Deploy
+Journal — declarative manifests, Helm, ArgoCD GitOps (Application +
+ApplicationSet), Ingress/load balancing, probes/HPA/PDB/anti-affinity, and
+**timed failure drills** (pod/service loss, node drain/delete, bad rollout) —
+first in multi-node Minikube, then replicated from the same Git source to
+k3s on the owned Hetzner server. Compose (Phases 9–15) stays production
+unless measured criteria earn promotion (ADR-0019).
+
+**Estimated duration:** 8–10 sessions (heavy-infrastructure days)
+
+**Stage document:** [`docs/stages/stage-16-kubernetes-gitops-lab.md`](docs/stages/stage-16-kubernetes-gitops-lab.md)
+
+**HA honesty gate (applies to every claim in this phase):** inter-server HA
+and "move production between servers" are real only with ≥2 schedulable
+nodes with capacity. Minikube multi-node simulates node loss for free. On
+Hetzner with exactly one node, the drills are single-node service
+resilience; anything else is labelled simulation. Extra servers = explicit
+pre-approval (ADR-0005), never silent spend.
+
+- [ ] **Session 0 — gate:** branch `feature/k8s-gitops-lab` from `develop`;
+      inventory PC (RAM/CPU/Docker resources) + tools pinned (Minikube,
+      kubectl, Helm); Hetzner inventory (specs/arch/OS/existing services/
+      node count); record real-vs-simulated HA outcome; $0 confirmed
+- [ ] **Session 1 — Minikube multi-node:** dedicated profile (control-plane +
+      ≥2 workers), namespaces, metrics-server; scheduler/worker concepts
+- [ ] **Session 2 — workload:** Deployment (≥3 replicas, probes, resources,
+      non-root, immutable image tag), Service balancing evidence, ConfigMap/
+      Secret handling (dummies in Git only), rolling update/rollback, HPA
+- [ ] **Session 3 — data lab:** single-instance PostgreSQL (StatefulSet/PVC)
+      + schema init; `pg_dump`/restore drill inside the cluster (timed);
+      operator (CloudNativePG) evaluated with resource evidence
+- [ ] **Session 4 — Ingress:** ingress-nginx routing + TLS lab evidence;
+      request distribution across replicas observed
+- [ ] **Session 5 — Helm:** chart + per-environment values (local/prod),
+      lint/template, install/upgrade/rollback by chart version
+- [ ] **Session 6 — GitOps:** ArgoCD Application (pinned) sync/self-heal;
+      drift drills (delete pod/service, edit Config) with timings
+- [ ] **Session 7 — ApplicationSet + resilience drills:** one template →
+      local Application (prod generator inert until Hetzner exists);
+      PDB/anti-affinity spread; timed drills incl. cordon/drain and
+      worker-node deletion; baseline vs Compose table
+- [ ] **Session 8 — Hetzner k3s replication:** hardened install (existing
+      services untouched, API never public), same ApplicationSet/chart,
+      cert-manager TLS on the Phase 13 free hostname, secrets injected
+      outside Git
+- [ ] **Session 9 — inter-server practice + promotion decision:** ≥2 real
+      nodes → drain/shutdown a node under traffic (timed); 1 node →
+      Compose↔k3s migration rehearsal + Minikube node-loss mirror,
+      labelled simulation. Apply ADR-0019 criteria; $0 cost audit
+- [ ] Document + evidence + final portfolio update (Phase 15 refresh)
+
+**Status:** ⬜ Pending (starts only after Phases 9–14 complete)
+
+---
+
 ## Priority Action List (audit 2026-10-29)
 
-The audit's 15 actions, mapped to their phase. Each closes one documented finding
-(C1–C12) and has an acceptance criterion.
+The audit's 15 actions (mapped to their phase; each closes one documented
+finding C1–C12), plus action 16 (student-requested Phase 16 lab, added by
+ADR-0019 — not an audit finding).
 
-| # | Action | Phase (v2.1) | Acceptance criterion |
+| # | Action | Phase | Acceptance criterion |
 |---|---|---|---|
 | 1 | Multi-arch builds (buildx amd64+arm64) | 9 | `docker manifest inspect` shows both platforms (C1) |
 | 2 | Gate docker job to push/tags; `:latest` only from releases | 9 | A PR publishes nothing (C2) |
@@ -509,12 +602,13 @@ The audit's 15 actions, mapped to their phase. Each closes one documented findin
 | 13 | Public README v2 + diagram + demo + LICENSE + tags | 15 | A stranger runs the project in 5 min (C6) |
 | 14 | Curation: internal docs out of public repo; remove `nuevo.py`; rename repo | 15 | Public repo reads like a product (C8, C12) |
 | 15 | Secrets scopes/rotation documented; memory↔repo drift closed | 9/12 | Repo is the single source of truth (C7, C11) |
+| 16 | Kubernetes/GitOps lab: Minikube multi-node → Hetzner k3s, timed failure drills (ADR-0019) | 16 | Pod/service/node-loss drills timed with failure counts; promotion decision measured vs Compose; HA labelled real vs simulated by node inventory |
 
 ---
 
-## Timeline (route v2.1 — 5 sessions/week, ~2 h each + weekly consolidation)
+## Timeline (route v2.2 — 5 sessions/week, ~2 h each + weekly consolidation)
 
-| Phase | Topic (route v2.1) | Sessions |
+| Phase | Topic | Sessions |
 |---|---|---|
 | 0–8 | Planning → SSH (completed) | ✅ prior work |
 | 9 | Deploy Journal: product + FastAPI + PostgreSQL + CI/CD v2 | 6–8 |
@@ -524,10 +618,11 @@ The audit's 15 actions, mapped to their phase. Each closes one documented findin
 | 13 | Hardening: Nginx, HTTPS, backups | 5–7 |
 | 14 | Observability & alerting | 4–5 |
 | 15 | Portfolio & interview | 2–3 |
+| 16 | Kubernetes/GitOps lab (Minikube multinode → Hetzner k3s, failure drills) | 8–10 |
 
-> Total remaining ~ 27–38 sessions ~ 6–8 weeks at 5 sessions/week. Cadence may be adjusted;
-> understanding is the only fixed requirement. Do not compress by skipping review or
-> documentation.
+> Total remaining ~ 35–48 sessions ~ 7–10 weeks at 5 sessions/week (Phase 16 is
+> post-core stretch). Cadence may be adjusted; understanding is the only fixed
+> requirement. Do not compress by skipping review or documentation.
 
 ---
 

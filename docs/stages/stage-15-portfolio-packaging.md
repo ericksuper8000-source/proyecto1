@@ -1,9 +1,11 @@
 # Stage 15 — Portfolio & Interview Packaging
 
-> **Phase:** Phase 15 — Portfolio (route v2)
+> **Phase:** Phase 15 — Portfolio (route v2.2)
 > **Estimated duration:** 2–3 sessions
 > **Status:** ⬜ Pending
 > **Prerequisites:** Stages 09–14 complete. ADR-0014 (public curation).
+> The Kubernetes/GitOps lab (ADR-0019) is **Phase 16**, after this portfolio v1;
+> its evidence folds into a final portfolio update there.
 
 ---
 
@@ -59,7 +61,9 @@ of their attention before they decide whether to invite you to a technical inter
 - [ ] Final architecture diagram + 5-minute walkthrough video (Loom-style, free)
 - [ ] Interview rehearsal: walk the repo phase by phase; answer every ADR question and
       every learning-roadmap competency; mentor rival pass
-- [ ] Optional stretch recorded: k3s mini-lab (conceptual only per spec)
+- [ ] Kubernetes stretch scheduled as Phase 16 (ADR-0019): Minikube multi-node
+      → Hetzner k3s lab with timed failure drills; evidence lands in the final
+      portfolio update at Phase 16 close-out
 
 ### Close-out
 
