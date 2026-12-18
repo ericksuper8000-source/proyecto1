@@ -2,7 +2,7 @@
 
 > **Phase:** Phase 9 — Deploy Journal (product-first)
 > **Estimated duration:** 6–8 sessions
-> **Status:** 🔄 In progress — Current (Session 3 complete; Session 5 complete 2026-12-17 — app + PostgreSQL healthy, `/health` 200; next Session 6)
+> **Status:** 🔄 In progress — Session 6 complete 2026-12-18 (CI/CD v2 hardened; tag `v1.0.1` verified in run #157; next Session 7 — Multi-arch & publish)
 > **Prerequisites:** Phases 0–8 complete. **ADR-0015** (product), **ADR-0016**
 > (product-first derivation), ADR-0010 (multi-arch), ADR-0017 (PostgreSQL),
 > ADR-0018 (database operation model), ADR-0013 (CI/CD v2), ADR-0008 (why the
@@ -111,10 +111,22 @@ must be built around this product — not the other way around."*
 
 ### Session 6 — CI/CD v2 (ADR-0013)
 
-- [ ] Docker job gated to `push` (develop) + `tags`; `:latest` only from tags
-- [ ] Smoke-test job: build → run → curl `/health` → 200
-- [ ] pip cache; `permissions:`; `concurrency`; `timeout-minutes`
-- [ ] Trivy image scan (fail HIGH/CRITICAL); Dependabot config; gitleaks; pre-commit
+- [x] Docker job gated to `push` (develop) + `tags`; `:latest` only from tags
+      — `if: github.event_name == 'push'`; SHA tag pushed from `develop` and tags,
+      `latest` only on `v*` tags; never from PRs (2026-12-18, runs #156 + #157)
+- [x] Smoke-test job: build → run → curl `/health` → 200 — image built in `docker`
+      job; `smoke-test` pulls the SHA image, runs it with `postgres:16` service and
+      `schema.sql`, `curl /health` → HTTP 200 (run #157 on tag `v1.0.1`)
+- [x] pip cache; `permissions:`; `concurrency`; `timeout-minutes` — `setup-python`
+      `cache: pip`; `contents: read` (docker adds `packages: write`); one concurrent
+      run per ref; 10/15/15/30/15 min job timeouts
+- [x] Trivy image scan (fail HIGH/CRITICAL); Dependabot config; gitleaks; pre-commit
+      — `aquasecurity/trivy-action@v0.36.0` fails on fixable HIGH/CRITICAL
+      (`ignore-unfixed: true`; `.trivyignore` documents CVE-2025-47273 vendored in
+      pip metadata); Dockerfile applies Debian security upgrades + upgrades
+      pip/setuptools/wheel; Dependabot weekly (github-actions/pip/docker); gitleaks
+      v8.30.1 full-history scan; local `.pre-commit-config.yaml` hooks
+      (black/flake8/ruff/mypy/bandit/pip-audit)
 
 ### Session 7 — Multi-arch & publish
 
@@ -290,19 +302,21 @@ must be built around this product — not the other way around."*
       config` validated (digest pin, non-root, healthcheck, named volume)
 - [x] `docker compose up -d` + `curl localhost:8000/health` → 200
       `{"status":"ok","database":"ok"}`; both services `(healthy)`
-- [ ] Pipeline green (GitHub + GitLab) screenshots
+- [ ] Pipeline green (GitHub + GitLab) screenshots — GitHub green verified via API
+      in runs #156 (develop) and #157 (tag `v1.0.1`); GitLab validation-only config
+      restored and pushed (private repo); screenshots pending
 - [ ] `docker manifest inspect` output
 - [x] Smoke-test log showing `curl /health` → 200
-      (`{"status":"ok","database":"ok"}`)
+      (`{"status":"ok","database":"ok"}`); 2026-12-18: run #157 `smoke-test` job
+      passed on tag `v1.0.1`
 - [ ] Timeline page with a recorded deployment (screenshot/GIF)
 - [ ] Session log + execution plan updated; memory folder synced
 
-> ⚠️ **Before the next session:** the local stack was stopped with
-> `docker compose down` at the end of 2026-12-17 (volume preserved). Start
-> Docker Desktop (`docker desktop start` / `docker info`), then
-> `cd C:\Repo2; docker compose up -d` and verify `docker compose ps` (both
-> healthy) + `curl localhost:8000/health` → 200 before starting.
+> ⚠️ **Local state:** local Compose stack stopped (`docker compose down`, volume
+> preserved) after Session 5; Docker Desktop was started briefly on 2026-12-18 to
+> build/scan the image locally.
 >
-> 🚀 **Next:** Stage 09 Session 6 — CI/CD v2 (ADR-0013): gate the `docker` job to
-> push/tags, smoke-test the image, add Trivy/Dependabot/gitleaks/pre-commit;
-> then Stage 10 (VPS provisioning, sized from this product, ADR-0016).
+> 🚀 **Next:** Stage 09 Session 7 — Multi-arch & publish (ADR-0010): buildx + QEMU
+> for `linux/amd64,linux/arm64`, manifest pushed to the 3 registries, and
+> `docker manifest inspect` output as evidence; then Session 8 product demo
+> evidence — and Stage 10 (VPS provisioning, sized from this product, ADR-0016).

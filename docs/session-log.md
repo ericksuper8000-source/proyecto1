@@ -79,6 +79,52 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-18 — Stage 09 Session 6 COMPLETE: CI/CD v2 hardening + tag v1.0.1 verified
+
+**Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 Session 6 (CI/CD v2, ADR-0013) — complete.
+
+**What was done (all changes on `develop`, then merged to `master`):**
+- CI hardening: top-level `permissions: contents: read` (docker adds `packages:
+  write`), `concurrency` per ref, `timeout-minutes` on every job, `setup-python`
+  `cache: "pip"`.
+- `docker` job now runs on push to `develop` + `v*` tags (never PRs): builds once,
+  scans with Trivy, pushes immutable SHA tag to the 3 registries; `latest` only on
+  `v*` tags (annotated release tag flow).
+- `smoke-test` runs on tags after `docker`: PostgreSQL 16 service + `schema.sql`,
+  pulls the SHA image, runs it with `--network host`, curls `/health` → HTTP 200.
+- Supply chain: `aquasecurity/trivy-action@v0.36.0` (fails fixable HIGH/CRITICAL;
+  `ignore-unfixed: true` + documented `.trivyignore`), Dependabot weekly
+  (github-actions/pip/docker), gitleaks v8.30.1 full-history scan in `security`,
+  local `.pre-commit-config.yaml` (black/flake8/ruff/mypy/bandit/pip-audit).
+- `Dockerfile`: `apt-get upgrade` for Debian security patches + upgrade
+  pip/setuptools/wheel (fixed image HIGHs found by Trivy).
+
+**Commits / push:**
+- `244774e` ci hardening → `3b3aa80` fix Trivy action ref (`@v0.36.0`) → `3eec4b6`
+  Dockerfile patches + `.trivyignore`; pushed to `develop` on github + gitlab.
+- Merged `develop` → `master` (`53fb9bd`), pushed to both remotes; annotated tag
+  `v1.0.1` on `53fb9bd` pushed to both remotes.
+
+**Verified live via GitHub API:**
+- Run #154 fail: Trivy action ref `0.36.0` not found (correct tag is `v0.36.0`).
+- Run #155 fail: Trivy image scan — 60 Debian HIGHs in base (most unfixed; fixed
+  ones patched via apt upgrade) + 3 Python HIGHs; fixed by upgrading
+  pip/setuptools/wheel and documenting CVE-2025-47273 (pip `_vendor/vendor.txt`
+  lists vendored setuptools 70.3.0 metadata; installed setuptools is 84.2.1).
+- Run #156 on `develop` (`3eec4b6`) → **success**: lint/test/security/docker all
+  green; docker built, Trivy scanned, pushed SHA tags to Docker Hub, GHCR, GitLab.
+- Run #157 on tag `v1.0.1` (`53fb9bd`) → **success**: all 5 jobs green —
+  `docker` pushed SHA + `latest`; `smoke-test` passed (`curl /health` → 200 with
+  postgres service).
+- GitLab pipeline not queryable live (private repo, no token/CLI here); its
+  validation-only config was restored and pushed.
+
+**Next session:** Stage 09 Session 7 — Multi-arch & publish (ADR-0010): buildx +
+QEMU `linux/amd64,linux/arm64` manifest pushed to the 3 registries +
+`docker manifest inspect` evidence; then Session 8 product demo evidence.
+
+---
+
 ## 2026-12-18 — Stage 09 Session 6: CI/CD v2 (ADR-0013) + pipeline incident fix
 
 **Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 Session 6 (CI/CD v2).
