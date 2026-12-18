@@ -79,6 +79,47 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-18 — Stage 09 Session 7 COMPLETE: multi-arch images (amd64 + arm64) + tag v1.1.0 verified
+
+**Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 Session 7 (Multi-arch & publish, ADR-0010) — complete.
+
+**What was done (on `develop`):**
+- `.github/workflows/ci.yml` `docker` job now uses `docker/setup-qemu-action@v3` +
+  `docker/setup-buildx-action@v3`.
+- Gate preserved: build `linux/amd64` with buildx `--load` locally, run Trivy on
+  that local image (fail HIGH/CRITICAL as before), then publish.
+- Multi-arch publish: `docker buildx build --platform linux/amd64,linux/arm64
+  --push` with SHA tags to Docker Hub, GHCR and GitLab Registry; on `v*` tags
+  adds `latest` tags too. Replaces the old `docker build`/`docker tag`/`docker push`
+  steps (a multi-arch manifest cannot be `--load`ed into the local daemon).
+- Added verification step: `docker manifest inspect erickdev8/mi-app:${SHA::8}`
+  in CI after push. `smoke-test` unchanged (pulls the amd64 variant on the runner,
+  `/health` → 200). `Dockerfile` unchanged (base image is already multi-arch).
+
+**Commits / push:**
+- `27c2754` ci: build and publish multi-arch images (develop, pushed to github +
+  gitlab) → merged to `master` (`e0374c6`), pushed to both remotes.
+- Annotated tag `v1.1.0` on `e0374c6`, pushed to github + gitlab (`42ba1bb` tag object).
+
+**Verified live via GitHub API:**
+- Run #162 (`develop`, `27c2754`) → **success**: lint/test/security/docker; docker
+  ran QEMU + Buildx, Trivy, multi-arch push, manifest inspect.
+- Run #163 (tag `v1.1.0`, `e0374c6`) → **success, all 5 jobs**: docker pushed
+  SHA + `latest` multi-arch, `smoke-test` passed (`/health` → 200, Postgres service).
+- `docker manifest inspect erickdev8/mi-app:e0374c6c` and `:latest` → same
+  manifest-list digest `sha256:235effa4…` with:
+  - `linux/amd64` → `sha256:5e7cc4462f71e6b65e6244a0634525d73ef80001a4b589684bf6b85256883ce3`
+  - `linux/arm64` → `sha256:7da80ffbf8fcbaacc0d7582a28e3cfa3fc86b8a75c6c0a5b8dfdd9b9573bc7b6`
+  - plus buildx provenance attestations (`unknown/unknown`, normal expected output).
+- Docker Hub API confirms `latest` and `e0374c6c` share the same digest.
+- GitLab remains validation-only/private (no live API token here); pushed to both remotes.
+
+**Next session:** Stage 09 Session 8 — Product demo evidence: timeline page with a
+recorded deployment (screenshot/GIF), pipeline deploys image locally via compose
+and records a deployment (the loop), Mentor Questions answered; then Stage 10.
+
+---
+
 ## 2026-12-18 — Stage 09 Session 6 COMPLETE: CI/CD v2 hardening + tag v1.0.1 verified
 
 **Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 Session 6 (CI/CD v2, ADR-0013) — complete.

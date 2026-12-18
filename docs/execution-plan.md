@@ -37,27 +37,23 @@ stages — it tells you exactly where the project is and what to do next.
   HA claims; single-node Hetzner = Minikube simulation, labelled as such.
 - **Current phase:** Phase 9 — **Deploy Journal** (product + FastAPI + PostgreSQL +
   CI/CD v2). Stage: `docs/stages/stage-09-deploy-journal.md`.
-- **Current stage / task:** Stage 09 — **Session 6 complete (2026-12-18): CI/CD v2
-  hardened and release path verified end-to-end.** Landed on `develop`: `docker`
-  job runs on push develop + `v*` tags (SHA tag everywhere, `latest` only on tags,
-  never PRs); `smoke-test` pulls the SHA image, uses a `postgres:16` service,
-  applies `schema.sql`, runs the container and curls `/health` → 200; pip cache via
-  `setup-python`; `permissions: contents: read` (+ `packages: write` for docker),
-  per-ref `concurrency`, per-job `timeout-minutes`; Trivy image scan
-  (`aquasecurity/trivy-action@v0.36.0`, fails fixable HIGH/CRITICAL with
-  `ignore-unfixed: true` + documented `.trivyignore` for CVE-2025-47273 vendored
-  in pip metadata); Dockerfile applies Debian security upgrades and upgrades
-  pip/setuptools/wheel; Dependabot weekly (github-actions/pip/docker); gitleaks
-  v8.30.1 full-history scan; local `.pre-commit-config.yaml` hooks
-  (black/flake8/ruff/mypy/bandit/pip-audit).
-  **Verified live via GitHub API:** run #154/#155 exposed the Trivy action ref and
-  image HIGHs (fixed); run #156 on `develop` (`3eec4b6`) **success** incl. docker +
-  Trivy + push SHA to the 3 registries; annotated tag `v1.0.1` on `master`
-  (`53fb9bd`) → run #157 **success** with all 5 jobs (docker pushed SHA + `latest`,
-  smoke-test `curl /health` → HTTP 200). Merged `develop` → `master` and pushed to
-  GitHub + GitLab. GitLab remains validation-only (private repo; no API token/CLI
-  here, config pushed). **Next:** Session 7 — Multi-arch & publish (buildx + QEMU
-  amd64/arm64 manifest to 3 registries + `docker manifest inspect` evidence).
+- **Current stage / task:** Stage 09 — **Session 7 complete (2026-12-18): multi-arch
+  images (linux/amd64 + linux/arm64) published to the 3 registries.**
+  `.github/workflows/ci.yml` `docker` job: `docker/setup-qemu-action@v3` +
+  `docker/setup-buildx-action@v3`; builds amd64 local with buildx `--load` so Trivy
+  scans before publish; then `docker buildx build --platform linux/amd64,linux/arm64
+  --push` with SHA tags to Docker Hub, GHCR and GitLab Registry (+ `latest` only on
+  `v*` tags); CI runs `docker manifest inspect` after push. `smoke-test` pulls the
+  amd64 variant and `/health` → 200. **Verified live:** run #162 (`develop`,
+  `27c2754`) success; tag `v1.1.0` on `master` (`e0374c6`) → run #163 success all 5
+  jobs. `docker manifest inspect erickdev8/mi-app:e0374c6c` and `:latest` share
+  manifest digest `sha256:235effa4…` with `linux/amd64 sha256:5e7cc446…` and
+  `linux/arm64 sha256:7da80ffb…` (plus buildx provenance attestations). Merged
+  `develop` → `master`, pushed to GitHub + GitLab; annotated tag `v1.1.0` pushed to
+  both remotes. GitLab remains validation-only/private (no live API here).
+  **Next:** Session 8 — Product demo evidence (timeline with recorded deployment,
+  pipeline deploys image locally via compose and records the deployment loop,
+  Mentor Questions answered); then Stage 10.
   Session 3 **complete** 2026-12-17: 17 unit tests, 13 API tests with
   `TestClient`, a `postgres:16` service container in both CI pipelines with
   5 real-DB integration tests, and the coverage gate (`pytest-cov` ≥ 80 %) at
@@ -65,11 +61,15 @@ stages — it tells you exactly where the project is and what to do next.
   5 skipped; the 5 DB tests run in CI). **Session 5 complete 2026-12-17:**
   `docker compose up -d` → both services `(healthy)`, `curl /health` → 200;
   smoke test passed; stack stopped (`docker compose down`, volume preserved).
-- **Last completed item:** 2026-12-18 — Stage 09 Session 6 **complete**: CI/CD v2
-  hardening (`244774e`/`3b3aa80`/`3eec4b6`, runs #156 develop + #157 tag v1.0.1
-  all green; docker SHA+latest to 3 registries; smoke-test `/health` 200) merged
-  to `master` (`53fb9bd`) and tagged `v1.0.1`, pushed to both remotes. Previous
-  2026-12-17 — Stage 09 Session 3 coverage gate
+- **Last completed item:** 2026-12-18 — Stage 09 Session 7 **complete**: multi-arch
+  CI (`27c2754`, runs #162 develop + #163 tag v1.1.0 green; manifest list
+  `linux/amd64` + `linux/arm64` verified via `docker manifest inspect`; latest + SHA
+  pushed to 3 registries; smoke-test `/health` 200) merged to `master` (`e0374c6`)
+  and tagged `v1.1.0`, pushed to both remotes. Previous 2026-12-18 — Stage 09
+  Session 6 **complete**: CI/CD v2 hardening (`244774e`/`3b3aa80`/`3eec4b6`, runs
+  #156 develop + #157 tag v1.0.1 all green; docker SHA+latest to 3 registries;
+  smoke-test `/health` 200) merged to `master` (`53fb9bd`) and tagged `v1.0.1`,
+  pushed to both remotes. Previous 2026-12-17 — Stage 09 Session 3 coverage gate
   (`pytest-cov` ≥ 80 %, reached 93,75 %; 45 passed, 5 skipped) + `develop`
   (`a9c11d6`) → `master` (`81cf890`) integration on both remotes; Previous
   2026-12-17 — Stage 09 Session 3 API tests + PostgreSQL service container in
@@ -110,19 +110,22 @@ stages — it tells you exactly where the project is and what to do next.
   Known drift to resolve before the first real DB execution in a fresh volume:
   `schema.sql` uses `IDENTITY`/`TIMESTAMP`/ENUM while ADR-0017 mentions
   `BIGSERIAL`/`TIMESTAMPTZ`/`CHECK` (functionally equivalent; align
-  consciously). **⚠️ Next-session opening checklist:** local Compose stack was
-  stopped with `docker compose down` (the `postgres_data` volume is preserved;
-  Docker Desktop was started briefly on 2026-12-18 for local image build/Trivy
-  scan). Before Session 7: `docker desktop start` → `docker info` →
-  `cd C:\Repo2` → `docker compose up -d` → `docker compose ps` (both healthy) →
-  `curl localhost:8000/health` → 200. Next: Session 7 — Multi-arch & publish
-  (ADR-0010).
-- **Last session:** 2026-12-18 — Stage 09 Session 6 **complete**: CI/CD v2
+  consciously). **⚠️ Next-session opening checklist:** local Compose stack remains
+  stopped (`docker compose down`, `postgres_data` volume preserved; Docker Desktop
+  was started briefly on 2026-12-18 for local image build/Trivy scan). Before
+  Session 8: `docker desktop start` → `docker info` → `cd C:\Repo2` →
+  `docker compose up -d` → `docker compose ps` (both healthy) →
+  `curl localhost:8000/health` → 200. Next: Session 8 — Product demo evidence
+  (timeline with recorded deployment + local compose deployment loop).
+- **Last session:** 2026-12-18 — Stage 09 Session 7 **complete**: multi-arch build
+  & publish (`27c2754` → `master` `e0374c6`, annotated tag `v1.1.0`), runs #162
+  (develop) and #163 (tag) green; `docker manifest inspect` shows `linux/amd64` +
+  `linux/arm64` for `e0374c6c` and `latest`. Local Compose stack stopped, volume
+  preserved. Previous 2026-12-18 — Stage 09 Session 6 **complete**: CI/CD v2
   hardening landed on `develop` (`244774e`, `3b3aa80`, `3eec4b6`), merged to
   `master` (`53fb9bd`), annotated tag `v1.0.1` pushed; GitHub run #157 on the tag
   passed all 5 jobs (docker SHA+latest, Trivy, smoke-test `/health` 200); run #156
-  on `develop` passed docker. Local Compose stack stopped, volume preserved.
-  Previous 2026-12-17 — end of day: after completing Session 5, pushed
+  on `develop` passed docker. Previous 2026-12-17 — end of day: after completing Session 5, pushed
   `develop` (`070ef05`) and merged it into `master` (`4e4fb57`) on both remotes,
   then stopped the local stack with `docker compose down` (the `postgres_data`
   volume is preserved). Next session must restart the stack before Session 6.
@@ -157,11 +160,11 @@ stages — it tells you exactly where the project is and what to do next.
   the GitHub push run and the PR run); `develop` (fa1ab45) merged into
   `master` on both remotes (github master `2070099`, gitlab master
   `673f1b0`).
-- **Repo state (verified 2026-12-18):** code sync `develop` = `3eec4b6` →
-  `master` = `53fb9bd`, annotated tag `v1.0.1` at `53fb9bd`; pushed to `github` +
-  `gitlab`. Docs updates follow the same develop → master flow; active branch
-  after integration: `master`. The local Compose stack remains stopped
-  (`docker compose down`, volume preserved) until the next session.
+- **Repo state (verified 2026-12-18):** code sync `develop` = `27c2754` →
+  `master` = `e0374c6`, annotated tag `v1.1.0` at `e0374c6` (earlier `v1.0.1` at
+  `53fb9bd`); pushed to `github` + `gitlab`. Docs updates follow the same develop →
+  master flow; active branch after integration: `master`. The local Compose stack
+  remains stopped (`docker compose down`, volume preserved) until the next session.
 
 ---
 
