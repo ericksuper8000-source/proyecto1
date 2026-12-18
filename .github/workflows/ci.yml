@@ -161,7 +161,7 @@ jobs:
             .
 
       - name: Escanear imagen con Trivy (fallar en HIGH/CRITICAL)
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: erickdev8/mi-app:${{ steps.sha.outputs.short }}
           format: table
