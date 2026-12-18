@@ -7,9 +7,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Security patches available in Debian between base-image rebuilds.
+# upgrade only touches installed packages; lists are cleaned to stay slim.
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
+
 # Dependencies first: a code-only change reuses the pip layer (lasaña/caché).
 COPY requirements.txt .
-RUN pip install --no-cache-dir --upgrade pip \
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel \
  && pip install --no-cache-dir -r requirements.txt
 
 # Application package (docs/tests are excluded by .dockerignore).

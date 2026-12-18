@@ -1,0 +1,45 @@
+# Local pre-commit hooks mirror the CI checks with the pinned dev tools.
+# Setup: pip install -r requirements-dev.txt && pre-commit install
+# gitleaks is a Go binary, not a pip package: CI runs it in the security job.
+
+repos:
+  - repo: local
+    hooks:
+      - id: black
+        name: black (format check)
+        entry: black --check
+        language: system
+        types_or: [python, pyi]
+
+      - id: flake8
+        name: flake8
+        entry: flake8
+        language: system
+        types: [python]
+
+      - id: ruff
+        name: ruff
+        entry: ruff check
+        language: system
+        types: [python]
+
+      - id: mypy
+        name: mypy
+        entry: mypy .
+        language: system
+        pass_filenames: false
+        files: \.py$
+
+      - id: bandit
+        name: bandit
+        entry: bandit -r . -x ./__pycache__,./test_principal.py,./test_app.py
+        language: system
+        pass_filenames: false
+        files: \.py$
+
+      - id: pip-audit
+        name: pip-audit
+        entry: pip-audit -r requirements.txt -r requirements-dev.txt
+        language: system
+        pass_filenames: false
+        files: ^requirements.*\.txt$
