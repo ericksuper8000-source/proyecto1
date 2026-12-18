@@ -297,6 +297,12 @@ must be built around this product — not the other way around."*
 - [ ] Timeline page with a recorded deployment (screenshot/GIF)
 - [ ] Session log + execution plan updated; memory folder synced
 
+> ⚠️ **Before the next session:** the local stack was stopped with
+> `docker compose down` at the end of 2026-12-17 (volume preserved). Start
+> Docker Desktop (`docker desktop start` / `docker info`), then
+> `cd C:\Repo2; docker compose up -d` and verify `docker compose ps` (both
+> healthy) + `curl localhost:8000/health` → 200 before starting.
+>
 > 🚀 **Next:** Stage 09 Session 6 — CI/CD v2 (ADR-0013): gate the `docker` job to
 > push/tags, smoke-test the image, add Trivy/Dependabot/gitleaks/pre-commit;
 > then Stage 10 (VPS provisioning, sized from this product, ADR-0016).
