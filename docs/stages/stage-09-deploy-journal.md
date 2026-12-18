@@ -2,7 +2,7 @@
 
 > **Phase:** Phase 9 — Deploy Journal (product-first)
 > **Estimated duration:** 6–8 sessions
-> **Status:** 🔄 In progress — Session 6 complete 2026-12-18 (CI/CD v2 hardened; tag `v1.0.1` verified in run #157; next Session 7 — Multi-arch & publish)
+> **Status:** 🔄 In progress — Session 7 complete 2026-12-18 (multi-arch `amd64` + `arm64`; tag `v1.1.0` verified in run #163; next Session 8 — Product demo evidence)
 > **Prerequisites:** Phases 0–8 complete. **ADR-0015** (product), **ADR-0016**
 > (product-first derivation), ADR-0010 (multi-arch), ADR-0017 (PostgreSQL),
 > ADR-0018 (database operation model), ADR-0013 (CI/CD v2), ADR-0008 (why the
@@ -130,8 +130,19 @@ must be built around this product — not the other way around."*
 
 ### Session 7 — Multi-arch & publish
 
-- [ ] buildx + QEMU: `linux/amd64,linux/arm64`; manifest pushed to the 3 registries
-- [ ] `docker manifest inspect` shows both platforms (evidence)
+- [x] buildx + QEMU: `linux/amd64,linux/arm64`; manifest pushed to the 3 registries
+      — `docker/setup-qemu-action@v3` + `docker/setup-buildx-action@v3`; local
+      `amd64` `--load` for the Trivy gate, then `docker buildx build --platform
+      linux/amd64,linux/arm64 --push` to Docker Hub, GHCR and GitLab Registry
+      (SHA tags always; `latest` only on `v*` tags). Runs #162 (`develop`) and
+      #163 (tag `v1.1.0`) all green; `smoke-test` pulled the amd64 variant and
+      `/health` → 200.
+- [x] `docker manifest inspect` shows both platforms (evidence) — 2026-12-18,
+      `erickdev8/mi-app:e0374c6c` and `:latest` (same manifest-list digest
+      `sha256:235effa4…`): `linux/amd64 sha256:5e7cc446…` and
+      `linux/arm64 sha256:7da80ffb…` (plus buildx provenance attestations with
+      `unknown/unknown` platform, expected); CI step also runs
+      `docker manifest inspect` after publishing.
 
 ### Session 8 — Product demo evidence
 
@@ -305,10 +316,12 @@ must be built around this product — not the other way around."*
 - [ ] Pipeline green (GitHub + GitLab) screenshots — GitHub green verified via API
       in runs #156 (develop) and #157 (tag `v1.0.1`); GitLab validation-only config
       restored and pushed (private repo); screenshots pending
-- [ ] `docker manifest inspect` output
+- [x] `docker manifest inspect` output — verified 2026-12-18 for
+      `erickdev8/mi-app:e0374c6c` and `:latest` (linux/amd64 + linux/arm64, same
+      manifest list; provenance attestations unknown/unknown are normal buildx output)
 - [x] Smoke-test log showing `curl /health` → 200
-      (`{"status":"ok","database":"ok"}`); 2026-12-18: run #157 `smoke-test` job
-      passed on tag `v1.0.1`
+      (`{"status":"ok","database":"ok"}`); 2026-12-18: runs #157 (`v1.0.1`) and
+      #163 (`v1.1.0`) `smoke-test` job passed on tags
 - [ ] Timeline page with a recorded deployment (screenshot/GIF)
 - [ ] Session log + execution plan updated; memory folder synced
 
@@ -316,7 +329,7 @@ must be built around this product — not the other way around."*
 > preserved) after Session 5; Docker Desktop was started briefly on 2026-12-18 to
 > build/scan the image locally.
 >
-> 🚀 **Next:** Stage 09 Session 7 — Multi-arch & publish (ADR-0010): buildx + QEMU
-> for `linux/amd64,linux/arm64`, manifest pushed to the 3 registries, and
-> `docker manifest inspect` output as evidence; then Session 8 product demo
-> evidence — and Stage 10 (VPS provisioning, sized from this product, ADR-0016).
+> 🚀 **Next:** Stage 09 Session 8 — Product demo evidence: timeline page with a
+> recorded deployment (screenshot/GIF), pipeline deploys the image locally via
+> compose and records a deployment (the loop), Mentor Questions answered; then
+> Stage 10 (VPS provisioning — verify owned Hetzner server, ADR-0009/0016).
