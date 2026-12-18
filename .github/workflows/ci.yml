@@ -152,12 +152,18 @@ jobs:
       - name: Login a GitLab Registry
         run: echo "${{ secrets.GITLAB_TOKEN }}" | docker login registry.gitlab.com -u "${{ secrets.GITLAB_USERNAME }}" --password-stdin
 
-      - name: Build Docker image (tag inmutable por commit)
+      - name: Configurar QEMU (emulacion arm64)
+        uses: docker/setup-qemu-action@v3
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build amd64 local (para escaneo Trivy)
         run: |
-          docker build \
+          docker buildx build \
+            --platform linux/amd64 \
+            --load \
             -t erickdev8/mi-app:${{ steps.sha.outputs.short }} \
-            -t ghcr.io/ericksuper8000-source/mi-app:${{ steps.sha.outputs.short }} \
-            -t registry.gitlab.com/ericksuper80-group/repo2:${{ steps.sha.outputs.short }} \
             .
 
       - name: Escanear imagen con Trivy (fallar en HIGH/CRITICAL)
@@ -172,33 +178,29 @@ jobs:
           ignore-unfixed: true
           trivyignores: .trivyignore
 
-      - name: Etiquetar latest (solo tags v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Build multi-arch y push (amd64 + arm64; latest solo tags v*)
         run: |
-          docker tag erickdev8/mi-app:${{ steps.sha.outputs.short }} erickdev8/mi-app:latest
-          docker tag ghcr.io/ericksuper8000-source/mi-app:${{ steps.sha.outputs.short }} ghcr.io/ericksuper8000-source/mi-app:latest
-          docker tag registry.gitlab.com/ericksuper80-group/repo2:${{ steps.sha.outputs.short }} registry.gitlab.com/ericksuper80-group/repo2:latest
-
-      - name: Push a Docker Hub
-        run: |
-          docker push erickdev8/mi-app:${{ steps.sha.outputs.short }}
+          SHORT="${GITHUB_SHA::8}"
+          TAGS=(
+            -t "erickdev8/mi-app:${SHORT}"
+            -t "ghcr.io/ericksuper8000-source/mi-app:${SHORT}"
+            -t "registry.gitlab.com/ericksuper80-group/repo2:${SHORT}"
+          )
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            docker push erickdev8/mi-app:latest
+            TAGS+=(
+              -t "erickdev8/mi-app:latest"
+              -t "ghcr.io/ericksuper8000-source/mi-app:latest"
+              -t "registry.gitlab.com/ericksuper80-group/repo2:latest"
+            )
           fi
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            --push \
+            "${TAGS[@]}" \
+            .
 
-      - name: Push a GHCR
-        run: |
-          docker push ghcr.io/ericksuper8000-source/mi-app:${{ steps.sha.outputs.short }}
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            docker push ghcr.io/ericksuper8000-source/mi-app:latest
-          fi
-
-      - name: Push a GitLab Registry
-        run: |
-          docker push registry.gitlab.com/ericksuper80-group/repo2:${{ steps.sha.outputs.short }}
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            docker push registry.gitlab.com/ericksuper80-group/repo2:latest
-          fi
+      - name: Verificar manifest multi-arch (docker manifest inspect)
+        run: docker manifest inspect "erickdev8/mi-app:${GITHUB_SHA::8}"
 
   smoke-test:
     runs-on: ubuntu-latest
