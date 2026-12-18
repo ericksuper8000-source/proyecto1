@@ -37,27 +37,36 @@ stages — it tells you exactly where the project is and what to do next.
   HA claims; single-node Hetzner = Minikube simulation, labelled as such.
 - **Current phase:** Phase 9 — **Deploy Journal** (product + FastAPI + PostgreSQL +
   CI/CD v2). Stage: `docs/stages/stage-09-deploy-journal.md`.
-- **Current stage / task:** Stage 09 — **Session 4 done (2026-12-16) + CI fix
-  (2026-12-17) + develop→master merged on both remotes:** stack &
-  tooling derived: `requirements.txt` (runtime: fastapi, uvicorn, psycopg[binary],
-  jinja2, pydantic) and `requirements-dev.txt` (pinned dev tools), `pyproject.toml`
-  (Black 88 / Ruff E4,E7,E9,F selection / MyPy) + `.flake8` (88, E203/W503),
-  `.env.example`; dependencies installed, black/flake8/ruff/mypy pass on
-  the repo, CI green after the lint-job install fix (lint/test/security/docker
-  all success); real DB execution still pending Session 5.
+- **Current stage / task:** Stage 09 — **Session 6 partial (2026-12-18): CI/CD v2
+  applied then pipeline incident fixed.** What landed:
+  `docker` job gated to release tags (`if: startsWith(github.ref, 'refs/tags/v')`),
+  `smoke-test` job (pull image + `postgres:16` service + `schema.sql` + run container
+  + `curl /health` → 200), `tags: ["v*"]` trigger so the gated jobs can run,
+  `actions/setup-python` with `cache: "pip"`.
+  **Incident fixed the same day:** first Session 6 push broke both pipelines —
+  GitHub runs failed with **0 jobs** (invalid `if` expression `github.ref startsWith`
+  and invalid job-level `cache:` key → workflow validation error); GitLab failed on
+  config (`permissions:` unknown key) and docker-less `python:3.11` image
+  (`smoke_test` removed; GitLab stays validation-only per ADR-0007).
+  **Verified live via GitHub API:** run #152 on `develop` (`fdd3bac`) → **success**
+  (lint ✅, test ✅ coverage gate, security ✅; docker + smoke-test correctly skipped).
+  Merge commits pushed to `master` (`5710ac3`) on GitHub + GitLab.
+  **Still pending for Session 6:** re-push a `v*` tag after the fix to validate the
+  gated `docker` + `smoke-test` path end-to-end; Trivy, Dependabot, gitleaks,
+  pre-commit; `timeout-minutes`/`concurrency`/`permissions` hardening (ADR-0013).
+  Next after that: Session 7 — multi-arch & publish.
   Session 3 **complete** 2026-12-17: 17 unit tests, 13 API tests with
   `TestClient`, a `postgres:16` service container in both CI pipelines with
   5 real-DB integration tests, and the coverage gate (`pytest-cov` ≥ 80 %) at
   **93,75 %** (`pytest --cov=app --cov-fail-under=80` → 45 passed,
-  5 skipped; the 5 DB tests run in CI). Session 5 Dockerfile v2 (digest-pinned
-  base, non-root, HEALTHCHECK, uvicorn on 8000) and Compose (app + PostgreSQL,
-  named volume, schema init, internal DB) are written and `docker compose config`
-  validates. **Session 5 complete 2026-12-17:** after `docker desktop start`,
-  `docker compose up -d` ran with both services `(healthy)` and
-  `curl localhost:8000/health` → 200 `{"status":"ok","database":"ok"}`;
-  a real POST/list/stats/timeline smoke test passed, then the smoke row and the
-  orphaned Watchtower container were removed. Next: Session 6 — CI/CD v2.
-- **Last completed item:** 2026-12-17 — Stage 09 Session 3 coverage gate
+  5 skipped; the 5 DB tests run in CI). **Session 5 complete 2026-12-17:**
+  `docker compose up -d` → both services `(healthy)`, `curl /health` → 200;
+  smoke test passed; stack stopped (`docker compose down`, volume preserved).
+- **Last completed item:** 2026-12-18 — Stage 09 Session 6 CI/CD v2 fix
+  (`fdd3bac`, run #152 success on GitHub; GitLab pipeline restored to
+  validation-only) merged to `master` (`5710ac3`), pushed to both remotes;
+  Session 6 remains partial (tag-path validation + Trivy/Dependabot/gitleaks/
+  pre-commit pending). Previous 2026-12-17 — Stage 09 Session 3 coverage gate
   (`pytest-cov` ≥ 80 %, reached 93,75 %; 45 passed, 5 skipped) + `develop`
   (`a9c11d6`) → `master` (`81cf890`) integration on both remotes; Previous
   2026-12-17 — Stage 09 Session 3 API tests + PostgreSQL service container in

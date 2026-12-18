@@ -79,6 +79,45 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-18 — Stage 09 Session 6: CI/CD v2 (ADR-0013) + pipeline incident fix
+
+**Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 Session 6 (CI/CD v2).
+
+**What was done:**
+- Session 6 changes: `docker` job gated to release tags, `smoke-test` job
+  (run image + curl `/health`), `tags: ["v*"]` trigger so the gated jobs can run.
+- **Incident:** after the first Session 6 push, GitHub runs failed with **0 jobs**
+  (immediate failure = workflow validation error, not a job failure). Root causes:
+  1. `if: github.ref startsWith 'refs/tags/v'` — invalid expression syntax; GitHub
+     uses function form `startsWith(github.ref, 'refs/tags/v')`.
+  2. `cache:` at job level — not a valid GitHub Actions job key; caching is configured
+     in `actions/setup-python` with `cache: "pip"`.
+- GitLab pipeline failed too: `permissions:` is not a valid GitLab CI job keyword
+  (config error), and the `smoke_test` job ran `docker build/run` on `python:3.11`
+  which has no Docker. Per ADR-0007 GitLab stays **validation-only**: the job and
+  stage were removed; the smoke test lives in GitHub Actions only.
+- `smoke-test` (GitHub) fixed to depend on `docker`, adds a `postgres:16` service,
+  applies `schema.sql`, and runs the image with `--network host` so `/health` → 200.
+- Fixed in commit `fdd3bac` (from `develop`): pushed to GitHub + GitLab, merged to
+  `master` (`5710ac3`) and pushed to both remotes.
+- **Verified live via GitHub API:** run #152 on `develop` → **success**
+  (lint ✅, test ✅ with coverage gate, security ✅; docker and smoke-test correctly
+  skipped on a branch push).
+
+**Errors encountered:** workflow validation failure → 0 jobs → inspected runs/jobs
+via the GitHub API → identified invalid `if` expression + invalid `cache` key →
+rewrote workflow with valid syntax → run #152 green.
+
+**Evidence:** run #152 (https://github.com/ericksuper8000-source/proyecto1/actions/runs/50405694432).
+
+**Next session:** verify the tag path end-to-end (create/re-push a `v*` tag after the
+fix so `docker` + `smoke-test` run), then Stage 09 Session 7 (multi-arch & publish).
+
+**Commit / push:** `fix(ci): repair GitHub workflow syntax and restore GitLab
+validation-only pipeline` (`fdd3bac`) — pushed to GitHub ✅ GitLab ✅ (merged to `master`).
+
+---
+
 ## 2026-12-17 — End of day: local stack stopped, restart required next session
 
 **Phase / Stage:** Phase 9 — Deploy Journal · close of the day after Session 5.
