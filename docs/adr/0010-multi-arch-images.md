@@ -45,6 +45,20 @@ Therefore: either we build for ARM, or the free-tier server cannot host the fina
   verify each new service image in Phase 13/14.
 - Dockerfile stays unchanged; the CI workflow gains a `platforms:` argument.
 
+## Implementation Evidence (2026-12-18)
+
+- `.github/workflows/ci.yml` `docker` job: `docker/setup-qemu-action@v3` +
+  `docker/setup-buildx-action@v3`; builds `linux/amd64` locally with `--load` so Trivy
+  scans before publishing, then `docker buildx build --platform linux/amd64,linux/arm64
+  --push` to Docker Hub, GHCR and GitLab Registry (SHA tags on `develop` and tags;
+  `latest` only on `v*` tags).
+- GitHub Actions runs #162 (`develop`, `27c2754`) and #163 (tag `v1.1.0`, `e0374c6`)
+  passed, including the `docker` job and the tag `smoke-test`.
+- `docker manifest inspect erickdev8/mi-app:e0374c6c` and `:latest` resolve to the same
+  manifest list (`sha256:235effa4…`) with `linux/amd64` (`sha256:5e7cc446…`) and
+  `linux/arm64` (`sha256:7da80ffb…`); buildx provenance attestations appear as
+  `unknown/unknown`, expected.
+
 ## If It Disappeared
 
 The free ARM server cannot run the app — the project would be forced into the 1 GB x86

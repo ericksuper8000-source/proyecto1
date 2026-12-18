@@ -58,6 +58,23 @@ missing permissions/cache/timeouts (C10); no image scanning or secret scanning (
 - Secrets scopes documented (Docker Hub PAT write-only, GitLab `write_registry`, deploy
   key read-only) + rotation note.
 
+## Implementation Evidence (2026-12-18)
+
+- `.github/workflows/ci.yml`: `permissions: contents: read` (docker adds `packages:
+  write`), per-ref `concurrency`, per-job `timeout-minutes`, `setup-python` pip cache;
+  `docker` runs on push `develop` + `v*` tags, never PRs; `latest` only on `v*`.
+- Supply chain: `aquasecurity/trivy-action@v0.36.0` (HIGH/CRITICAL, `ignore-unfixed:
+  true`, `.trivyignore` documents CVE-2025-47273 in pip vendored metadata), gitleaks
+  v8.30.1 full-history scan, Dependabot weekly for actions/pip/docker, local
+  `.pre-commit-config.yaml` (black/flake8/ruff/mypy/bandit/pip-audit).
+- `Dockerfile`: Debian security upgrades (`apt-get upgrade`) and pip/setuptools/wheel
+  upgrades; base digest pinned.
+- `smoke-test` on tags: PostgreSQL 16 service + `schema.sql`, pull the published image,
+  run it, `curl /health` → 200.
+- Evidence: runs #154/#155 exposed the Trivy action ref + image HIGHs (fixed); #156
+  (`develop`, `3eec4b6`) and #157 (tag `v1.0.1`, `53fb9bd`) green; #162/#163 later
+  validated the multi-arch version. GitLab stays validation-only (ADR-0007).
+
 ## If It Disappeared
 
 PRs would publish unmerged images again, tooling versions would float, and deployment

@@ -29,7 +29,9 @@ Then, stage by stage, the story unfolds:
 7. **Docker Compose + Watchtower** simulate continuous deployment locally (Phase 7).
 8. The **product** comes first (ADR-0015/0016): **Deploy Journal** — a deployment-history
    service with FastAPI + PostgreSQL, a `/health` endpoint and a public timeline; the
-   pipeline is derived from it (Phase 9).
+   pipeline is derived from it (Phase 9). The pipeline is then hardened (**CI/CD v2**:
+   Trivy, gitleaks, Dependabot, pre-commit, smoke test) and publishes **multi-arch
+   images** (`linux/amd64` + `linux/arm64`) to the three registries (ADR-0010/0013).
 9. Then the first real server is provisioned **from code** with **Terraform + cloud-init**
    — sized from the product — and configured with **Ansible** (Phases 10 & 11,
    ADR-0009), on a **zero-cost** VPS.
@@ -86,6 +88,10 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 ├── AGENTS.md                     # Operating manual for any AI mentor working on this repo
 ├── .env.example                  # Environment template (DATABASE_URL + API_KEY)
 ├── .flake8                       # Flake8 config (max-line-length 88, E203/W503 ignored)
+├── .github/workflows/ci.yml     # GitHub Actions pipeline (CI/CD v2, multi-arch)
+├── .github/dependabot.yml       # Weekly updates: github-actions, pip, docker
+├── .pre-commit-config.yaml       # Local pre-commit hooks
+├── .trivyignore                  # Documented Trivy exceptions (CVE-2025-47273)
 ├── app/                          # Deploy Journal app (main.py, schemas.py, templates/)
 ├── docs/
 │   ├── project-specification.md  # Vision, scope, success criteria
@@ -96,12 +102,16 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 │   ├── environment.md            # Local environment (Windows host, Docker Desktop, C:\Repo2)
 │   ├── adr/                      # Architecture Decision Records
 │   └── stages/                   # One document per stage
+├── Dockerfile                    # Deploy Journal image (digest-pinned base, non-root)
+├── docker-compose.yml            # Local app + PostgreSQL stack
 ├── pyproject.toml                # Black (88) / Ruff (E4,E7,E9,F) / MyPy config
 ├── requirements.txt             # Runtime dependencies (pinned)
 ├── requirements-dev.txt         # Dev dependencies (pinned)
 ├── schema.sql                    # PostgreSQL baseline (Phase 9 Session 1)
 ├── screenshots/                  # Evidence, one folder per stage
 ├── scripts/                      # Scripts created during stages
+├── test_app.py                   # Deploy Journal API/unit tests
+├── test_principal.py             # Original Python tests
 └── .gitignore
 ```
 
@@ -167,7 +177,7 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 
 1. Read [`docs/execution-plan.md`](docs/execution-plan.md) → **Current Status** (Phase 9 — Deploy Journal, route v2.2).
 2. Read [`docs/adr/0015-application-deploy-journal.md`](docs/adr/0015-application-deploy-journal.md) and [`docs/adr/0016-product-first-phase-order-v21.md`](docs/adr/0016-product-first-phase-order-v21.md).
-3. Continue **Stage 09 — Session 6** (CI/CD v2) ([`docs/stages/stage-09-deploy-journal.md`](docs/stages/stage-09-deploy-journal.md)); Sessions 3 and 5 are complete: unit + API tests, PostgreSQL service container in CI, 93,75 % coverage, and a local Compose stack (`app` + PostgreSQL) with `curl localhost:8000/health` → 200.
+3. Continue **Stage 09 — Session 8** (product demo evidence) ([`docs/stages/stage-09-deploy-journal.md`](docs/stages/stage-09-deploy-journal.md)); Sessions 1–7 are complete: FastAPI + PostgreSQL product, 93,75 % coverage, local Compose stack, CI/CD v2 (Trivy, gitleaks, Dependabot, pre-commit, smoke test), multi-arch images (`amd64` + `arm64`) published to the 3 registries, and releases `v1.0.1` + `v1.1.0` verified in GitHub Actions.
 
 ---
 

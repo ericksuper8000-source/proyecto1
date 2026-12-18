@@ -168,6 +168,10 @@ the phase is **not** complete — regardless of how many checkboxes are ticked.
   must be harmonized.
 - [ ] I can explain multi-arch builds and verify a manifest covers both platforms.
 - [ ] I can explain what a container smoke test proves that `docker build` does not.
+- [ ] I can explain the release flow: `develop` publishes immutable SHA tags, `v*` tags
+  add `latest`, and PRs never publish (ADR-0013).
+- [ ] I can explain why Trivy scans a local `amd64` build before the multi-arch `--push`,
+  and why a multi-arch manifest cannot be `--load`ed into the local daemon.
 
 ---
 

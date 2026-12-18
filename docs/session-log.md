@@ -79,6 +79,36 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-18 — Documentation refresh: Sessions 6 & 7 reflected across the repo
+
+**Phase / Stage:** Phase 9 — Deploy Journal · documentation close for Sessions 6–7.
+
+**What was updated (on `develop`):**
+- `README.md`: story/status now show CI/CD v2 + multi-arch (`amd64` + `arm64`);
+  repository layout includes `.github/`, `.trivyignore`, `.pre-commit-config.yaml`,
+  `Dockerfile`, `docker-compose.yml` and tests; First Steps points to Session 8.
+- `docs/environment.md`: tools re-verified (Buildx/QEMU, Trivy v0.77.0, gitleaks
+  v8.30.1, pre-commit 4.7.0), Dockerfile/Compose descriptions refreshed, owned Hetzner
+  server recorded, PostgreSQL current, multi-arch manifest assumption added.
+- `docs/delivery-story.md`: v3.2 (CI/CD v2 + supply chain) and v3.3 (multi-arch
+  buildx/QEMU) canonical explanations; scope updated through Phase 9 Session 7.
+- `docs/adr/0010-multi-arch-images.md` + `docs/adr/0013-cicd-v2-hardening-release.md`:
+  implementation evidence with runs #156/#157/#162/#163, tags `v1.0.1`/`v1.1.0` and
+  manifest digests.
+- `docs/learning-roadmap.md`: Phase 9 questions for the release flow and the
+  `--load`/Trivy vs multi-arch `--push` distinction.
+- `docs/project-specification.md`: initial state = Phases 1–8 complete, Phase 9
+  Sessions 1–7 complete; VPS path = owned Hetzner server.
+- `docs/stages/stage-09-deploy-journal.md` + `docs/execution-plan.md`: evidence
+  checkboxes and repo state synced; memory folder `E:\Datos\IA\CICD - Project` synced.
+
+**Commit / push:** docs commit on `develop`, merged to `master`, pushed to both remotes
+(no code changes, no new tag).
+
+**Next:** Stage 09 Session 8 — Product demo evidence.
+
+---
+
 ## 2026-12-18 — Stage 09 Session 7 COMPLETE: multi-arch images (amd64 + arm64) + tag v1.1.0 verified
 
 **Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 Session 7 (Multi-arch & publish, ADR-0010) — complete.
