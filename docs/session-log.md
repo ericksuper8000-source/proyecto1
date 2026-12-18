@@ -79,6 +79,33 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-17 — End of day: local stack stopped, restart required next session
+
+**Phase / Stage:** Phase 9 — Deploy Journal · close of the day after Session 5.
+
+**What was done:**
+- Ran `docker compose down` in `C:\Repo2` to free RAM: the `app` and `db`
+  containers and the `repo2_default` network were removed. The named volume
+  `postgres_data` is **preserved** (the schema was applied on the first empty
+  volume; the database currently has no deployment rows).
+- `docker compose ps` now shows no running containers. Docker Desktop itself
+  was left running; only the project stack was stopped.
+
+**⚠️ First action of the next session (before the v4 review and Session 6):**
+1. If Docker Desktop is not running: `docker desktop start`, then confirm with
+   `docker info`.
+2. `cd C:\Repo2`
+3. `docker compose up -d`
+4. Verify `docker compose ps` → `app` and `db` `(healthy)` and
+   `curl localhost:8000/health` → `{"status":"ok","database":"ok"}`.
+
+Only after that check passes should the session continue with the concept review
+and Stage 09 Session 6 (CI/CD v2, ADR-0013).
+
+**Commit / push:** documentation-only update; no commit/push requested.
+
+---
+
 ## 2026-12-17 — Stage 09 Session 5 (complete): Dockerfile v2 + Compose with PostgreSQL
 
 **Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 Session 5 (container & local stack).

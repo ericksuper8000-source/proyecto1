@@ -98,8 +98,17 @@ stages — it tells you exactly where the project is and what to do next.
   Known drift to resolve before the first real DB execution in a fresh volume:
   `schema.sql` uses `IDENTITY`/`TIMESTAMP`/ENUM while ADR-0017 mentions
   `BIGSERIAL`/`TIMESTAMPTZ`/`CHECK` (functionally equivalent; align
-  consciously). Next: Session 6 — CI/CD v2 (ADR-0013).
-- **Last session:** 2026-12-17 — Stage 09 Session 5 **complete**: rewrote
+  consciously). **⚠️ Next-session opening checklist:** the local stack was
+  stopped with `docker compose down` at the end of 2026-12-17 (the `postgres_data`
+  volume is preserved). Before the review/Session 6: `docker desktop start` →
+  `docker info` → `cd C:\Repo2` → `docker compose up -d` → `docker compose ps`
+  (both services healthy) → `curl localhost:8000/health` → 200. Next: Session 6
+  — CI/CD v2 (ADR-0013).
+- **Last session:** 2026-12-17 — end of day: after completing Session 5, pushed
+  `develop` (`070ef05`) and merged it into `master` (`4e4fb57`) on both remotes,
+  then stopped the local stack with `docker compose down` (the `postgres_data`
+  volume is preserved). Next session must restart the stack before Session 6.
+  Previous 2026-12-17 — Stage 09 Session 5 **complete**: rewrote
   `Dockerfile` for the real app (digest-pinned base, non-root, HEALTHCHECK,
   EXPOSE 8000, uvicorn CMD) and `docker-compose.yml` (app + PostgreSQL, named
   volume, `schema.sql` init, internal DB), updated `.env.example`; after
@@ -130,13 +139,13 @@ stages — it tells you exactly where the project is and what to do next.
   the GitHub push run and the PR run); `develop` (fa1ab45) merged into
   `master` on both remotes (github master `2070099`, gitlab master
   `673f1b0`).
-- **Repo state (verified 2026-12-17):** `develop` = `a9c11d6` =
-  `github/develop` = `gitlab/develop`; `master` = `81cf890` =
+- **Repo state (verified 2026-12-17):** `develop` = `070ef05` =
+  `github/develop` = `gitlab/develop`; `master` = `4e4fb57` =
   `github/master` = `gitlab/master` (master-side merge commits: `d8cd970`,
-  `a518bed`, `80b1a5b`, `81cf890`). `git diff develop master` = 0 — identical
-  content, different SHAs only because of the merge commits. Active branch:
-  `master` after the last integration; working tree was clean at the start of
-  this documentation update.
+  `a518bed`, `80b1a5b`, `81cf890`, `4e4fb57`). `git diff develop master` = 0 —
+  identical content, different SHAs only because of the merge commits. Active
+  branch: `master` after the last integration; the local Compose stack is
+  stopped (`docker compose down`) until the next session, volume preserved.
 
 ---
 
