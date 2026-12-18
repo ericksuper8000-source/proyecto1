@@ -130,13 +130,15 @@ The pipeline evolves across the entire journey. No throwaway projects.
 
 ## 6. Initial State
 
-The project already completed Phases 1–7 (application, quality, version control, CI/CD,
-containerization, registries, orchestration/CD simulation). See
+The project already completed Phases 1–8 (application, quality, version control, CI/CD,
+containerization, registries, orchestration/CD simulation, SSH). Phase 9 is in progress:
+the Deploy Journal product, PostgreSQL, CI/CD v2 and multi-arch publishing are complete
+(Sessions 1–7); only the product demo evidence (Session 8) remains. See
 [`execution-plan.md`](execution-plan.md) for the verified state of each phase.
 
 What remains to be built from here (route v2.1, 2026-10-29):
 
-- The product: **Deploy Journal** (FastAPI + PostgreSQL + CI/CD v2) — ADR-0015/0016
+- Stage 09 Session 8: product demo evidence (timeline + recorded deployment loop)
 - A VPS provisioned **from code** (Terraform + cloud-init), sized from the product
 - Linux administration + Ansible bootstrap
 - Deployment through the pipeline (immutable tag → CD over SSH → healthcheck → rollback)
@@ -163,8 +165,8 @@ Current infrastructure:
 
 Future infrastructure (all free — ADR-0005):
 
-- Free VPS (Oracle Cloud Always Free, or an owned Hetzner server) provisioned with
-  Terraform + cloud-init
+- Owned Hetzner server (preferred, confirmed 2026-12-16; Oracle Always Free fallback)
+  provisioned with Terraform + cloud-init
 - Ansible for server bootstrap
 - PostgreSQL as the database service
 - Nginx + Let's Encrypt with a free hostname (DuckDNS / sslip.io / nip.io)

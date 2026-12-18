@@ -1,8 +1,8 @@
 # DELIVERY STORY — Flujo real de entrega
 
 > **Type:** Interactive living story (memory aid, not spec)
-> **Version:** v2.8 (2026-10-21)
-> **Scope:** Only validated concepts up to Phase 8 + audit 2026-09-29. Phases 9–16 as upcoming map only.
+> **Version:** v3.3 (2026-12-18)
+> **Scope:** Validated concepts up to Phase 9 Session 7 (2026-12-18). Phases 10–16 as upcoming map only.
 > **Rule:** This story is **source material** for the mandatory concept-by-concept review.
 > It is told **incrementally**, never as a full monologue and never as a general summary.
 > Every time a new concept is validated, this file grows (v1.1, v1.2...). Never shrink it,
@@ -224,6 +224,31 @@ El VPS baja la imagen del registry y nunca construye; se usará la etiqueta del 
 `latest`. Cerrar SSH no apaga el servidor ni los contenedores. Analogía: casa remota sin
 recepción, puerta blindada, candado público y llave privada en el bolsillo.
 
+**CI/CD v2 — hardening y supply chain (v3.2 — 2026-12-18):** el pipeline deja de ser solo
+lint/test/security/build. El job `docker` corre en push a `develop` y en tags `v*` (nunca en
+PRs), publica el tag inmutable del commit y solo mueve `latest` en releases. La higiene de
+CI fija `permissions` mínimos (`contents: read`; `packages: write` solo para publicar), un
+grupo de `concurrency` por ref y `timeout-minutes` por job. La cadena de suministro añade
+**Trivy** (escanea la imagen y falla HIGH/CRITICAL con fix; las excepciones se documentan en
+`.trivyignore`), **gitleaks** (historial completo de Git), **Dependabot** (actualizaciones
+semanales de actions/pip/docker) y **pre-commit** local (black/flake8/ruff/mypy/bandit/
+pip-audit). El **smoke test** en tags levanta PostgreSQL, aplica `schema.sql`, corre la
+imagen publicada y exige `GET /health` → 200: "build OK" ahora significa "arranca y
+responde". Analogía: la puerta de calidad sigue ahí, pero ahora también revisa los
+ingredientes sellados (imagen), las llaves escondidas (secretos) y que el plato servido
+responda.
+
+**Multi-arch — buildx + QEMU (v3.3 — 2026-12-18):** el runner de GitHub es `amd64`, pero la
+VPS ARM64 no puede ejecutar esa imagen (`exec format error`). **QEMU** emula ARM64 en el
+runner y **Buildx** construye una sola vez para `linux/amd64` y `linux/arm64`; el resultado
+es un **manifest list** (índice OCI) donde el mismo tag apunta a dos imágenes hijas con
+digests distintos. Al hacer `docker pull`, Docker elige la variante que coincide con la
+máquina. El pipeline construye primero `amd64` local con `--load` para que Trivy lo escanee
+(un manifest multi-arch no se puede cargar en el daemon), y luego publica con `--push` a los
+3 registries. `smoke-test` sigue corriendo en `amd64` y valida `/health`; el servidor ARM
+recibirá la variante `arm64`. Analogía: el tag es la portada de un catálogo; dentro hay dos
+fichas (amd64 y arm64) y Docker entrega la ficha que corresponde a la máquina.
+
 **Tests — concepto separado (v1.3 — 2026-10-21):**
 - La pieza angular es la **práctica** de verificar comportamiento de forma automática y
   repetible; `test_*.py` es solo la convención de descubrimiento de pytest.
@@ -364,3 +389,11 @@ Reglas: orden exacta con máquina exacta; el lector ordena y el ejecutor ejecuta
   ApplicationSets → Ingress → timed failure drills → Hetzner k3s replication,
   with HA-honesty by real node count. No concept validated yet, so no story
   content added — each lab concept enters here only when validated in session.
+- **v3.2 (2026-12-18):** CI/CD v2 validated in Stage 09 Session 6 — publishing gate
+  (`develop` + `v*` tags, `latest` only on releases), least-privilege permissions,
+  concurrency/timeouts, Trivy/gitleaks/Dependabot/pre-commit, and the tag smoke test
+  (`/health` → 200). Evidence: runs #156 (`develop`) and #157 (tag `v1.0.1`).
+- **v3.3 (2026-12-18):** Multi-arch publishing validated in Stage 09 Session 7 —
+  buildx + QEMU build `linux/amd64` + `linux/arm64`; the manifest list is pushed to
+  the three registries and `docker manifest inspect` shows both platforms. Evidence:
+  runs #162 (`develop`) and #163 (tag `v1.1.0`).

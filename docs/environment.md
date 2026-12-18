@@ -4,10 +4,11 @@
 **Objective:** Document the local environment where the project lives, so every stage can
 assume a verified baseline instead of unknown state.
 
-**Last verified:** 2026-10-29 baseline; **tool inventory re-verified 2026-12-16**
-(Minikube 1.39.0, kubectl client 1.36.1, Helm 4.3.2, Docker 29.9.3 — Docker daemon
-was stopped at check time and the existing Minikube profile was stopped; host
-≈16 GB RAM / 12 logical processors. Phase 16 Session 0 re-verifies and sizes.)
+**Last verified:** 2026-12-18 (Sessions 6–7): Docker 29.9.3 with Buildx/QEMU used in
+CI; Trivy v0.77.0 and gitleaks v8.30.1 verified locally; pre-commit 4.7.0 pinned in
+`requirements-dev.txt`. Minikube 1.39.0, kubectl client 1.36.1, Helm 4.3.2 and the
+host (≈16 GB RAM / 12 logical processors) re-verified 2026-12-16. The Docker daemon
+was started briefly on 2026-12-18 for the local image build/Trivy check.
 Previous baseline: 2026-10-29 (audit + route v2.1, documentation-only) — docs updated to
 route v2.1 (ADR-0015/0016) and synced between this folder and `C:\Repo2`. **No commit
 made yet** for the v2.1 docs (sync-only rule).
@@ -35,16 +36,18 @@ curated, or stop calling it a public mirror).
 | Visual Studio Code | Main editor |
 | Git | Version control |
 | Python 3.11 | The application runtime |
-| Python 3.11 quality toolchain | flake8, black, ruff, mypy, bandit, pip-audit, pytest 9.0.3 (mirrors the CI jobs) |
-| Docker Desktop | Docker Engine + Compose + BuildKit on Windows |
+| Python 3.11 quality toolchain | flake8, black, ruff, mypy, bandit, pip-audit, pytest 9.0.3, pre-commit 4.7.0 (mirrors the CI jobs) |
+| Docker Desktop (29.9.3) | Docker Engine + Compose + BuildKit on Windows |
+| Docker Buildx + QEMU | Multi-arch images amd64+arm64 (CI: `docker/setup-qemu-action` + `setup-buildx-action`) — free (ADR-0010) |
+| Trivy (v0.77.0 local) | Image CVE scan — fails fixable HIGH/CRITICAL in CI (ADR-0013) |
+| gitleaks (v8.30.1 local) | Secret scan over the full git history (CI; Go binary) |
+| pre-commit | Local gate from `.pre-commit-config.yaml` (black/flake8/ruff/mypy/bandit/pip-audit) |
 | Minikube (1.39.0) | Local Kubernetes for the Phase 16 lab (multi-node profile; driver/resources sized at lab Session 0) |
 | kubectl (client 1.36.1) | Kubernetes CLI (ships with Docker Desktop) |
 | Helm (4.3.2) | Chart packaging for the Phase 16 lab |
 | Git Bash | Git CLI and command convenience |
 | Terraform CLI (planned, Phase 10) | Provision the VPS from code — free (ADR-0009) |
 | Ansible (planned, Phase 11) | Reproducible server bootstrap — free (ADR-0009) |
-| Docker Buildx + QEMU (planned, Phase 9) | Multi-arch images amd64+arm64 — free (ADR-0010) |
-| Trivy / gitleaks / pre-commit (planned, Phase 9) | Image CVE scan / secret scan / local gate — free (ADR-0013) |
 
 > Verify with: `git --version`, `python --version`, `docker --version`,
 > `docker compose version`.
@@ -66,18 +69,23 @@ Current key files:
 C:\Repo2\
 ├── .env.example               # Environment template (API_KEY documented as secret)
 ├── .flake8                   # Flake8 config (max-line-length 88, E203/W503 ignored)
-├── .github/workflows/ci.yml  # GitHub Actions pipeline
+├── .github/workflows/ci.yml  # GitHub Actions pipeline (CI/CD v2, multi-arch)
+├── .github/dependabot.yml    # Weekly updates: github-actions, pip, docker
 ├── .gitattributes             # Line-ending policy (LF normalization)
 ├── .gitlab-ci.yml             # GitLab CI pipeline (validation only)
+├── .pre-commit-config.yaml    # Local pre-commit hooks
+├── .trivyignore               # Documented Trivy exceptions (CVE-2025-47273)
 ├── AGENTS.md
 ├── README.md
 ├── app\                      # Deploy Journal app (main.py, schemas.py, templates/)
-├── Dockerfile                 # Old Phase 5 image (to be replaced in Session 5)
-├── docker-compose.yml         # Old Phase 5 stack (to be replaced in Session 5)
+├── Dockerfile                 # Deploy Journal image (digest-pinned base, non-root)
+├── docker-compose.yml         # Local app + PostgreSQL stack
 ├── pyproject.toml             # Black/Ruff/Mypy config
 ├── requirements.txt          # Runtime dependencies (pinned)
 ├── requirements-dev.txt      # Dev dependencies (pinned)
 ├── schema.sql                 # PostgreSQL baseline
+├── test_app.py                # Deploy Journal tests
+├── test_principal.py          # Original Python tests
 └── .git/
 ```
 
@@ -94,8 +102,8 @@ Remotes: `github` (https://github.com/ericksuper8000-source/proyecto1.git) and
 | Docker Hub | `erickdev8` / image `mi-app` | Registry 1 |
 | GHCR | `ghcr.io/ericksuper8000-source/mi-app` | Registry 2 |
 | GitLab Container Registry | `registry.gitlab.com/ericksuper80-group/repo2` | Registry 3 |
-| Oracle Cloud (planned) | Free Tier (Phase 9) | VPS |
-| PostgreSQL (planned) | official image, multi-arch (ADR-0017) | Database |
+| Hetzner (owned, confirmed 2026-12-16) | existing server (specs/node count verified at Stage 10/16 gates) | VPS |
+| PostgreSQL | official `postgres:16` image, multi-arch (ADR-0017) | Database |
 | DuckDNS / sslip.io / nip.io (planned) | free hostname (ADR-0005) | HTTPS in Phase 13 |
 | Telegram Bot API (planned) | free alert channel (ADR-0011) | Alerts in Phase 14 |
 | Cloudflare R2 / Google Drive (planned) | free off-site backup target (ADR-0005) | Backups in Phase 13 |
@@ -115,7 +123,7 @@ By the end of this setup, the following are **not assumed** — they are verifie
 
 - The user can run Python, Git, and Docker locally.
 - GitHub and GitLab pipelines run green.
-- Images are published to the three registries.
+- Images are published to the three registries as multi-arch manifests (`linux/amd64` + `linux/arm64`).
 - The memory folder structure matches the real repository structure.
 
 ## Definition of Done (Phase 0 environment)

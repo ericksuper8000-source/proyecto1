@@ -323,7 +323,7 @@ must be built around this product — not the other way around."*
       (`{"status":"ok","database":"ok"}`); 2026-12-18: runs #157 (`v1.0.1`) and
       #163 (`v1.1.0`) `smoke-test` job passed on tags
 - [ ] Timeline page with a recorded deployment (screenshot/GIF)
-- [ ] Session log + execution plan updated; memory folder synced
+- [x] Session log + execution plan updated; memory folder synced (2026-12-18)
 
 > ⚠️ **Local state:** local Compose stack stopped (`docker compose down`, volume
 > preserved) after Session 5; Docker Desktop was started briefly on 2026-12-18 to
