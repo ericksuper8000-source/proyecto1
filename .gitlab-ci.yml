@@ -72,7 +72,4 @@ smoke_test:
     - |
       docker kill repo2-smoke-test || true
 
-permissions: {}
-  stage: test
-  script:
-    - echo "Permissions configured"
+  permissions: {}
