@@ -1,11 +1,12 @@
 # Validation-only pipeline. GitLab is the mirror repository (storage);
 # image publishing to the 3 registries happens ONLY in GitHub Actions (ADR-0007).
+# The smoke test (run image + curl /health) lives in GitHub Actions, where the
+# runner has Docker available; GitLab shared runners do not.
 
 stages:
   - lint
   - test
   - security
-  - smoke_test
 
 lint:
   stage: lint
@@ -45,31 +46,3 @@ security:
     - pip install -r requirements-dev.txt
     - bandit -r . -x "./__pycache__,./test_principal.py,./test_app.py"
     - pip-audit -r requirements.txt -r requirements-dev.txt
-
-smoke_test:
-  stage: smoke_test
-  image: python:3.11
-  variables:
-    DATABASE_URL: postgresql://deploy:deploy@postgres:5432/deploy_journal
-    API_KEY: test-api-key
-  script:
-    - pip install -r requirements.txt -r requirements-dev.txt
-    - docker build -t registry.gitlab.com/ericksuper80-group/repo2:${CI_COMMIT_SHA:0:8} .
-    - docker run -p 8000:8000 --name repo2-smoke-test registry.gitlab.com/ericksuper80-group/repo2:${CI_COMMIT_SHA:0:8} &
-    - sleep 5
-    - |
-      set +e
-      for i in $(seq 1 10); do
-        if curl -sf http://localhost:8000/health > /dev/null 2>&1; then
-          echo "Smoke test passed"
-          exit 0
-        fi
-        echo "Waiting for app to start..."
-        sleep 3
-      done
-      echo "Smoke test failed - app did not become healthy"
-      exit 1
-    - |
-      docker kill repo2-smoke-test || true
-
-  permissions: {}
