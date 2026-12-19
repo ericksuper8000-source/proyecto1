@@ -79,6 +79,44 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-19 — Stage 12 Session 1: CD over SSH implemented (deploy job + secrets + simulated deploy)
+
+**Phase / Stage:** Phase 12 — Deployment · Stage 12 Session 1 (in progress). Work on
+`develop` only; **no push to `github`/`gitlab`** (waiting for student authorization).
+Evidence: `screenshots/stage-12/session-1/01-cd-ssh-setup.txt`.
+
+- **Server prep:** `ansible/site.yml` new task (tag `repo2`): `/opt/repo2` owned by
+  `deploy:deploy` recursively (`.env` stays 600). Check `changed=1`, apply `changed=1`,
+  run 2 `changed=0`; verified `deploy` can run `docker compose -p repo2 ps`.
+- **Deploy key:** dedicated ed25519 key (`repo2-cd-github-actions`) generated in WSL;
+  public key added to `/home/deploy/.ssh/authorized_keys` (2 keys: personal + CD); SSH
+  login as `deploy` with the CD key tested (`CD-KEY-OK`, docker compose works).
+- **Workflow `.github/workflows/ci.yml`:** new job `deploy` (`needs: [docker,
+  smoke-test]`; `if: always() && github.event_name == 'push' && needs.docker.result ==
+  'success' && (needs['smoke-test'].result == 'success' || needs['smoke-test'].result ==
+  'skipped')`) — never from PRs; runs on push to `develop` and release tags. Steps:
+  install SSH key from `secrets.DEPLOY_SSH_KEY` + `ssh-keyscan secrets.DEPLOY_HOST` →
+  `ssh deploy@host` runs a remote script: save `PREV=IMAGE_TAG` → set new short-SHA tag →
+  `docker compose -p repo2 pull app` (restore `PREV` if pull fails) → `up -d` → health
+  loop (12×3 s `curl 127.0.0.1:8001/health`) → record in journal (`success` or
+  `rollback`, `deployed_by: github-actions`) → on failure restore `PREV`, pull + `up -d`,
+  record `rollback`, exit 1. YAML parsed OK; remote script `bash -n` OK.
+- **GitHub repo secrets:** created via API (values never printed): `DEPLOY_HOST`,
+  `DEPLOY_USER`, `DEPLOY_SSH_KEY` → HTTP 201 each; existing secrets unchanged.
+- **Simulated run of the same remote script** (CD key, current develop head image
+  `0b62cf5b`): `Deploy: 1a1f0c55 -> 0b62cf5b` → pulled → `repo2-app-1` recreated healthy
+  → health ok → `Deploy OK: 0b62cf5b` → journal **id 4** (`0b62cf5b`, prod, success,
+  `deployed_by: github-actions`); production healthy.
+- **Pending:** commit + push to `develop` (requires student authorization) to run the
+  real pipeline `deploy` job end-to-end; rollback drill = Session 3.
+
+**Next single step:** push the Stage 12 changes to `develop` (with authorization) and
+watch the `deploy` job in the GitHub Actions run; verify image tag + journal entry.
+
+**Commit / push:** local commit on `develop` only; no external push.
+
+---
+
 ## 2026-12-19 — Stage 11 close-out: UFW enabled + reboot window; Stage 11 complete (operational)
 
 **Phase / Stage:** Phase 11 — Linux Server Administration + Ansible · Stage 11 Session 2

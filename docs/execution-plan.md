@@ -36,13 +36,13 @@ stages — it tells you exactly where the project is and what to do next.
   drills earn promotion. HA honesty: ≥2 real nodes required for inter-server
   HA claims; single-node Hetzner = Minikube simulation, labelled as such.
 - **Current phase:** Phase 12 — **Deployment: immutable tag, CD over SSH, rollback**
-  (next). Stage: `docs/stages/stage-12-deployment-cd-rollback.md`
+  (current — in progress). Stage: `docs/stages/stage-12-deployment-cd-rollback.md`
   (Phase 10 operational and Phase 11 complete on operational scope, see below).
-- **Current stage / task:** **Stage 11 complete (operational scope, 2026-12-19)** —
-  baseline, safe hardening with Ansible (`deploy` user, swap, SSH keys-only, fail2ban,
-  UFW; idempotent `changed=0`) and reboot window done; all services persisted. Next:
-  **Stage 12 Session 1 — CD over SSH** (deploy job + scoped deploy key; needs GitHub repo
-  secrets created by the student — I will guide).
+- **Current stage / task:** **Stage 12 Session 1 — CD over SSH implemented locally
+  (2026-12-19)**: server prep (`/opt/repo2` owned by `deploy`), dedicated deploy key,
+  `deploy` job in `.github/workflows/ci.yml`, GitHub secrets set, simulated deploy OK
+  (`0b62cf5b`, journal id 4). **Pending:** commit + push to `develop` (student
+  authorization) to run the real pipeline deploy; rollback drill = Session 3.
 - **Where we are right now (2026-12-19 end of day):**
   - **Done:** Phases 0–9 complete. Phase 9 closed 2026-12-18 (Deploy Journal product,
     CI/CD v2, releases `v1.0.1`/`v1.1.0`, local demo deployment id 2).
@@ -55,10 +55,10 @@ stages — it tells you exactly where the project is and what to do next.
       billable resource) and Hetzner **Usage cost alert** set.
     - **Repo2 isolated stack deployed** in `/opt/repo2`: Compose project `repo2`, own
       network `repo2_default`, own volume `repo2_postgres_data`, `.env` 600 (fresh
-      server-side secrets), `erickdev8/mi-app:1a1f0c55` (latest redeploy) + `postgres:16`
-      **healthy**; published only on **`127.0.0.1:8001`** (private SSH tunnel); journal
-      entries **id 1–3**; production `caja-chica-bot` untouched (5 containers, 80/443
-      Caddy, health ok).
+      server-side secrets), `erickdev8/mi-app:0b62cf5b` (CD simulated deploy; earlier
+      `1a1f0c55`) + `postgres:16` **healthy**; published only on **`127.0.0.1:8001`**
+      (private SSH tunnel); journal entries **id 1–4**; production `caja-chica-bot`
+      untouched (5 containers, 80/443 Caddy, health ok).
     - Evidence: `screenshots/stage-10/session-0/` (01–03), `session-1/` (usage alert),
       `session-2/01-repo2-isolated-compose.txt`, `02-repo2-redeploy-59bb6ca.txt`,
       `03-repo2-redeploy-1a1f0c55.txt`.
@@ -78,11 +78,24 @@ stages — it tells you exactly where the project is and what to do next.
     - **Kept as recommended:** root login `prohibit-password` (disabling would need
       `deploy` sudo first). Deferred: Mentor Questions/comprehension, fresh-server
       destroy/recreate drill (not applicable to the owned production server).
-  - **Next single step:** **Stage 12 Session 1 — CD over SSH**: add a `deploy` job to
-    GitHub Actions (scoped deploy key; SSH → set `IMAGE_TAG` → `docker compose -p repo2
-    pull app` + `up -d` → `curl /health` → rollback to previous tag on failure) so a push
-    to `develop` deploys automatically; needs GitHub repo secrets (student console step,
-    I will guide).
+  - **Phase 12 / Stage 12 — 🔄 in progress: Session 1 CD over SSH implemented (2026-12-19,
+    not pushed yet)** (evidence `screenshots/stage-12/session-1/01-cd-ssh-setup.txt`):
+    - `ansible/site.yml` tag `repo2`: `/opt/repo2` owned by `deploy:deploy` (`.env` 600;
+      check/apply changed=1, run 2 `changed=0`); `deploy` can run `docker compose -p repo2`.
+    - Dedicated deploy key `repo2-cd-github-actions` authorized on server `deploy`; GitHub
+      repo secrets set via API (values never printed): `DEPLOY_HOST`, `DEPLOY_USER`,
+      `DEPLOY_SSH_KEY`.
+    - `.github/workflows/ci.yml` new `deploy` job (`needs: [docker, smoke-test]`; push
+      only, never PRs; develop + tags): SSH as `deploy` → set `IMAGE_TAG` → `docker
+      compose -p repo2 pull app` + `up -d` → health loop → journal record
+      (`success`/`rollback`, `deployed_by: github-actions`) → rollback to previous tag on
+      failure. YAML + remote script validated (`bash -n`).
+    - Simulated run with CD key + image `0b62cf5b`: healthy, journal **id 4**; production
+      healthy. **Pending:** push to `develop` (student authorization) for the real pipeline
+      `deploy` job; then rollback drill (Session 3).
+  - **Next single step:** push the Stage 12 changes to `develop` (with authorization) so
+    GitHub Actions runs the real `deploy` job; verify deploy job green, image `0b62cf5b`
+    (new SHA), journal entry; then rollback drill + runbook (Session 3).
   - **Deferred (student decision 2026-12-19):** the six Terraform comprehension answers —
     finish the project first, then review together.
   - **Stage 10 close-out still open:** Mentor Questions/report (comprehension, same
@@ -102,8 +115,17 @@ stages — it tells you exactly where the project is and what to do next.
   keys-only, fail2ban; dry-run + run 1 + idempotent run 2 `changed=0`); develop+master
   pushed at `1a1f0c5` (CI run #175 green) and Repo2 redeployed to `1a1f0c55` (journal
   id 3); UFW enabled (idempotent) + reboot window done (all services came back) →
-  Stage 11 complete on operational scope.
-- **Last completed item:** 2026-12-19 — **Stage 11 close-out: UFW enabled + reboot
+  Stage 11 complete on operational scope; Stage 12 Session 1 — CD over SSH implemented
+  locally (`deploy` job in `ci.yml`, `deploy` owns `/opt/repo2`, deploy key + GitHub
+  secrets, simulated deploy `0b62cf5b` journal id 4; pending push); pushed 0b62cf5
+  (README status, CI run #178 green).
+- **Last completed item:** 2026-12-19 — **Stage 12 Session 1 — CD over SSH implemented
+  locally (not pushed yet)**: `ansible/site.yml` tag `repo2` (ownership), deploy key
+  `repo2-cd-github-actions`, GitHub secrets `DEPLOY_HOST`/`DEPLOY_USER`/`DEPLOY_SSH_KEY`,
+  `deploy` job in `.github/workflows/ci.yml` (pull + up -d + healthcheck + rollback +
+  journal record), YAML/bash validated, simulated deploy `0b62cf5b` healthy (journal id
+  4). Evidence: `screenshots/stage-12/session-1/01-cd-ssh-setup.txt`. Earlier same day:
+  **Stage 11 close-out: UFW enabled + reboot
   window**: `ansible/site.yml` tag `ufw` (default deny incoming, allow outgoing, allow
   22/80/443; `changed=4`, run 2 `changed=0`); `reboot` at 13:19:52 → reconnect 13:20:52
   (~60 s) → all 7 containers healthy, Repo2 + production health ok, UFW active, swap
@@ -320,6 +342,15 @@ stages — it tells you exactly where the project is and what to do next.
   `erickdev8/mi-app:9d94ffd9` published. `master` fast-forwarded to `9d94ffd` and pushed
   to both remotes. This traceability docs commit is pushed to `develop` + `master` the
   same way.
+- **2026-12-19 later — README refresh pushed:** `0b62cf5` (README current status) pushed
+  to `develop` (`d7e941d..0b62cf5`) and fast-forwarded to `master` on both remotes;
+  GitHub Actions run **#178** (`50531511680`, develop `0b62cf5b`) = **success**
+  (lint/test/security/docker; smoke-test skipped); image `erickdev8/mi-app:0b62cf5b`
+  published and used in the simulated CD deploy (journal id 4). Remote state:
+  `develop` = `master` = `0b62cf5` on `github` + `gitlab`. **Local-only (not pushed yet):
+  Stage 12 Session 1 changes** (`ansible/site.yml` tag `repo2`, `.github/workflows/ci.yml`
+  `deploy` job, `screenshots/stage-12/session-1/01-cd-ssh-setup.txt`, docs) — pending
+  student authorization to push and run the real CD deploy.
 
 ---
 
@@ -739,20 +770,30 @@ post-deploy healthcheck, and a proven way back (ADR-0013).
 
 **Stage document:** [`docs/stages/stage-12-deployment-cd-rollback.md`](docs/stages/stage-12-deployment-cd-rollback.md)
 
-- [ ] Server clones the repo for the **compose file only** (never builds on the server)
-- [ ] `.env` on the server (chmod 600); secrets never in Git
-- [ ] Deploy with the **immutable SHA tag** (never `:latest` in prod); compose pins the tag
-- [ ] CD job: SSH deploy with a **scoped deploy key** (read-only, limited to repo),
-      `docker compose pull && up -d`, then curl `/health`; only from `develop`/tags
+- [x] Server holds the compose file in `/opt/repo2` (owned-server adaptation: isolated
+      project `repo2`, owned by `deploy`, no re-clone needed)
+- [x] `.env` on the server (chmod 600, owner `deploy`); secrets never in Git
+- [x] Deploy with the **immutable SHA tag** (never `:latest` in prod); compose pins the tag
+- [x] CD job written in `.github/workflows/ci.yml` (`deploy`): SSH as `deploy` with a
+      dedicated deploy key, `pull app && up -d`, healthcheck, journal record, rollback on
+      failure; push-only (develop/tags, never PRs) — validated 2026-12-19; pending push
+- [x] Deploy key + server host/user stored as GitHub repo secrets (`DEPLOY_HOST`,
+      `DEPLOY_USER`, `DEPLOY_SSH_KEY`) — 2026-12-19 (values never printed)
+- [x] Simulated deploy with the CD key (`0b62cf5b`): healthy, journal id 4 — evidence
+      `screenshots/stage-12/session-1/01-cd-ssh-setup.txt`
+- [ ] First real pipeline deploy via `git push` to `develop` (pending push authorization)
 - [ ] **Rollback runbook + one practiced drill:** redeploy the previous tag, verify
-      `/health`, record time to recover
-- [ ] Reboot drill: server restarts → app + db come back (`restart: always`)
+      `/health`, record time to recover (Session 3)
+- [x] Reboot drill: server restarts → app + db come back — done in Stage 11 close-out
+      2026-12-19 (all 7 containers back/healthy; `screenshots/stage-11/session-2/02-ufw-and-reboot.txt`)
 - [ ] curl the public IP → `/health` responds (HTTPS arrives in Phase 13)
 - [ ] Evidence: deploy log, healthcheck output, rollback timings
-- [ ] Document + evidence + update state
+- [x] Document + evidence + update state (2026-12-19, in progress)
 
-**Status:** 🔄 Current — next (Session 1: CD over SSH; `/opt/repo2` already hosts the
-isolated Compose project `repo2` — adapt the plan to the owned-server path).
+**Status:** 🔄 In progress — Session 1 CD over SSH implemented locally (2026-12-19):
+`deploy` job + deploy key + GitHub secrets + simulated deploy `0b62cf5b` healthy
+(journal id 4). Pending push to `develop` (authorization) to run the real deploy;
+rollback drill = Session 3.
 
 ---
 

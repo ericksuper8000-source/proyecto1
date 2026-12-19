@@ -8,6 +8,7 @@
 #   - SSH hardening: PasswordAuthentication no (keys only), drop-in + sshd -t + reload
 #   - fail2ban with sshd jail
 #   - UFW: default deny incoming, allow 22/80/443 (approved 2026-12-19)
+#   - /opt/repo2 owned by `deploy` (so the CD job over SSH can manage it)
 #
 # NOT in this playbook (separate decisions):
 #   - apt upgrade / reboot (`reboot-required` → one-off reboot window, not automated here)
@@ -201,6 +202,16 @@
       ansible.builtin.debug:
         var: ufw_after.stdout_lines
       tags: [ufw]
+
+    # ----------------------------------------------------------------- Repo2
+    - name: Repo2 | deploy user owns /opt/repo2 (CD over SSH can manage it)
+      ansible.builtin.file:
+        path: /opt/repo2
+        state: directory
+        owner: deploy
+        group: deploy
+        recurse: true
+      tags: [repo2]
 
   handlers:
     - name: Reload sshd

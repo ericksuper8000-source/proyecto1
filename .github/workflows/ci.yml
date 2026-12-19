@@ -258,3 +258,80 @@ jobs:
           docker logs mi-app-test || true
           docker rm -f mi-app-test || true
           exit 1
+
+  deploy:
+    runs-on: ubuntu-latest
+    # ADR-0013 / Stage 12 (CD over SSH): deploy only from a push (never from PRs).
+    # Runs after docker on develop pushes and release tags; on tags it waits for
+    # smoke-test too (on develop pushes smoke-test is skipped by design).
+    needs: [docker, smoke-test]
+    if: >-
+      always() &&
+      github.event_name == 'push' &&
+      needs.docker.result == 'success' &&
+      (needs['smoke-test'].result == 'success' || needs['smoke-test'].result == 'skipped')
+    timeout-minutes: 10
+
+    steps:
+      - name: Configurar llave SSH de despliegue
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -T 10 "$DEPLOY_HOST" > ~/.ssh/known_hosts
+
+      - name: Desplegar en /opt/repo2 (pull + up + healthcheck + rollback)
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          TAG: ${{ github.sha }}
+        run: |
+          SHORT="${TAG::8}"
+          ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" "bash -s -- ${SHORT} ${TAG}" <<'REMOTE'
+          set -euo pipefail
+          NEW="$1"
+          COMMIT="$2"
+          cd /opt/repo2
+          PREV="$(grep '^IMAGE_TAG=' .env | cut -d= -f2-)"
+          echo "Deploy: ${PREV} -> ${NEW} (${COMMIT})"
+          sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=${NEW}/" .env
+          if ! docker compose -p repo2 pull app; then
+            echo "pull failed -> restoring previous tag ${PREV}"
+            sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=${PREV}/" .env
+            exit 1
+          fi
+          docker compose -p repo2 up -d
+          healthy=0
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8001/health >/dev/null 2>&1; then
+              healthy=1
+              break
+            fi
+            sleep 3
+          done
+          KEY="$(grep '^API_KEY=' .env | cut -d= -f2-)"
+          record() {
+            curl -s -o /dev/null -X POST \
+              -H "X-API-Key: ${KEY}" \
+              -H 'Content-Type: application/json' \
+              -d "{\"version\":\"${NEW}\",\"environment_id\":2,\"status\":\"$1\",\"message\":\"$2\",\"deployed_by\":\"github-actions\"}" \
+              http://127.0.0.1:8001/api/deployments || true
+          }
+          if [ "$healthy" != "1" ]; then
+            echo "Healthcheck FAILED for ${NEW} -> rollback to ${PREV}"
+            sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=${PREV}/" .env
+            docker compose -p repo2 pull app || true
+            docker compose -p repo2 up -d || true
+            sleep 5
+            record "rollback" "CD auto-deploy ${NEW} failed healthcheck; rolled back to ${PREV}"
+            exit 1
+          fi
+          curl -fsS http://127.0.0.1:8001/health
+          echo
+          record "success" "CD auto-deploy from git push (${COMMIT})"
+          echo "Deploy OK: ${NEW}"
+          REMOTE

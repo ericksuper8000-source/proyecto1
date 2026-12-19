@@ -1,0 +1,62 @@
+Stage 12 — Session 1 (CD over SSH): implementation + simulated deploy
+Date: 2026-12-19  (work on develop only; NOT pushed yet — pending student authorization)
+
+=== 1) Server prep: /opt/repo2 owned by deploy (Ansible tag repo2) ===
+ansible/site.yml: new task "Repo2 | deploy user owns /opt/repo2" (file state=directory owner=deploy group=deploy recurse=true; .env stays 600).
+check: changed=1 (owner 0 -> 1000); apply run 1: changed=1; run 2: changed=0.
+
+
+--- apply run 1 (tail) ---
+PLAY [Owned Hetzner server — safe baseline hardening] **************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [mi-vps]
+
+TASK [Repo2 | deploy user owns /opt/repo2 (CD over SSH can manage it)] *********
+changed: [mi-vps]
+
+PLAY RECAP *********************************************************************
+mi-vps                     : ok=2    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+
+--- apply run 2 (tail) ---
+PLAY [Owned Hetzner server — safe baseline hardening] **************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [mi-vps]
+
+TASK [Repo2 | deploy user owns /opt/repo2 (CD over SSH can manage it)] *********
+ok: [mi-vps]
+
+PLAY RECAP *********************************************************************
+mi-vps                     : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+
+=== 2) Deploy key (dedicated, scoped to deploy user) ===
+Generated in WSL: /root/.ssh/id_ed25519_cd (ed25519, no passphrase, comment repo2-cd-github-actions).
+Public key added to /home/deploy/.ssh/authorized_keys (now 2 keys: personal ericksuper80@gmail.com + repo2-cd-github-actions; mode 600 deploy:deploy).
+SSH test with CD key from WSL: CD-KEY-OK · id -un = deploy · docker compose -p repo2 ps works (owns /opt/repo2).
+
+=== 3) Workflow: deploy job added to .github/workflows/ci.yml ===
+needs: [docker, smoke-test]; if: always() && github.event_name == 'push' && needs.docker.result == 'success' && (needs['smoke-test'].result == 'success' || needs['smoke-test'].result == 'skipped')
+steps: configure SSH key from secrets.DEPLOY_SSH_KEY (+ ssh-keyscan secrets.DEPLOY_HOST) -> ssh deploy@host bash -s -- <short-sha> <full-sha>:
+  cd /opt/repo2; PREV=IMAGE_TAG; sed IMAGE_TAG=new; docker compose -p repo2 pull app (restore PREV if pull fails);
+  docker compose -p repo2 up -d; health loop 12x3s curl http://127.0.0.1:8001/health;
+  record journal POST /api/deployments (status success | rollback, deployed_by github-actions);
+  on failure: restore PREV, pull, up -d, record rollback, exit 1.
+Validation: YAML parsed OK (jobs: lint, test, security, docker, smoke-test, deploy); remote script `bash -n` OK (exit 0).
+
+=== 4) GitHub repo secrets (set via API; values never printed) ===
+PUT secrets: DEPLOY_HOST -> HTTP 201, DEPLOY_USER -> HTTP 201, DEPLOY_SSH_KEY -> HTTP 201
+repo secrets now: DEPLOY_HOST, DEPLOY_SSH_KEY, DEPLOY_USER, DOCKER_TOKEN, DOCKER_USERNAME, GITLAB_TOKEN, GITLAB_USERNAME
+
+=== 5) Simulated deploy (same remote script, CD key, current develop head image 0b62cf5b) ===
+Deploy: 1a1f0c55 -> 0b62cf5b (0b62cf5ba40fe262626e9f877c3ef4865cb8892e)
+Image erickdev8/mi-app:0b62cf5b Pulled; repo2-app-1 Recreated + Started; repo2-db-1 Healthy
+{"status":"ok","database":"ok"}
+Deploy OK: 0b62cf5b
+Post-state: IMAGE_TAG=0b62cf5b; repo2-app-1 | erickdev8/mi-app:0b62cf5b | Up (healthy); repo2-db-1 healthy
+Journal: id 4 — version 0b62cf5b, prod, success, "CD auto-deploy from git push (0b62cf5b...)", deployed_by github-actions
+Production: {"redis":"ok","celery":"ok","status":"healthy"}
+
+=== Pending ===
+Commit + push to develop (student authorization) to run the real pipeline deploy job end-to-end
+(workflow_dispatch not configured; first real run = next push to develop). Rollback drill = Session 3.

@@ -2,18 +2,48 @@
 
 > **Phase:** Phase 12 — Deployment (route v2)
 > **Estimated duration:** 2–3 sessions
-> **Status:** 🔄 **Current — next** (owned-server adaptation; Session 1: CD over SSH)
+> **Status:** 🔄 **In progress — Session 1 CD over SSH implemented (2026-12-19)**;
+> pending push to `develop` + first real pipeline deploy run.
 > **Prerequisites:** Stages 09–11 complete (Stage 10 and Stage 11 operational
 > 2026-12-19). ADR-0013 (release strategy).
 
 > **⚠️ Owned-server adaptation (2026-12-19):** `/opt/repo2` already hosts the isolated
-> Compose project `repo2` (`docker-compose.yml`, `schema.sql`, `.env` 600, bound only
-> `127.0.0.1:8001`, image `1a1f0c55`, journal ids 1–3) and the non-root `deploy` SSH
-> user exists (docker group, key-only). The CD job will: SSH as `deploy` → set
-> `IMAGE_TAG` to the commit SHA tag → `docker compose -p repo2 pull app` + `up -d` →
-> `curl /health` → rollback to the previous tag on failure. Needed: scoped deploy key +
-> SSH host/user as GitHub repo secrets (student console step, guided). No change to
-> 80/443 or production `caja-chica-bot`.
+> Compose project `repo2` (`docker-compose.yml`, `schema.sql`, `.env` 600 owned by
+> `deploy`, bound only `127.0.0.1:8001`, currently image `0b62cf5b`, journal ids 1–4) and
+> the non-root `deploy` SSH user exists (docker group, key-only). The CD job: SSH as
+> `deploy` with a dedicated key → set `IMAGE_TAG` to the commit SHA tag →
+> `docker compose -p repo2 pull app` + `up -d` → `curl /health` → rollback to the
+> previous tag on failure (and records success/rollback in the journal). Secrets
+> `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` already set in the GitHub repo. No
+> change to 80/443 or production `caja-chica-bot`.
+
+---
+
+## Session 1 — CD over SSH implementation (2026-12-19, in progress)
+
+Evidence: `screenshots/stage-12/session-1/01-cd-ssh-setup.txt`.
+
+- **Server prep:** `ansible/site.yml` tag `repo2` → `/opt/repo2` owned by
+  `deploy:deploy` recursively (`.env` stays 600); check `changed=1`, apply `changed=1`,
+  run 2 `changed=0`; `deploy` can run `docker compose -p repo2 ps`.
+- **Deploy key:** dedicated ed25519 `repo2-cd-github-actions`; public key authorized in
+  `/home/deploy/.ssh/authorized_keys` (2 keys: personal + CD); SSH login tested.
+- **Workflow:** new `deploy` job in `.github/workflows/ci.yml` — `needs: [docker,
+  smoke-test]`, `if: always() && github.event_name == 'push' && needs.docker.result ==
+  'success' && (needs['smoke-test'].result == 'success' || needs['smoke-test'].result ==
+  'skipped')` (never PRs; runs on push to `develop` + release tags). Steps: install SSH
+  key from `secrets.DEPLOY_SSH_KEY` + `ssh-keyscan secrets.DEPLOY_HOST` → `ssh
+  deploy@host` runs the remote script: save `PREV`, write new short-SHA `IMAGE_TAG`,
+  `pull app` (restore `PREV` if pull fails), `up -d`, health loop 12×3 s, journal record
+  `success`/`rollback` (`deployed_by: github-actions`), rollback on failure + exit 1.
+  YAML validated; remote script `bash -n` OK.
+- **Secrets:** `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` created via API (HTTP 201;
+  values never printed); existing secrets unchanged.
+- **Simulated run** of the same remote script with the CD key and image `0b62cf5b`:
+  `Deploy: 1a1f0c55 -> 0b62cf5b` → healthy → `Deploy OK: 0b62cf5b` → journal **id 4**
+  (`deployed_by: github-actions`); production healthy.
+- **Pending:** commit + push to `develop` (student authorization) → real `deploy` job run
+  (Session 2 end-to-end evidence); rollback drill + runbook = Session 3.
 
 ---
 
@@ -44,18 +74,25 @@ previous version back while you investigate — not after."*
 
 ### Session 1 — First deployment
 
-- [ ] Generate the scoped deploy key; add to GitHub as a deploy key (read-only)
-- [ ] Server clones the repo (compose file only, `--depth 1`)
-- [ ] `.env` on the server (chmod 600); secrets never in Git
-- [ ] Compose pins the immutable SHA tag
-- [ ] `docker compose pull && up -d` → `curl <ip>/health` → 200 (evidence)
+- [x] Dedicated deploy key generated (`repo2-cd-github-actions`); public key authorized
+      on server `deploy` user (owned-server adaptation: the key SSHes to the server, so
+      it lives as GitHub Actions secret `DEPLOY_SSH_KEY` + `DEPLOY_HOST`/`DEPLOY_USER`)
+- [x] Server holds the compose file in `/opt/repo2` (owned-server adaptation: already
+      isolated; CD does not re-clone it)
+- [x] `.env` on the server (chmod 600, owner `deploy`); secrets never in Git
+- [x] Compose pins the immutable SHA tag (`IMAGE_TAG`)
+- [x] `docker compose pull && up -d` → `curl /health` → 200 (simulated remote script
+      2026-12-19: `0b62cf5b` healthy, journal id 4)
 
 ### Session 2 — CD over SSH
 
-- [ ] CD job in GitHub Actions: SSH → pull → up -d → curl `/health`; runs on push to
-      `develop` and on tags
-- [ ] Deploy key + server host/user as CI secrets (least privilege)
-- [ ] A real change deployed end-to-end via `git push` (evidence: diff in the response)
+- [x] CD job in GitHub Actions (`deploy` in `.github/workflows/ci.yml`): SSH → pull →
+      up -d → curl `/health` → rollback + journal record; runs on push to `develop` and
+      on tags (not PRs) — **written + validated 2026-12-19, pending push to run**
+- [x] Deploy key + server host/user as CI secrets (`DEPLOY_HOST`, `DEPLOY_USER`,
+      `DEPLOY_SSH_KEY` — created via API 2026-12-19, values never printed)
+- [ ] A real change deployed end-to-end via `git push` (evidence: `deploy` job green +
+      journal entry) — **pending push authorization**
 
 ### Session 3 — Rollback & reboot drills
 
