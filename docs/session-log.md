@@ -79,6 +79,41 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-19 — Stage 11 Session 1: read-only Linux baseline on the owned server
+
+**Phase / Stage:** Phase 11 — Linux Server Administration + Ansible · Stage 11 Session 1
+(owned-server adaptation) — **read-only baseline, no changes made**. Work on `develop`
+only; **no push to `github`/`gitlab`**. Evidence:
+`screenshots/stage-11/session-1/01-linux-baseline.txt`.
+
+**Read-only SSH inventory (only reads; temp script removed after run):**
+
+| Area | Finding |
+|---|---|
+| OS / kernel / uptime | Ubuntu 26.04.1 LTS (`resolute`), kernel `7.0.0-30-generic`, `x86_64`, up 102 days; **`/var/run/reboot-required` present (YES)** |
+| Resources | 3.7 GiB RAM (2.4 GiB available), **swap 0**, disk 38G / 25G available (31% used) |
+| Users / permissions | **no regular user** (UID ≥ 1000); root only; `passwd -S root` → `L` (password locked); sudo group empty; `/home` empty; **no `app` user** |
+| unattended-upgrades | installed `2.12ubuntu9`, **enabled + active**; apt-daily timers enabled+active; `20auto-upgrades` both `1`; allowed origins distro + security + ESM; next runs 21:43 / 06:43 UTC |
+| SSH effective (`sshd -T`) | port 22; `permitrootlogin prohibit-password`; `pubkeyauthentication yes`; **`passwordauthentication yes`** (gap); `kbdinteractiveauthentication no`; `permitemptypasswords no`; `maxauthtries 6`; `sshd_config.d/` empty; root `authorized_keys`: 1 `ssh-ed25519` key, perms `700`/`600` |
+| Firewall | `ufw` installed but **inactive**; `iptables` INPUT policy ACCEPT (1 rule; 29 total incl. Docker); nftables has Docker NAT (80/443→Caddy; `127.0.0.1:8001`→repo2 app). Public listeners: 22, 80, 443 (+ loopback 8001, DNS 53) |
+| Docker | 29.8.0, Compose v5.5.1; `/usr/bin/docker` from **`docker-ce-cli` via apt** (`download.docker.com/linux/ubuntu resolute stable`), **not snap**; docker enabled+active |
+| Compose projects | `caja-chica-bot running(5)` (`/opt/caja-chica-bot/docker-compose.prod.yml`); `repo2 running(2)` (`/opt/repo2/docker-compose.yml`) — both healthy |
+| Other | `cloud-init-hotplugd.service` failed (pre-existing, observation only) |
+
+**Observations / gaps (documented, NOT changed):** SSH password auth still enabled;
+ufw inactive (host protection relies on Hetzner Cloud firewall); root-only user (no
+deploy user); reboot-required marker present (no reboot — production); no swap; failed
+cloud-init-hotplugd unit. **No production change applied.**
+
+**Next single step:** turn these findings into a small hardening plan and get explicit
+approval before touching production (SSH password auth off, ufw/firewall, deploy user,
+reboot window); then encode it in the `ansible/` playbook and run it in check mode
+first.
+
+**Commit / push:** local docs commit on `develop` only; no external push.
+
+---
+
 ## 2026-12-19 — Push + redeploy: develop/master at 59bb6ca, CI green, repo2 updated to 59bb6ca2
 
 **Phase / Stage:** Phase 10 — VPS Provisioning · Stage 10 Session 2 follow-up. Student

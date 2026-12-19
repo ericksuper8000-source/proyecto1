@@ -2,7 +2,8 @@
 
 > **Phase:** Phase 11 — Linux Administration + Ansible (route v2)
 > **Estimated duration:** 5–7 sessions
-> **Status:** ⬜ Pending — **next** (owned-server adaptation; Session 1 = read-only baseline first)
+> **Status:** 🔄 In progress — Session 1 **read-only baseline done (2026-12-19)**; any
+> change to production is pending explicit approval.
 > **Prerequisites:** Stage 10 operational on the owned Hetzner server (Session 0 closed,
 > Session 1 complete, Repo2 isolated stack deployed 2026-12-19); ADR-0009.
 
@@ -39,12 +40,52 @@ be configured the same way without you remembering a single command."*
 - **Docker Engine (official apt repo, not snap):** what `apt` installs, why the Compose
   plugin is separate from the Engine.
 
+## Session 1 — Read-only baseline (owned-server adaptation, 2026-12-19)
+
+Evidence: `screenshots/stage-11/session-1/01-linux-baseline.txt`.
+
+| Area | Finding |
+|---|---|
+| OS / kernel / uptime | Ubuntu 26.04.1 LTS (`resolute`), kernel `7.0.0-30-generic`, `x86_64`, up 102 days; **`/var/run/reboot-required` present** |
+| Resources | 3.7 GiB RAM (2.4 GiB available), **swap 0**, disk 38G / 25G available (31% used) |
+| Users / permissions | **no regular user** (UID ≥ 1000); root only; `passwd -S root` → `L` (password locked); sudo group empty; `/home` empty; **no `app` user** |
+| unattended-upgrades | `2.12ubuntu9` installed, **enabled + active**; apt-daily timers enabled+active; `20auto-upgrades` both `1`; origins distro + security + ESM |
+| SSH (`sshd -T`) | port 22; `permitrootlogin prohibit-password`; `pubkeyauthentication yes`; **`passwordauthentication yes`** (gap); `kbdinteractiveauthentication no`; `permitemptypasswords no`; `sshd_config.d/` empty; root `authorized_keys`: 1 `ssh-ed25519`, perms 700/600 |
+| Firewall | `ufw` installed but **inactive**; iptables INPUT ACCEPT (1 rule); nftables Docker NAT 80/443→Caddy, `127.0.0.1:8001`→repo2; listeners 22, 80, 443 (+ loopback 8001, DNS 53) |
+| Docker | 29.8.0 / Compose v5.5.1; `/usr/bin/docker` from **`docker-ce-cli` via apt** (`download.docker.com`, resolute stable), **not snap**; enabled+active |
+| Compose projects | `caja-chica-bot running(5)`; `repo2 running(2)` — healthy |
+| Other | `cloud-init-hotplugd.service` failed (pre-existing; observation only) |
+
+**Gaps / observations (NOT changed):** SSH password auth still enabled; ufw inactive
+(protection relies on Hetzner Cloud firewall); root-only user (no deploy user);
+reboot-required marker (no reboot — production); no swap; failed cloud-init-hotplugd.
+**No production change applied.**
+
+**Next:** turn findings into a small hardening plan (explicit approval required) and
+encode it in `ansible/` — run in check mode first. Do not modify UFW/SSH/reboot without
+approval.
+
+---
+
 ## Checklist
 
-### Session 1 — First contact & the system
+### Session 1 — Read-only baseline (owned-server adaptation, 2026-12-19)
 
-- [ ] Update/upgrade the system; explain what `apt` does (sources, lists, upgrades)
-- [ ] Users/groups/permissions: create an `app` user; explain `chmod`/`chown`
+- [x] OS/kernel/uptime, resources, swap, disk inventory
+- [x] Users, groups, sudo, `/home`, `/opt`, app user presence
+- [x] `unattended-upgrades` service/timers/config state
+- [x] Effective `sshd -T` config, explicit directives, root key perms
+- [x] `ufw` / iptables / nftables + listeners
+- [x] Docker version, install origin (apt `docker-ce`, not snap), compose projects
+- [x] Evidence saved: `screenshots/stage-11/session-1/01-linux-baseline.txt`
+- [ ] Hardening plan reviewed + explicit approval before any production change
+
+### Session 1 — First contact & the system (original plan — changes NOT applied yet)
+
+- [ ] Update/upgrade the system; explain what `apt` does (sources, lists, upgrades) —
+      **read-only finding:** `reboot-required` marker present; no update/reboot done
+- [ ] Users/groups/permissions: create an `app` user; explain `chmod`/`chown` —
+      **read-only finding:** only root exists; no user created
 - [ ] Filesystem tour: `/etc`, `/var`, `/home` — what lives where (FHS)
 
 ### Session 2 — Firewall & SSH hardening

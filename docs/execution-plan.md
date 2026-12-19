@@ -35,15 +35,16 @@ stages — it tells you exactly where the project is and what to do next.
   are unchanged; the Compose production path stays in charge until Phase 16
   drills earn promotion. HA honesty: ≥2 real nodes required for inter-server
   HA claims; single-node Hetzner = Minikube simulation, labelled as such.
-- **Current phase:** Phase 10 — **VPS Provisioning with Terraform + cloud-init**
-  (sized from the product). Stage: `docs/stages/stage-10-vps-provisioning.md`.
-- **Current stage / task:** Stage 10 — **Session 0 closed, Session 1 complete, Repo2
-  isolated stack deployed (2026-12-19)**; next: **Stage 11 Session 1** (owned-server
-  adaptation — read-only Linux baseline).
+- **Current phase:** Phase 11 — **Linux Server Administration + Ansible**
+  (owned-server adaptation). Stage: `docs/stages/stage-11-linux-admin-ansible.md`
+  (Phase 10 / Stage 10 operational, see below).
+- **Current stage / task:** Stage 11 — **Session 1 read-only Linux baseline done
+  (2026-12-19)**; next: hardening plan + explicit approval before any production change,
+  then the `ansible/` playbook (check mode first).
 - **Where we are right now (2026-12-19 end of day):**
   - **Done:** Phases 0–9 complete. Phase 9 closed 2026-12-18 (Deploy Journal product,
     CI/CD v2, releases `v1.0.1`/`v1.1.0`, local demo deployment id 2).
-  - **Phase 10 / Stage 10 — current, operational on the owned Hetzner server**
+  - **Phase 10 / Stage 10 — operational on the owned Hetzner server**
     (`ubuntu-4gb-fsn1-1`, CX23, `x86_64`, Ubuntu 26.04.1 LTS, 1 node):
     - Session 0 closed — server inventoried by SSH and **adopted** in Terraform
       (`infra/`, `import` ID 165029892, `plan` = `No changes`, `prevent_destroy`,
@@ -57,28 +58,49 @@ stages — it tells you exactly where the project is and what to do next.
       entries **id 1–2**; production `caja-chica-bot` untouched (5 containers, 80/443
       Caddy, health ok).
     - Evidence: `screenshots/stage-10/session-0/` (01–03), `session-1/` (usage alert),
-      `session-2/01-repo2-isolated-compose.txt`.
-  - **Next single step:** Stage 11 Session 1 (owned-server adaptation) — read-only Linux
-    baseline over SSH (`unattended-upgrades`, users, `sshd_config`, ufw/iptables, Docker
-    apt origin) before changing anything; Ansible bootstrap afterwards, scoped so
-    production is never disrupted.
+      `session-2/01-repo2-isolated-compose.txt`, `02-repo2-redeploy-59bb6ca.txt`.
+  - **Phase 11 / Stage 11 — current: Session 1 read-only baseline done (2026-12-19)**
+    (evidence `screenshots/stage-11/session-1/01-linux-baseline.txt`):
+    - Ubuntu 26.04.1 LTS, kernel `7.0.0-30-generic`, up 102 days, **reboot-required**
+      marker present; 3.7 GiB RAM / 2.4 available, **swap 0**, disk 25G free.
+    - **Only root user** (no UID ≥ 1000, no `app` user, sudo group empty); root password
+      locked (`passwd -S root` → L).
+    - `unattended-upgrades` installed, **enabled + active**; apt-daily timers enabled.
+    - SSH: `permitrootlogin prohibit-password`, `pubkeyauthentication yes`, **`passwordauthentication yes`** (gap), `kbdinteractiveauthentication no`; 1 ed25519 key.
+    - Firewall: **`ufw` inactive**; iptables INPUT ACCEPT; nftables Docker NAT
+      (80/443→Caddy, `127.0.0.1:8001`→repo2).
+    - Docker 29.8.0 / Compose v5.5.1 from **apt `docker-ce`** (`download.docker.com`),
+      **not snap**; `caja-chica-bot running(5)` + `repo2 running(2)` healthy; failed unit
+      `cloud-init-hotplugd.service` (pre-existing).
+    - **No production change applied.**
+  - **Next single step:** hardening plan from the baseline findings + **explicit approval**
+    before touching production (SSH password auth off, ufw/firewall, deploy user, reboot
+    window); then encode it in `ansible/` and run in check mode first.
   - **Deferred (student decision 2026-12-19):** the six Terraform comprehension answers —
     finish the project first, then review together.
-  - **Stage 10 close-out still open:** `unattended-upgrades` read-only check; Mentor
-    Questions/report (comprehension, same deferral); `id_ed25519_vps`/`mi-vps` alias
-    only for a new provider (not needed on the owned server).
-- **Progress detail 2026-12-19** (full record in `docs/session-log.md` and
-  `docs/stages/stage-10-vps-provisioning.md`): owned Hetzner verified by read-only SSH
-  preflight; ADR-0009/0005/0016 read; Terraform v1.17.2; `infra/` created and server
-  adopted (`plan` before import = `+ create` → stopped, no apply; after import =
-  `No changes`); Read-only token write → 403; quotas + Usage cost alert; 4 FUNDAMENTOS
-  slides added to the Desktop presentation; repo integration pushed earlier (develop +
-  master + Dependabot #78–80, CI runs `50518215794` and `50518793903` green, images
-  `6005873d` and `0fe49d99` multi-arch published).
-- **Last completed item:** 2026-12-19 — **develop + master pushed and Repo2 redeployed**:
-  `59bb6ca` on both branches + both remotes, CI run `50521021881` green, image
-  `erickdev8/mi-app:59bb6ca2` (multi-arch) deployed on `/opt/repo2` → `repo2-app-1`
-  healthy, `/health` ok, journal deployment **id 2**, production untouched (evidence
+  - **Stage 10 close-out still open:** Mentor Questions/report (comprehension, same
+    deferral); `id_ed25519_vps`/`mi-vps` alias only for a new provider (not needed on the
+    owned server). (`unattended-upgrades` read-only check done in the Stage 11 baseline:
+    enabled + active.)
+- **Progress detail 2026-12-19** (full record in `docs/session-log.md`, `stage-10` and
+  `stage-11`): owned Hetzner verified by read-only SSH preflight; ADR-0009/0005/0016
+  read; Terraform v1.17.2; `infra/` created and server adopted (`plan` before import =
+  `+ create` → stopped, no apply; after import = `No changes`); Read-only token write →
+  403; quotas + Usage cost alert; 4 FUNDAMENTOS slides added to the Desktop presentation;
+  repo integration pushed earlier (develop + master + Dependabot #78–80, CI runs
+  `50518215794` and `50518793903` green, images `6005873d` and `0fe49d99` multi-arch
+  published); develop+master pushed at `59bb6ca` and Repo2 redeployed to `59bb6ca2`
+  (journal id 2); Stage 11 Session 1 read-only Linux baseline done.
+- **Last completed item:** 2026-12-19 — **Stage 11 Session 1 read-only Linux baseline
+  done**: inventory over SSH (no changes) — Ubuntu 26.04.1 LTS, only root user,
+  unattended-upgrades enabled+active, SSH password auth still yes, ufw inactive, Docker
+  from apt `docker-ce` (not snap), both compose projects healthy, reboot-required marker;
+  evidence `screenshots/stage-11/session-1/01-linux-baseline.txt` (no change to
+  production; hardening plan pending approval). Earlier same day: **develop + master
+  pushed and Repo2 redeployed**: `59bb6ca` on both branches + both remotes, CI run
+  `50521021881` green, image `erickdev8/mi-app:59bb6ca2` (multi-arch) deployed on
+  `/opt/repo2` → `repo2-app-1` healthy, `/health` ok, journal deployment **id 2**,
+  production untouched (evidence
   `screenshots/stage-10/session-2/02-repo2-redeploy-59bb6ca.txt`). Earlier same day:
   Repo2 isolated stack first deployed (`0fe49d99`, journal id 1), Phase 10 Session 0
   closed + Session 1 complete (owned Hetzner adopted in Terraform, `infra/`, `import`
@@ -241,6 +263,10 @@ stages — it tells you exactly where the project is and what to do next.
   (`59bb6ca2`, prod, success); production untouched. Evidence:
   `screenshots/stage-10/session-2/02-repo2-redeploy-59bb6ca.txt`. This traceability docs
   commit is pushed to `develop` + `master` the same way.
+- **2026-12-19 local-only (not pushed yet):** Stage 11 Session 1 read-only Linux
+  baseline docs + evidence — committed on `develop` only (student asked to hold the push;
+  this docs commit). Local `develop` is ahead 1; `master` and both remotes remain at
+  `3a7f989`.
 
 ---
 
@@ -584,10 +610,10 @@ for a new provider; the **owned Hetzner server** is reached with the existing
 - [ ] Document + evidence + update state
 
 **Status:** 🔄 In progress — Session 0 closed, Session 1 complete and Repo2 isolated
-stack deployed 2026-12-19 (owned Hetzner adopted in Terraform; Read-only token rejects
-writes; quotas + Hetzner Usage cost alert; `/opt/repo2` project `repo2` healthy on
-`127.0.0.1:8001`, journal id 1, production untouched). Next: Stage 11 Session 1 read-only
-Linux baseline (owned-server adaptation).
+stack deployed + redeployed 2026-12-19 (owned Hetzner adopted in Terraform; Read-only
+token rejects writes; quotas + Hetzner Usage cost alert; `/opt/repo2` project `repo2`
+healthy on `127.0.0.1:8001`, image `59bb6ca2`, journal ids 1–2, production untouched).
+Next: Stage 11 — hardening plan after the read-only baseline (explicit approval needed).
 
 ---
 
@@ -601,18 +627,33 @@ playbook (ADR-0009).
 
 **Stage document:** [`docs/stages/stage-11-linux-admin-ansible.md`](docs/stages/stage-11-linux-admin-ansible.md)
 
-- [ ] First contact with the Linux CLI on the server (done in Phase 9, read-only)
-- [ ] Update/upgrade the system; understand what `apt` does
+- [x] **Session 1 — read-only Linux baseline (owned-server adaptation, 2026-12-19):**
+      inventory over SSH with **no changes** saved in
+      `screenshots/stage-11/session-1/01-linux-baseline.txt`: Ubuntu 26.04.1 LTS /
+      kernel `7.0.0-30-generic`, up 102 days, **reboot-required marker**; 3.7 GiB RAM,
+      **swap 0**, 25G disk free; **only root user** (password locked), no `app` user,
+      sudo group empty; `unattended-upgrades` installed, **enabled + active**; SSH
+      `permitrootlogin prohibit-password` but **`passwordauthentication yes`** (gap),
+      `kbdinteractiveauthentication no`, 1 ed25519 key; **`ufw` inactive**, iptables
+      INPUT ACCEPT, nftables Docker NAT (80/443→Caddy, 127.0.0.1:8001→repo2);
+      Docker 29.8.0 / Compose v5.5.1 from **apt `docker-ce`** (not snap);
+      `caja-chica-bot running(5)` + `repo2 running(2)` healthy; unit
+      `cloud-init-hotplugd.service` failed (pre-existing).
+- [ ] Hardening plan from the findings + **explicit approval** before touching production
+      (SSH password auth off, UFW/firewall, deploy user, reboot window)
+- [ ] Update/upgrade the system; understand what `apt` does (not applied — reboot-required)
 - [ ] Users, groups, permissions (why they exist); filesystem tour (FHS: /etc, /var, /home)
 - [ ] Firewall (UFW): only 22/80/443 open; fail2ban basics
 - [ ] SSH hardening: keys only, no root login, no password login
-- [ ] Install Docker Engine (official apt repo, not snap) + Compose plugin
+- [x] Docker Engine already installed from official apt repo (`docker-ce-cli`, not snap)
+      + Compose plugin — observed 2026-12-19
 - [ ] `ansible/` playbook (`site.yml`) that reproduces **all** the above from a fresh
-      server; run it twice to prove idempotency
+      server (scoped so production is never disrupted); run it twice to prove idempotency
 - [ ] Evidence: playbook run output + before/after server state
 - [ ] Document + evidence + update state
 
-**Status:** ⬜ Pending
+**Status:** 🔄 In progress — Session 1 read-only baseline done 2026-12-19 (no production
+change applied); hardening plan + explicit approval next.
 
 ---
 

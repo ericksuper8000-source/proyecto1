@@ -55,9 +55,12 @@ the **product-first principle** (ADR-0016). The route:
   Terraform v1.17.2 verified, `infra/` adopts the server (`import` ID 165029892, `plan`
   = `No changes`, Read-only API token in gitignored `.env`, `prevent_destroy`; write
   rejected 403). Repo2 isolated stack deployed in `/opt/repo2` (project `repo2`,
-  `127.0.0.1:8001`, image `59bb6ca2`, journal ids 1–2, production untouched). Pending:
-  student verification answers (deferred until the project is finished). GitLab public/private
-  (ADR-0014), secret scopes/rotation (ADR-0013/0015).
+  `127.0.0.1:8001`, image `59bb6ca2`, journal ids 1–2, production untouched). Stage 11
+  Session 1 ✅ read-only Linux baseline 2026-12-19 (evidence
+  `screenshots/stage-11/session-1/01-linux-baseline.txt`; gaps: SSH password auth yes,
+  ufw inactive, root-only user, reboot-required — **no production change applied**, hardening
+  needs explicit approval). Pending: student verification answers (deferred until the
+  project is finished). GitLab public/private (ADR-0014), secret scopes/rotation (ADR-0013/0015).
 
 ---
 
