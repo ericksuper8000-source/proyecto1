@@ -79,6 +79,64 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-19 — End of day: Phase 10 Session 0 complete (owned Hetzner adopted) + presentation update
+
+**Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10
+Session 0 — **complete** (functionally; optional write-rejection check + student's six
+verification answers remain). Whole day on `develop` only: **no merge to `master`, no
+push to `github`/`gitlab`**; no secret shown in chat/docs.
+
+**Today's local commits (develop):**
+
+| Commit | Scope |
+|---|---|
+| `0e772d2` | docs(stage-10): record Hetzner inventory and Session 0 progress — provider gate resolved, read-only SSH preflight, `/opt/repo2` created, 5 concepts (ports/internet), evidence 01 |
+| `cb35c2c` | docs(stage-10): close Terraform vocabulary and ADR reading gate — ADR-0009/0005/0016 read in full, CLI v1.17.2 verified, provider/resource/state/plan/apply/destroy, evidence in session-log |
+| `7036188` | feat(stage-10): adopt owned Hetzner server with Terraform — `infra/`, `import` 165029892, `plan` = `No changes`, evidence 02 |
+| this commit | docs: end-of-day consolidation of the whole 2026-12-19 (this entry + stale-status fixes) |
+
+**Presentation (Desktop, not part of the repo):**
+- `C:\Users\XPC\Desktop\Mapa DevOps de un HTML a Kubernetes.pptx` — added **4 slides** to
+  the FUNDAMENTOS block, right after slide 4 and before "LAS SEIS RUTAS" (now slides 5–8;
+  30 → 34 slides): **127.0.0.1 vs 0.0.0.0**, **Publicado vs interno**, **¿Por qué 80 y 443
+  a la vez?**, **El túnel SSH: una ventana privada**. Same style (colors/Aptos/rounded
+  cards). The original 30 slides and their notes were verified text-identical (nothing
+  deleted); original backup kept in temp (`Mapa DevOps - ORIGINAL (backup).pptx`).
+  Public IP never written in the slides (`root@servidor` placeholder).
+
+**Secrets handling (no value ever shown):**
+- Hetzner Cloud API token created with **Read-only** permission (`Read`, GET only) in the
+  `caja-chica-bot` project. Stored only in `C:\Repo2\.env` as `TF_VAR_hcloud_token=...`
+  (`.env` is gitignored, line 26). Validated: 1 line, marker replaced, 64 alphanumeric
+  chars, no quotes/spaces, not staged. `infra/terraform.tfstate` and `infra/.terraform/`
+  ignored by `infra/.gitignore`. The Read-only token is the first guardrail; the second
+  is `prevent_destroy = true` in `hcloud_server.owned`. A write-rejection test is still
+  optional/pending (not run).
+
+**State at end of day (verified):**
+- `terraform fmt -check` clean; `init` (provider `hetznercloud/hcloud` v1.72.0);
+  `validate` valid; `plan` before import = `+ create` (stopped, **no apply**); `import`
+  → successful; final `plan` = `No changes. Your infrastructure matches the
+  configuration.` No billable VM created; production `caja-chica-bot` untouched.
+- `develop` = `7036188` (plus this docs commit) → **ahead** of `github/develop` and
+  `gitlab/develop` (both still `ce6ed86`). Local `master` and both remote `master`s remain
+  at `eae9fc2` (2026-12-18 state). No push was done.
+- Memory folder `E:\Datos\IA\CICD - Project` synced; memory-only files preserved.
+
+**Pending for next session (in order):**
+1. Student's own answers to the six Terraform verification questions (session-log,
+   2026-12-19 continuation).
+2. Optional read-only-safe write-rejection check (confirm Hetzner rejects a write with
+   the token) — read-only-safe, no change.
+3. **Stage 10 Session 1:** record budget/quotas, then the isolated Repo2 Compose project in
+   `/opt/repo2` bound to `127.0.0.1:8001` (never 80/443, never `/opt/caja-chica-bot`).
+
+**Never:** `apply` with `+ create` (billable VM), `destroy` on the owned server.
+
+**Commit / push:** local commit on `develop` only; no external push.
+
+---
+
 ## 2026-12-19 — Phase 10 Session 0 (continuation 2): `infra/` created, server adopted
 
 **Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10
@@ -86,9 +144,10 @@ Session 0 — **in progress**. Work on `develop` only: no merge to `master`, no 
 `github`/`gitlab`. No secret shown in chat/docs.
 
 **Work session (single step completed):**
-- Verified the Hetzner Cloud API token is a **Read-only** token (GET only): it can
-  read/import/plan but cannot change or delete anything, so even a wrong `apply`
-  would be rejected by Hetzner. Loaded from the root `.env` as `TF_VAR_hcloud_token`
+- The Hetzner Cloud API token was created with **Read-only** permission in the console
+  (GET only; user setup): it can read/import/plan but cannot change or delete anything,
+  so even a wrong `apply` would be rejected by Hetzner. (An actual write-rejection call
+  is still an optional pending check — not run today.) Loaded from the root `.env` as `TF_VAR_hcloud_token`
   into the process environment only; `.env` is ignored (`.gitignore` line 26),
   `infra/terraform.tfstate` and `infra/.terraform/` are ignored by `infra/.gitignore`.
 - Created `infra/` with: `versions.tf` (pin `hetznercloud/hcloud` ~> 1.45, provider

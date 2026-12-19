@@ -71,8 +71,10 @@ evidenced in `screenshots/stage-10/session-0/01-hetzner-preflight.txt`.
 
 Terraform CLI was verified installed on 2026-12-19 (`E:\Datos\tools\terraform\terraform.exe`
 → v1.17.2; `terraform -version`) and ADR-0009/0005/0016 were read in full, closing the
-provider / resource / state / plan / apply / destroy vocabulary (session-log entry). The
-`infra/` module must **adopt** the existing server — `terraform import` by server ID, then
-`plan` = no changes — and must not create a second billable VM (ADR-0005). Terraform
+provider / resource / state / plan / apply / destroy vocabulary (session-log entry).
+**`infra/` was created and the existing server adopted the same day:** one
+`hcloud_server.owned` (`cx23`, `fsn1`, `ubuntu-26.04`) imported by ID 165029892, with
+`prevent_destroy = true`, a **Read-only** API token (gitignored root `.env`) and a final
+`terraform plan` = `No changes` — no second billable VM was created (ADR-0005). Terraform
 continues to manage infrastructure from outside through the provider/API; Ansible still
 handles in-server configuration over SSH in Phase 11.

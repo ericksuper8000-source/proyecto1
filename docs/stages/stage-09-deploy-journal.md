@@ -433,6 +433,7 @@ must be built around this product — not the other way around."*
 > start` → `docker info` → `docker compose up -d` → `docker compose ps` →
 > `curl localhost:8000/health` → 200.
 >
-> 🚀 **Next:** Stage 10 — VPS Provisioning with Terraform + cloud-init, Session 0
-> decision gate (verify the owned Hetzner server specs/arch/OS, install Terraform
-> CLI, read ADR-0009/0005).
+> 🚀 **Next:** Stage 10 — VPS Provisioning with Terraform + cloud-init. **Session 0
+> complete 2026-12-19** (owned Hetzner verified and adopted in `infra/`, clean `plan`;
+> see `docs/stages/stage-10-vps-provisioning.md`). Next: Session 1 — budget/quotas +
+> isolated Repo2 Compose in `/opt/repo2` at `127.0.0.1:8001`.

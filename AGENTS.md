@@ -51,8 +51,10 @@ the **product-first principle** (ADR-0016). The route:
   free or pre-approved; an extra server for multi-node HA is a cost decision.
 - **Pending student decisions** (record resolution in `docs/session-log.md`): provider ✅
   resolved 2026-12-19 — owned Hetzner chosen (CX23, 2 vCPU / 4 GB / 40 GB, `x86_64`,
-  Ubuntu 26.04.1 LTS, one node, verified live); Terraform CLI/`infra/` adoption still
-  pending. GitLab public/private
+  Ubuntu 26.04.1 LTS, one node, verified live). Stage 10 Session 0 ✅ complete 2026-12-19:
+  Terraform v1.17.2 verified, `infra/` adopts the server (`import` ID 165029892, `plan`
+  = `No changes`, Read-only API token in gitignored `.env`, `prevent_destroy`); pending:
+  student verification answers + optional write-rejection check. GitLab public/private
   (ADR-0014), secret scopes/rotation (ADR-0013/0015).
 
 ---

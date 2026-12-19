@@ -64,5 +64,7 @@ The VPS provider decision stayed at **$0 incremental cost**: the student's alrea
 Hetzner CX23 server (`x86_64`, Ubuntu 26.04.1 LTS, one node) was verified live by SSH and
 chosen over opening a new Oracle account. Its existing $6.49/month bill is unchanged and
 was already being paid before this project. No new billable resource, domain or certificate
-was created. Terraform will adopt the existing server; any future expense still needs an
-explicit cost request and student approval.
+was created. Terraform **adopted** the existing server on 2026-12-19 (`import` ID 165029892,
+`plan` = `No changes`; Read-only API token + `prevent_destroy` = two guardrails against
+accidental changes/deletion); any future expense still needs an explicit cost request and
+student approval.

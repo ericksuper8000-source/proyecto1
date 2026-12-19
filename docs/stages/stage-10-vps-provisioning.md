@@ -2,8 +2,9 @@
 
 > **Phase:** Phase 10 — VPS Provisioning (route v2.1, sized from the product)
 > **Estimated duration:** 3–4 sessions
-> **Status:** 🔄 Current — Session 0 **in progress**: provider gate resolved 2026-12-19
-> (owned Hetzner verified by SSH); Terraform CLI still pending.
+> **Status:** 🔄 Current — Session 0 **complete (2026-12-19)**: owned Hetzner verified by
+> SSH and adopted in Terraform (`infra/`, read-only token, `prevent_destroy`, clean
+> `plan`). Next: Session 1 (budget/quotas + isolated Repo2 Compose in `/opt/repo2`).
 > **Prerequisites:** Stage 09 complete (Deploy Journal built, tested, containerized and
 > published). ADR-0009 (IaC), ADR-0005 (zero cost), ADR-0010 (multi-arch),
 > ADR-0016 (product-first: the product's stack sizes the server).
@@ -40,12 +41,13 @@ needs (no more, no less)."* Clicking through a console is not an answer.
 
 ## Pre-flight
 
-- [ ] Stage 09 complete (product + images published).
+- [x] Stage 09 complete (product + images published, 2026-12-18).
 - [x] Provider decision made and logged (2026-12-19): **owned Hetzner**, no incremental
       cost (ADR-0005/0009). Oracle card verification is not needed on this path.
-- [ ] ADR-0009 + ADR-0005 read in full during Session 0 (concepts introduced 2026-12-19).
-- [ ] Terraform CLI installed locally (free): `terraform -version`.
-- [ ] Zero-cost rule understood: **nothing that can generate a bill** (ADR-0005).
+- [x] ADR-0009 + ADR-0005 + ADR-0016 read in full during Session 0 (2026-12-19).
+- [x] Terraform CLI verified locally (free): `terraform -version` → v1.17.2.
+- [x] Zero-cost rule understood: **nothing that can generate a bill** (ADR-0005);
+      no billable resource created — the existing server was adopted, not recreated.
 
 ---
 
@@ -94,10 +96,31 @@ existing key.
 - SSH (22) is the technician door, not the app port; a tunnel transports
   `localhost:8001` → server `127.0.0.1:8001` through 22.
 
+### Terraform adoption (2026-12-19)
+
+`infra/` now holds the versioned IaC for the owned server (adopted, **not** recreated):
+
+| File | Role |
+|---|---|
+| `infra/versions.tf` | `required_version >= 1.5`, pins `hetznercloud/hcloud ~> 1.45`, `hcloud_token` variable (`sensitive`, from `TF_VAR_hcloud_token`) |
+| `infra/main.tf` | `data "hcloud_server" "owned"` (id 165029892) + `resource "hcloud_server" "owned"` (`cx23`, `fsn1`, `ubuntu-26.04`) with `prevent_destroy = true` and `ignore_changes` for production-managed attributes |
+| `infra/outputs.tf` | read-only outputs: `owned_server_id`, `owned_server_name`, `owned_server_status` |
+| `infra/.gitignore` | `*.tfstate*`, `.terraform/`, local `*.tfvars` never committed |
+| `infra/.terraform.lock.hcl` | provider lock (v1.72.0) committed |
+
+Flow: `fmt -check` clean → `init` (provider v1.72.0) → `validate` valid → `plan` before
+import = `+ create` (red flag, **no apply**) → `import hcloud_server.owned 165029892` →
+`plan` = `No changes. Your infrastructure matches the configuration.` Two guardrails:
+the API token is **Read-only** (GET only) and `prevent_destroy = true`. Token lives only
+in gitignored root `.env`; state and provider cache stay local. The `id_ed25519_vps`
+key remains planned for a *new* provider; the owned server uses `id_ed25519`.
+
 ### Evidence
 
 - `screenshots/stage-10/session-0/01-hetzner-preflight.txt` — full read-only output and
   the `/opt/repo2` verification.
+- `screenshots/stage-10/session-0/02-terraform-adopt.txt` — fmt/init/validate, pre-import
+  plan, import, post-import plan = `No changes` (token never printed).
 
 ---
 

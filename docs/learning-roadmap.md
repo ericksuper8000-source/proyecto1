@@ -192,6 +192,10 @@ the phase is **not** complete — regardless of how many checkboxes are ticked.
   (declared object), state (`tfstate` map to real IDs), `plan` (read-only diff), `apply`
   (executes) and `destroy` (removes state + real object) — explained 2026-12-19; **my own
   verification answers still pending** (six Qs in `session-log.md`).
+- [x] I can explain how Terraform **adopts** an existing server without creating a new
+  one (`terraform import` by ID, then `plan` = `No changes`) and why a Read-only API token
+  + `prevent_destroy` protect production; secrets live in a gitignored `.env`, never in
+  the repo (2026-12-19).
 - [ ] I can explain how the product's stack (app + DB + Nginx + monitoring) determines
   the server size and the free-tier choice (ADR-0016).
 - [ ] I can explain what cloud-init does at first boot and why the SSH key goes there.

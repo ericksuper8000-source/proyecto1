@@ -49,10 +49,10 @@ stages — it tells you exactly where the project is and what to do next.
   `screenshots/stage-09/session-8/` (timeline screenshot `06-timeline-page.png`,
   `/docs` screenshot `10-openapi-docs.png`, compose/image/health/POST/manifest/CI
   logs 01–12). Mentor Questions reference answers recorded in the stage document.
-  **Next:** Phase 10 — VPS Provisioning with Terraform + cloud-init, **Session 0
-  decision gate:** verify the owned Hetzner server specs/arch/OS, install Terraform
-  CLI, read ADR-0009/0005.
-- **Progress 2026-12-19 (Phase 10 Session 0, in progress):** provider gate resolved to
+  **Next:** Phase 10 — VPS Provisioning with Terraform + cloud-init: **Session 0
+  complete 2026-12-19** (owned Hetzner verified, theory closed, `infra/` adopted with a
+  clean `plan`); next is Session 1 (budget/quotas + isolated Repo2 Compose in `/opt/repo2`).
+- **Progress 2026-12-19 (Phase 10 Session 0, complete):** provider gate resolved to
   the **owned Hetzner server** — CX23, 2 vCPU / 4 GB RAM / 40 GB disk, `x86_64`,
   Ubuntu 26.04.1 LTS, one node, production bot already hosted; verified live by SSH
   with a read-only preflight ( RAM 2.5 GiB and disk 26 GB free; only 22/80/443 public;
@@ -65,10 +65,13 @@ stages — it tells you exactly where the project is and what to do next.
   2026-12-19:** provider pinned, one `hcloud_server` with `prevent_destroy`, imported by
   ID 165029892; `init`/`validate` clean, `plan` before import showed `+ create` (stopped,
   no apply), after import `No changes` — server adopted, no billable VM created. Read-only
-  API token + `prevent_destroy` are the guardrails; state/cache/token ignored.
-  **Next single step:** optional read-only-safe write-rejection check, then Stage 10
-  Session 1 (budget/quotas + isolated Repo2 Compose project in `/opt/repo2` at
-  `127.0.0.1:8001`, never 80/443 or `/opt/caja-chica-bot`).
+  API token (stored only in gitignored root `.env` as `TF_VAR_hcloud_token`) +
+  `prevent_destroy` are the guardrails; state/cache/token ignored. Also today: the
+  Desktop presentation `Mapa DevOps de un HTML a Kubernetes.pptx` gained 4 FUNDAMENTOS
+  slides (slides 5–8; 30 → 34) about `127.0.0.1` vs `0.0.0.0`, published vs internal
+  ports, why 80 + 443, and the SSH tunnel. **Next single step:** optional read-only-safe
+  write-rejection check, then Stage 10 Session 1 (budget/quotas + isolated Repo2 Compose
+  project in `/opt/repo2` at `127.0.0.1:8001`, never 80/443 or `/opt/caja-chica-bot`).
   Session 3 **complete** 2026-12-17: 17 unit tests, 13 API tests with
   `TestClient`, a `postgres:16` service container in both CI pipelines with
   5 real-DB integration tests, and the coverage gate (`pytest-cov` ≥ 80 %) at
@@ -135,10 +138,11 @@ stages — it tells you exactly where the project is and what to do next.
   `repo2_postgres_data` preserved with deployment id 2; Docker Desktop stopped to
   free RAM). Before the next Docker session: `docker desktop start` → `docker info`
   → `cd C:\Repo2` → `docker compose up -d` → `docker compose ps` →
-  `curl localhost:8000/health` → 200. Phase 10 Session 0's provider decision gate is
-  resolved (owned Hetzner inventoried 2026-12-19); the next single step is to install
-  the free Terraform CLI and read ADR-0009/0005 before writing `infra/`. No billable
-  resource may be created or changed without explicit approval (ADR-0005).
+  `curl localhost:8000/health` → 200. **Phase 10 Session 0 is complete (2026-12-19):**
+  owned Hetzner verified, Terraform v1.17.2 confirmed, `infra/` adopted (`import` +
+  `plan` = `No changes`); next is Session 1 (budget/quotas + isolated Repo2 Compose in
+  `/opt/repo2` at `127.0.0.1:8001`). No billable resource may be created or changed
+  without explicit approval (ADR-0005).
 - **Last session:** 2026-12-18 — Stage 09 Session 8 **complete** (product demo
   evidence): Compose `IMAGE_TAG` support (`docker-compose.yml`, `.env.example`);
   `e0374c6c` pulled from Docker Hub and run locally; `/health` 200; `POST
@@ -197,9 +201,14 @@ stages — it tells you exactly where the project is and what to do next.
   local Compose stack was **stopped at end of day** (`docker compose down`,
   containers/network removed, named volume `repo2_postgres_data` preserved with
   deployment id 2; Docker Desktop stopped).
-- **2026-12-19 local-only update:** the Stage 10 Session 0 inventory/concept notes
-  are committed on `develop` only. No merge to `master` and no push to `github`/
-  `gitlab` were requested; both remotes and `master` remain at the 2026-12-18 state.
+- **2026-12-19 local-only update (end of day):** three commits on `develop` only —
+  `0e772d2` (Hetzner inventory + Session 0 progress), `cb35c2c` (Terraform vocabulary +
+  ADR reading gate), `7036188` (`infra/` + owned server adopted, clean `plan`) — plus
+  this end-of-day docs commit. **No merge to `master`, no push to `github`/`gitlab`:**
+  local `master` and both remote `master`s remain at `eae9fc2`; both remote `develop`s
+  remain at `ce6ed86` (develop is 3 commits ahead before this docs commit). The Desktop
+  presentation `Mapa DevOps de un HTML a Kubernetes.pptx` also gained 4 FUNDAMENTOS
+  slides (30 → 34) — local file, not in the repo.
 
 ---
 
@@ -218,7 +227,7 @@ stages — it tells you exactly where the project is and what to do next.
 | Docker | ☒ Active (multi-arch `amd64`+`arm64` images, Compose app+PostgreSQL, 3 registries) |
 | CD simulation | ☒ Active (local Compose deploy of published image + journal write-back; Watchtower retired for product stack) |
 | SSH | ✅ Complete (Phase 8) |
-| VPS + IaC | 🔄 In progress (Phase 10 Session 0: owned Hetzner verified; Terraform CLI pending) |
+| VPS + IaC | 🔄 In progress (Phase 10 Session 0 complete: owned Hetzner adopted in Terraform `infra/`; clean `plan`, read-only token, `prevent_destroy`) |
 | Observability | ⬜ Planned (Phase 14 — ADR-0011) |
 | Backups | ⬜ Planned (Phase 13) |
 | Kubernetes/GitOps lab | ⬜ Planned (Phase 16 post-core stretch — ADR-0019; Minikube → Hetzner k3s) |
@@ -528,7 +537,9 @@ for a new provider; the **owned Hetzner server** is reached with the existing
       workspace) to prove the server is code
 - [ ] Document + evidence + update state
 
-**Status:** 🔄 In progress (Session 0: provider gate resolved 2026-12-19; Terraform CLI pending)
+**Status:** 🔄 In progress — Session 0 complete 2026-12-19 (owned Hetzner verified,
+Terraform v1.17.2, `infra/` adopted with clean `plan`; next: Session 1 — budget/quotas
+and isolated Repo2 Compose in `/opt/repo2` at `127.0.0.1:8001`).
 
 ---
 
