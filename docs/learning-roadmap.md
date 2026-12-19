@@ -172,6 +172,9 @@ the phase is **not** complete — regardless of how many checkboxes are ticked.
   add `latest`, and PRs never publish (ADR-0013).
 - [ ] I can explain why Trivy scans a local `amd64` build before the multi-arch `--push`,
   and why a multi-arch manifest cannot be `--load`ed into the local daemon.
+- [ ] I can explain how the deployment loop closes: the pipeline-published image is
+  pulled and run locally via Compose, recorded in the journal through `POST
+  /api/deployments` with `X-API-Key`, and appears on the public timeline.
 
 ---
 

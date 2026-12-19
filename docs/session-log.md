@@ -79,6 +79,52 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-18 — Stage 09 Session 8 COMPLETE: product demo evidence (the deployment loop)
+
+**Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 Session 8 (product demo evidence) — **Phase 9 complete**.
+
+**What was done (on `develop`):**
+- Added optional `IMAGE_TAG` support to `docker-compose.yml`
+  (`image: erickdev8/mi-app:${IMAGE_TAG:-local}`, local build still the default) and
+  `.env.example` (`IMAGE_TAG=local`); local `.env` (gitignored) set to
+  `IMAGE_TAG=e0374c6c` with a generated `API_KEY`.
+- Pulled the published multi-arch image `erickdev8/mi-app:e0374c6c` (release
+  `v1.1.0`, manifest `sha256:235effa4…`, `amd64` variant `sha256:5e7cc446…`),
+  started the stack with `docker compose up -d --no-build`: `repo2-app-1` and
+  `repo2-db-1` both `(healthy)`; `GET /health` → 200 `{"status":"ok","database":"ok"}`.
+- Closed the loop: `POST /api/deployments` with `X-API-Key` → **201** deployment
+  `id 2` (`e0374c6c`, `dev`, `success`, `local-compose-demo`); unauthenticated POST
+  → **401**; `GET /api/deployments`, `/api/deployments/2`, `/api/stats`
+  (`total_deployments=1`, `success_rate=100.0`) and the timeline `/` show it.
+- Evidence saved in `screenshots/stage-09/session-8/` (`01`–`08`, `10`–`12`):
+  compose/image inspect, health, POST auth check, deployments/stats, timeline
+  HTML + PNG screenshot, manifest list, GitHub run #163 log, `/docs` Swagger UI
+  screenshot + OpenAPI paths, runs #156/#157/#162/#163 summary.
+- Documentation closed: `docs/stages/stage-09-deploy-journal.md` (status complete,
+  Session 8 checkboxes, Mentor Questions reference answers, evidence, local state),
+  `docs/execution-plan.md` (Phase 9 complete, current status → Phase 10),
+  `docs/stages/README.md`, `README.md`, `docs/environment.md`,
+  `docs/project-specification.md`, `docs/delivery-story.md` (v3.4),
+  `docs/learning-roadmap.md`, `docs/adr/0015-application-deploy-journal.md`
+  (implementation evidence).
+
+**Mentor Questions:** reference answers recorded in the Session 8 stage document
+(product-first derivation; `/health` consumers and 503 on DB failure; write-only
+`X-API-Key` storage; Black 88 vs Flake8 79/E203/W503 harmony; smoke test vs build;
+arm64 for the ARM VPS path; Trivy/Dependabot/gitleaks/pre-commit roles).
+
+**Commit / push:** docs + Compose `IMAGE_TAG` change on `develop`, merged to
+`master`, pushed to GitHub + GitLab (no new release tag: no product image change).
+
+**Local state:** stack left running for viewing at `http://localhost:8000/`
+(`docker compose down` preserves the `postgres_data` volume with deployment id 2).
+
+**Next:** Phase 10 — VPS Provisioning with Terraform + cloud-init, Session 0
+provider decision gate (verify the owned Hetzner server specs/arch/OS, install
+Terraform CLI, read ADR-0009/0005).
+
+---
+
 ## 2026-12-18 — Documentation refresh: Sessions 6 & 7 reflected across the repo
 
 **Phase / Stage:** Phase 9 — Deploy Journal · documentation close for Sessions 6–7.

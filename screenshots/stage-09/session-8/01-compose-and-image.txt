@@ -1,0 +1,10 @@
+COMMAND: docker compose ps
+NAME          IMAGE                       SERVICE   STATUS                        PORTS
+repo2-app-1   erickdev8/mi-app:e0374c6c   app       Up About a minute (healthy)   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+repo2-db-1    postgres:16                 db        Up 2 minutes (healthy)        5432/tcp
+
+COMMAND: docker image inspect erickdev8/mi-app:e0374c6c
+image=sha256:235effa4ea7cf5d16cefbccfbf78c752cc4a3e0bd8f0d10caabb0d3168ca0fa9 arch=amd64 repoDigests=["erickdev8/mi-app@sha256:235effa4ea7cf5d16cefbccfbf78c752cc4a3e0bd8f0d10caabb0d3168ca0fa9"]
+
+COMMAND: docker inspect repo2-app-1
+container_image=erickdev8/mi-app:e0374c6c image_id=sha256:235effa4ea7cf5d16cefbccfbf78c752cc4a3e0bd8f0d10caabb0d3168ca0fa9

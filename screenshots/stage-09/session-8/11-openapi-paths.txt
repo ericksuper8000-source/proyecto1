@@ -1,0 +1,7 @@
+GET http://localhost:8000/openapi.json
+HTTP 200
+/health
+/api/deployments
+/api/deployments/{deployment_id}
+/api/stats
+/

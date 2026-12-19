@@ -4,19 +4,20 @@
 **Objective:** Document the local environment where the project lives, so every stage can
 assume a verified baseline instead of unknown state.
 
-**Last verified:** 2026-12-18 (Sessions 6–7): Docker 29.9.3 with Buildx/QEMU used in
-CI; Trivy v0.77.0 and gitleaks v8.30.1 verified locally; pre-commit 4.7.0 pinned in
-`requirements-dev.txt`. Minikube 1.39.0, kubectl client 1.36.1, Helm 4.3.2 and the
-host (≈16 GB RAM / 12 logical processors) re-verified 2026-12-16. The Docker daemon
-was started briefly on 2026-12-18 for the local image build/Trivy check.
+**Last verified:** 2026-12-18 (Session 8): Docker 29.9.3 + Compose v5.7.1 running the
+published `erickdev8/mi-app:e0374c6c` locally with PostgreSQL 16; Buildx/QEMU
+multi-arch used in CI; Trivy v0.77.0 and gitleaks v8.30.1 verified locally; pre-commit
+4.7.0 pinned in `requirements-dev.txt`. Minikube 1.39.0, kubectl client 1.36.1,
+Helm 4.3.2 and the host (≈16 GB RAM / 12 logical processors) re-verified 2026-12-16.
+The local Compose stack was started on 2026-12-18 and is **running for the Session 8
+demo** (`http://localhost:8000/`).
 Previous baseline: 2026-10-29 (audit + route v2.1, documentation-only) — docs updated to
-route v2.1 (ADR-0015/0016) and synced between this folder and `C:\Repo2`. **No commit
-made yet** for the v2.1 docs (sync-only rule).
-✅ Drift fixed this day: memory `requirements.txt` now matches the repo
+route v2.1 (ADR-0015/0016) and synced between this folder and `C:\Repo2`; those v2.1
+docs were committed afterwards (see current repo state in `execution-plan.md`).
+✅ Drift fixed that day: memory `requirements.txt` now matches the repo
 (`pytest==9.0.3`); `.dockerignore` normalized to the repo version.
-✅ Repo state: route v2 docs committed as `ec181df` on `develop` (pushed to both remotes);
-`master` `ee5983e` (github) / `d13e8c4` (gitlab, content-identical). Route v2.1 docs are
-in the working tree, **uncommitted**.
+✅ Repo state then: route v2 docs committed as `ec181df` on `develop` (pushed to both
+remotes); `master` `ee5983e` (github) / `d13e8c4` (gitlab, content-identical).
 ⚠️ `nuevo.py` stays until Phase 15, where ADR-0014 removes it from the public repo.
 ⚠️ The GitLab repo is currently **private** — ADR-0014 pending decision (make public and
 curated, or stop calling it a public mirror).
@@ -67,7 +68,7 @@ Current key files:
 
 ```
 C:\Repo2\
-├── .env.example               # Environment template (API_KEY documented as secret)
+├── .env.example               # Environment template (DATABASE_URL, API_KEY secret, IMAGE_TAG=local)
 ├── .flake8                   # Flake8 config (max-line-length 88, E203/W503 ignored)
 ├── .github/workflows/ci.yml  # GitHub Actions pipeline (CI/CD v2, multi-arch)
 ├── .github/dependabot.yml    # Weekly updates: github-actions, pip, docker
@@ -79,7 +80,7 @@ C:\Repo2\
 ├── README.md
 ├── app\                      # Deploy Journal app (main.py, schemas.py, templates/)
 ├── Dockerfile                 # Deploy Journal image (digest-pinned base, non-root)
-├── docker-compose.yml         # Local app + PostgreSQL stack
+├── docker-compose.yml         # Local app (image ${IMAGE_TAG:-local}) + PostgreSQL stack
 ├── pyproject.toml             # Black/Ruff/Mypy config
 ├── requirements.txt          # Runtime dependencies (pinned)
 ├── requirements-dev.txt      # Dev dependencies (pinned)

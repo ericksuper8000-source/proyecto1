@@ -1,8 +1,8 @@
 # DELIVERY STORY — Flujo real de entrega
 
 > **Type:** Interactive living story (memory aid, not spec)
-> **Version:** v3.3 (2026-12-18)
-> **Scope:** Validated concepts up to Phase 9 Session 7 (2026-12-18). Phases 10–16 as upcoming map only.
+> **Version:** v3.4 (2026-12-18)
+> **Scope:** Validated concepts up to Phase 9 Session 8 (2026-12-18). Phases 10–16 as upcoming map only.
 > **Rule:** This story is **source material** for the mandatory concept-by-concept review.
 > It is told **incrementally**, never as a full monologue and never as a general summary.
 > Every time a new concept is validated, this file grows (v1.1, v1.2...). Never shrink it,
@@ -249,6 +249,20 @@ máquina. El pipeline construye primero `amd64` local con `--load` para que Triv
 recibirá la variante `arm64`. Analogía: el tag es la portada de un catálogo; dentro hay dos
 fichas (amd64 y arm64) y Docker entrega la ficha que corresponde a la máquina.
 
+**Deploy Journal — el bucle cerrado (v3.4 — 2026-12-18):** el producto deja de ser solo
+código y pasa a usarse: la imagen multi-arch publicada por el pipeline
+(`erickdev8/mi-app:e0374c6c`, release `v1.1.0`) se baja del registry con Compose
+(`IMAGE_TAG=e0374c6c`; por defecto `local` compila en local), se levanta junto a
+PostgreSQL 16 y se comprueba `GET /health` → 200. Después se registra el despliegue con
+`POST /api/deployments` y la cabecera `X-API-Key` (sin clave → 401): queda una fila
+(`id 2`, versión `e0374c6c`, entorno `dev`, estado `success`, autor
+`local-compose-demo`) que alimenta `GET /api/deployments`, `/api/stats` y la página
+pública `/`. Así **la salida del pipeline se convierte en la entrada del producto**: el
+historial que alimenta el despliegue es también el escaparate que dice qué se desplegó,
+cuándo y con qué resultado. Analogía: el camión (pipeline) entrega la caja sellada
+(imagen), el operario la coloca en el estante (Compose), firma el albarán (POST con
+llave) y el albarán aparece en el tablón público (timeline).
+
 **Tests — concepto separado (v1.3 — 2026-10-21):**
 - La pieza angular es la **práctica** de verificar comportamiento de forma automática y
   repetible; `test_*.py` es solo la convención de descubrimiento de pytest.
@@ -397,3 +411,8 @@ Reglas: orden exacta con máquina exacta; el lector ordena y el ejecutor ejecuta
   buildx + QEMU build `linux/amd64` + `linux/arm64`; the manifest list is pushed to
   the three registries and `docker manifest inspect` shows both platforms. Evidence:
   runs #162 (`develop`) and #163 (tag `v1.1.0`).
+- **v3.4 (2026-12-18):** Deploy Journal demo loop validated in Stage 09 Session 8 —
+  the published image `e0374c6c` is pulled and run locally via Compose (`IMAGE_TAG`),
+  `/health` returns 200, `POST /api/deployments` with `X-API-Key` records deployment
+  id 2, and the public timeline renders it. Evidence:
+  `screenshots/stage-09/session-8/`.

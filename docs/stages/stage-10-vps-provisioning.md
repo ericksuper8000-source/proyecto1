@@ -2,7 +2,7 @@
 
 > **Phase:** Phase 10 — VPS Provisioning (route v2.1, sized from the product)
 > **Estimated duration:** 3–4 sessions
-> **Status:** ⬜ Pending
+> **Status:** 🔄 Current — next (Session 0 provider decision gate: verify owned Hetzner server specs/arch/OS, install Terraform CLI)
 > **Prerequisites:** Stage 09 complete (Deploy Journal built, tested, containerized and
 > published). ADR-0009 (IaC), ADR-0005 (zero cost), ADR-0010 (multi-arch),
 > ADR-0016 (product-first: the product's stack sizes the server).

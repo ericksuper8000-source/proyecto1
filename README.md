@@ -32,6 +32,8 @@ Then, stage by stage, the story unfolds:
    pipeline is derived from it (Phase 9). The pipeline is then hardened (**CI/CD v2**:
    Trivy, gitleaks, Dependabot, pre-commit, smoke test) and publishes **multi-arch
    images** (`linux/amd64` + `linux/arm64`) to the three registries (ADR-0010/0013).
+   A published image is deployed locally via Compose and recorded in the journal —
+   the timeline shows the deployment, closing the loop.
 9. Then the first real server is provisioned **from code** with **Terraform + cloud-init**
    — sized from the product — and configured with **Ansible** (Phases 10 & 11,
    ADR-0009), on a **zero-cost** VPS.
@@ -103,7 +105,7 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 │   ├── adr/                      # Architecture Decision Records
 │   └── stages/                   # One document per stage
 ├── Dockerfile                    # Deploy Journal image (digest-pinned base, non-root)
-├── docker-compose.yml            # Local app + PostgreSQL stack
+├── docker-compose.yml            # Local app (IMAGE_TAG, default local) + PostgreSQL stack
 ├── pyproject.toml                # Black (88) / Ruff (E4,E7,E9,F) / MyPy config
 ├── requirements.txt             # Runtime dependencies (pinned)
 ├── requirements-dev.txt         # Dev dependencies (pinned)
@@ -138,8 +140,8 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 | 6 | Registries & Image Publishing | ✅ Complete |
 | 7 | Orchestration & CD Simulation | ✅ Complete |
 | 8 | SSH & Remote Connections | ✅ Complete |
-| 9 | Deploy Journal: product + FastAPI + PostgreSQL + CI/CD v2 | 🔄 Current |
-| 10 | VPS Provisioning with Terraform + cloud-init | ⬜ Pending |
+| 9 | Deploy Journal: product + FastAPI + PostgreSQL + CI/CD v2 | ✅ Complete |
+| 10 | VPS Provisioning with Terraform + cloud-init | 🔄 Current |
 | 11 | Linux Administration + Ansible | ⬜ Pending |
 | 12 | Deployment: immutable tag, CD, rollback | ⬜ Pending |
 | 13 | Hardening: Nginx, HTTPS, backups | ⬜ Pending |
@@ -175,9 +177,9 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 
 ## First Steps
 
-1. Read [`docs/execution-plan.md`](docs/execution-plan.md) → **Current Status** (Phase 9 — Deploy Journal, route v2.2).
-2. Read [`docs/adr/0015-application-deploy-journal.md`](docs/adr/0015-application-deploy-journal.md) and [`docs/adr/0016-product-first-phase-order-v21.md`](docs/adr/0016-product-first-phase-order-v21.md).
-3. Continue **Stage 09 — Session 8** (product demo evidence) ([`docs/stages/stage-09-deploy-journal.md`](docs/stages/stage-09-deploy-journal.md)); Sessions 1–7 are complete: FastAPI + PostgreSQL product, 93,75 % coverage, local Compose stack, CI/CD v2 (Trivy, gitleaks, Dependabot, pre-commit, smoke test), multi-arch images (`amd64` + `arm64`) published to the 3 registries, and releases `v1.0.1` + `v1.1.0` verified in GitHub Actions.
+1. Read [`docs/execution-plan.md`](docs/execution-plan.md) → **Current Status** (Phase 10 — VPS Provisioning with Terraform + cloud-init, route v2.2).
+2. Read [`docs/adr/0009-iac-terraform-ansible.md`](docs/adr/0009-iac-terraform-ansible.md) and [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr/0005-zero-cost-cloud-strategy.md) for the provider decision gate.
+3. Continue **Stage 10 — Session 0** (provider decision gate) ([`docs/stages/stage-10-vps-provisioning.md`](docs/stages/stage-10-vps-provisioning.md)); **Phase 9 is complete** (Sessions 1–8): Deploy Journal (FastAPI + PostgreSQL + timeline, 93,75 % coverage), local Compose stack, CI/CD v2 (Trivy, gitleaks, Dependabot, pre-commit, smoke test), multi-arch images (`amd64` + `arm64`) published to 3 registries (`v1.0.1`, `v1.1.0`), and the product demo loop verified locally with deployment `e0374c6c` recorded in the timeline.
 
 ---
 
