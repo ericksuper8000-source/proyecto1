@@ -188,8 +188,10 @@ the phase is **not** complete — regardless of how many checkboxes are ticked.
 - [x] I can explain why the public proxy listens on both 80 and 443 (HTTP→HTTPS redirect +
   Let's Encrypt renewal), and why HTTPS can be free while paid certs sell identity/support
   (2026-12-19).
-- [ ] I can explain what Terraform is for, what a provider/state/resource are, and what
-  `plan`, `apply` and `destroy` each do.
+- [x] I can explain what Terraform is for: provider (API translator, not SSH), resource
+  (declared object), state (`tfstate` map to real IDs), `plan` (read-only diff), `apply`
+  (executes) and `destroy` (removes state + real object) — explained 2026-12-19; **my own
+  verification answers still pending** (six Qs in `session-log.md`).
 - [ ] I can explain how the product's stack (app + DB + Nginx + monitoring) determines
   the server size and the free-tier choice (ADR-0016).
 - [ ] I can explain what cloud-init does at first boot and why the SSH key goes there.

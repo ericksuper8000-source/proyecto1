@@ -107,11 +107,12 @@ existing key.
 
 - [x] Decide provider + record reason (2026-12-19): **owned Hetzner**, zero incremental
       cost; inventory in the progress section above and in `session-log.md`.
-- [ ] Read ADR-0009 + ADR-0005 + ADR-0016 in full (partial: product-first/zero-cost and
-      Terraform-vs-Ansible split explained 2026-12-19).
-- [ ] Install Terraform CLI; verify `terraform -version`.
-- [ ] Explain provider / state / resource / plan / apply / destroy (plan/apply/destroy
-      introduced 2026-12-19; state and resources still to cover).
+- [x] Read ADR-0009 + ADR-0005 + ADR-0016 **in full** (2026-12-19).
+- [x] Terraform CLI verified: `E:\Datos\tools\terraform\terraform.exe` → v1.17.2
+      (`terraform -version`; upstream 1.17.3 available, no need to install).
+- [x] Explain provider / resource / state / plan / apply / destroy (canonical analogies,
+      connections and verification Qs in `docs/session-log.md`, 2026-12-19 continuation).
+      **Pending:** student's own answers to the six verification questions.
 
 ### Session 1 — Account & quotas
 

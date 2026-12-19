@@ -8,7 +8,8 @@ assume a verified baseline instead of unknown state.
 live by SSH — `ubuntu-4gb-fsn1-1`, CX23, 2 vCPU / 4 GB RAM / 40 GB disk, `x86_64`,
 Ubuntu 26.04.1 LTS, one node; 2.5 GiB RAM and 26 GB disk free; only 22/80/443 public;
 production caja-chica-bot healthy; isolated `/opt/repo2` created. Provider gate resolved
-to this owned server (no incremental cost). Terraform CLI is still planned, not installed.
+to this owned server (no incremental cost). Terraform CLI verified installed 2026-12-19:
+`E:\Datos\tools\terraform\terraform.exe` → v1.17.2 (`terraform -version`).
 Previous verification 2026-12-18 (Session 8): Docker 29.9.3 + Compose v5.7.1 running the
 published `erickdev8/mi-app:e0374c6c` locally with PostgreSQL 16; Buildx/QEMU
 multi-arch used in CI; Trivy v0.77.0 and gitleaks v8.30.1 verified locally; pre-commit
@@ -54,7 +55,7 @@ curated, or stop calling it a public mirror).
 | kubectl (client 1.36.1) | Kubernetes CLI (ships with Docker Desktop) |
 | Helm (4.3.2) | Chart packaging for the Phase 16 lab |
 | Git Bash | Git CLI and command convenience |
-| Terraform CLI (planned, Phase 10) | Provision the VPS from code — free (ADR-0009) |
+| Terraform CLI v1.17.2 (`E:\Datos\tools\terraform\terraform.exe`, verified 2026-12-19) | Provision the VPS from code — free (ADR-0009) |
 | Ansible (planned, Phase 11) | Reproducible server bootstrap — free (ADR-0009) |
 
 > Verify with: `git --version`, `python --version`, `docker --version`,

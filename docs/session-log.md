@@ -79,6 +79,48 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-19 — Phase 10 Session 0 (continuation): Terraform vocabulary closed
+
+**Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10
+Session 0 (provider decision gate) — **in progress**. Work on `develop` only: no merge to
+`master`, no push to `github`/`gitlab`.
+
+**Review (six Terraform terms, v4 cycle — read from ADR-0009, ADR-0005, ADR-0016 in full):**
+
+| # | Concept | Canonical explanation / analogy | Connection | Comprehension check + verification Q&A | Verdict |
+|---|---|---|---|---|---|
+| 1 | Provider | Plugin that translates HCL into calls to the provider's **API**. Terraform acts **from outside**: it never SSHes into the machine to create it. Translator between your recipe (HCL) and the company's control panel. | ADR-0009 split: Terraform → Hetzner Cloud API; Ansible → inside over SSH in Phase 11. Chosen provider: `hetznercloud/hcloud`. | "¿Terraform entra por SSH?" → No: habla con la API; el 22 es para administrar/Ansible. Q: "Si el proveedor es Hetzner, ¿con qué habla Terraform?" → con la API de Hetzner Cloud, no con el puerto 22. | 📖 Explained — student verification pending |
+| 2 | Resource | An object Terraform manages, declared in HCL (`resource "hcloud_server" "repo2" {...}`). The block describes the **desired** object; the real one may already exist. The form describes the piece; the state is the receipt. | ADR-0005/0009: to adopt the owned server we declare a resource and use `terraform import`, not `apply` creating a second VM. | "¿Declarar un resource crea el servidor?" → No, solo lo describe; quien actúa es `apply`. Q: "¿Cómo adoptamos el servidor que ya existe sin crear otro?" → `terraform import` vincula el resource al ID real. | 📖 Explained — student verification pending |
+| 3 | State | `terraform.tfstate`: Terraform's memory, the map between HCL resource names and real provider IDs. Without it Terraform does not know the server exists. Local JSON; normally not committed (IDs, team setups use a remote backend). The receipts folder. | `import` writes the owned server into state; that is why `plan` afterwards should say "no changes" if HCL matches reality. | "¿Si borro el state, Terraform sabe que el servidor existe?" → No: deja de gestionarlo (no lo borra). Q: "¿Si state y realidad difieren?" → `plan` propone update/replace. | 📖 Explained — student verification pending |
+| 4 | `plan` | Read-only dry run: compares HCL + state vs reality through the API and prints a diff (`+ create`, `~ update`, `- destroy`). Changes nothing, costs nothing. Check the map before moving furniture. | ADR-0005 gate: never `apply` without reviewing `plan`; this is how we prove no second billable VM appears. | "¿`plan` modifica algo?" → No. Q: "¿Qué dice `plan` si el resource importado coincide con la realidad?" → "No changes". | 📖 Explained — student verification pending |
+| 5 | `apply` | Executes the plan: makes API calls until reality matches the desired state. Creates/updates/deletes. This is where a new billable VM would appear if we got it wrong. Actually moving the furniture. | On the owned server, after `import`, `apply` should be a no-op; any `+ create` is a red flag to stop. | "¿`apply` es automáticamente reversible?" → No: se confía en revisar `plan` y en el state. Q: "¿Cuándo podríamos crear una VM cobrable por error?" → si `apply` ve un resource que no está en el state (sin importar). | 📖 Explained — student verification pending |
+| 6 | `destroy` | Removes the resource from state and asks the provider to delete the **real** object. Returning the keys and cancelling the service. | ADR-0005: **not** part of this project's happy path on the owned server — deleting that resource could delete the VM hosting caja-chica-bot. Practice `destroy` only in an isolated lab, never on the owned server. | "¿Vamos a correr `destroy` sobre el servidor de Hetzner?" → No. Q: "¿Qué borra `destroy`: el state o el recurso real?" → ambos. | 📖 Explained — student verification pending |
+
+**Work session (today's single step completed):**
+- Read ADR-0009 (IaC split), ADR-0005 (zero cost) and ADR-0016 (product-first) **in full**.
+  Key chain: product first → stack → infra sized from the product; Terraform manages from
+  outside via API, Ansible configures inside via SSH; $0 incremental cost is absolute.
+- Verified Terraform CLI already installed locally:
+  `E:\Datos\tools\terraform\terraform.exe` → `Terraform v1.17.2 on windows_amd64`
+  (upstream announces 1.17.3; not installed — no need, no cost). `terraform -version`
+  checked. No `infra/` directory exists yet.
+- Closed the vocabulary: provider / resource / state / `plan` / `apply` / `destroy` as
+  tabled above. Terraform is installed; the pending mental step is the student's own
+  verification answers (the Q column), not more reading.
+
+**Decisions made:** none new — this step only closed the Session 0 theory gate. The
+`infra/` module must still **adopt** the server (`terraform import`, then `plan` = no
+changes) and must never create a second billable VM (ADR-0005).
+
+**Next single step:** writing `infra/`: pin the `hetznercloud/hcloud` provider plus one
+`resource "hcloud_server"` for the owned server, import it by ID, and verify `terraform
+plan` shows **no changes** before doing anything else. No `apply` that creates, no
+`destroy` on the production server.
+
+**Commit / push:** local documentation commit on `develop` only; no external push.
+
+---
+
 ## 2026-12-19 — Phase 10 Session 0 (in progress): owned Hetzner verified, provider gate resolved
 
 **Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10

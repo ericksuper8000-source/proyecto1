@@ -69,7 +69,10 @@ Oracle Always Free remains the fallback. A read-only SSH preflight and the isola
 `/opt/repo2` directory are recorded in `docs/stages/stage-10-vps-provisioning.md` and
 evidenced in `screenshots/stage-10/session-0/01-hetzner-preflight.txt`.
 
-Terraform is still to be installed, and the `infra/` module must **adopt** the existing
-server — it must not create a second billable VM (ADR-0005). Terraform continues to manage
-infrastructure from outside through the provider/API; Ansible still handles in-server
-configuration over SSH in Phase 11.
+Terraform CLI was verified installed on 2026-12-19 (`E:\Datos\tools\terraform\terraform.exe`
+→ v1.17.2; `terraform -version`) and ADR-0009/0005/0016 were read in full, closing the
+provider / resource / state / plan / apply / destroy vocabulary (session-log entry). The
+`infra/` module must **adopt** the existing server — `terraform import` by server ID, then
+`plan` = no changes — and must not create a second billable VM (ADR-0005). Terraform
+continues to manage infrastructure from outside through the provider/API; Ansible still
+handles in-server configuration over SSH in Phase 11.

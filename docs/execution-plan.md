@@ -58,9 +58,13 @@ stages — it tells you exactly where the project is and what to do next.
   with a read-only preflight ( RAM 2.5 GiB and disk 26 GB free; only 22/80/443 public;
   `cajachicacr.com/health` healthy). The isolated app directory `/opt/repo2` was
   created; no production container, port, Caddyfile or secret was touched. Evidence:
-  `screenshots/stage-10/session-0/01-hetzner-preflight.txt`. **Next single step:**
-  install Terraform CLI (free) and read ADR-0009/0005 before writing `infra/`; the
-  module must adopt the existing server, not create a second billable VM (ADR-0005).
+  `screenshots/stage-10/session-0/01-hetzner-preflight.txt`. **Terraform theory closed
+  2026-12-19:** ADR-0009/0005/0016 read in full; CLI verified installed
+  (`E:\Datos\tools\terraform\terraform.exe` → v1.17.2); provider / resource / state /
+  `plan` / `apply` / `destroy` explained (session-log entry). **Next single step:** create
+  `infra/` pinning `hetznercloud/hcloud`, declare one `hcloud_server` resource, import it
+  by ID and confirm `terraform plan` shows **no changes**; the module must adopt the
+  existing server, not create a second billable VM (ADR-0005).
   Session 3 **complete** 2026-12-17: 17 unit tests, 13 API tests with
   `TestClient`, a `postgres:16` service container in both CI pipelines with
   5 real-DB integration tests, and the coverage gate (`pytest-cov` ≥ 80 %) at
@@ -498,8 +502,11 @@ for a new provider; the **owned Hetzner server** is reached with the existing
 
 - [x] **Session 0 — provider decision (2026-12-19):** owned Hetzner chosen and verified;
       no billable resource created.
-- [ ] **Session 0 — remaining:** read ADR-0009/0005 in full; install Terraform CLI
-      (`terraform -version`); finish provider / state / resource / plan / apply / destroy.
+- [x] **Session 0 — Terraform theory (2026-12-19):** ADR-0009/0005/0016 read in full;
+      CLI verified (`terraform -version` → v1.17.2 at `E:\Datos\tools\terraform\`);
+      provider / resource / state / plan / apply / destroy explained (session-log).
+- [ ] **Session 0 — remaining:** student verification answers to the six Qs in the
+      session-log; then start `infra/` (provider + resource + `import` + clean `plan`).
 - [ ] **Session 1 — account & quotas:** create the cloud account (Always Free); verify
       what is free vs trial credits; configure a **budget alert** (free to set); record
       the live free-tier limits
