@@ -433,8 +433,6 @@ must be built around this product — not the other way around."*
 > start` → `docker info` → `docker compose up -d` → `docker compose ps` →
 > `curl localhost:8000/health` → 200.
 >
-> 🚀 **Next:** Stage 10 — VPS Provisioning with Terraform + cloud-init. **Session 0
-> closed, Session 1 complete and Repo2 isolated stack deployed 2026-12-19** (owned
-> Hetzner adopted in `infra/`, clean `plan`; Repo2 project `repo2` healthy in `/opt/repo2`
-> on `127.0.0.1:8001`; see `docs/stages/stage-10-vps-provisioning.md`). Next: Stage 11
-> Session 1 read-only Linux baseline.
+> 🚀 **Next:** Stage 10 ✅ complete (operational, 2026-12-19) and Stage 11 ✅ complete
+> (operational scope, 2026-12-19: Ansible hardening + UFW + reboot). **Next: Stage 12 —
+> Deployment: immutable tag, CD over SSH, rollback** (see `stage-12-deployment-cd-rollback.md`).

@@ -2,8 +2,18 @@
 
 > **Phase:** Phase 12 — Deployment (route v2)
 > **Estimated duration:** 2–3 sessions
-> **Status:** ⬜ Pending
-> **Prerequisites:** Stages 09–11 complete. ADR-0013 (release strategy).
+> **Status:** 🔄 **Current — next** (owned-server adaptation; Session 1: CD over SSH)
+> **Prerequisites:** Stages 09–11 complete (Stage 10 and Stage 11 operational
+> 2026-12-19). ADR-0013 (release strategy).
+
+> **⚠️ Owned-server adaptation (2026-12-19):** `/opt/repo2` already hosts the isolated
+> Compose project `repo2` (`docker-compose.yml`, `schema.sql`, `.env` 600, bound only
+> `127.0.0.1:8001`, image `1a1f0c55`, journal ids 1–3) and the non-root `deploy` SSH
+> user exists (docker group, key-only). The CD job will: SSH as `deploy` → set
+> `IMAGE_TAG` to the commit SHA tag → `docker compose -p repo2 pull app` + `up -d` →
+> `curl /health` → rollback to the previous tag on failure. Needed: scoped deploy key +
+> SSH host/user as GitHub repo secrets (student console step, guided). No change to
+> 80/443 or production `caja-chica-bot`.
 
 ---
 

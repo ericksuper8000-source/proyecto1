@@ -4,13 +4,15 @@
 **Objective:** Document the local environment where the project lives, so every stage can
 assume a verified baseline instead of unknown state.
 
-**Last verified:** 2026-12-19 (Phase 10 Session 0): owned Hetzner server inventoried
-live by SSH — `ubuntu-4gb-fsn1-1`, CX23, 2 vCPU / 4 GB RAM / 40 GB disk, `x86_64`,
-Ubuntu 26.04.1 LTS, one node; 2.5 GiB RAM and 26 GB disk free; only 22/80/443 public;
-production caja-chica-bot healthy; isolated `/opt/repo2` created. Provider gate resolved
-to this owned server (no incremental cost). Terraform CLI verified installed 2026-12-19:
-`E:\Datos\tools\terraform\terraform.exe` → v1.17.2 (`terraform -version`); `infra/` created
-and the owned server adopted (`import` ID 165029892; `plan` = `No changes`).
+**Last verified:** 2026-12-19 (latest, after Stage 11 close-out): owned Hetzner server
+hardened via Ansible (`deploy` user, 2 GB swap, SSH keys-only, fail2ban, UFW active) and
+reboot window done (all 7 containers back/healthy, `reboot-required` cleared); Repo2 runs
+`erickdev8/mi-app:1a1f0c55` in `/opt/repo2` on `127.0.0.1:8001`; production healthy.
+Earlier same day (Phase 10 Session 0): server inventoried live by SSH —
+`ubuntu-4gb-fsn1-1`, CX23, 2 vCPU / 4 GB RAM / 40 GB disk, `x86_64`, Ubuntu 26.04.1 LTS,
+one node; provider gate resolved to this owned server (no incremental cost); Terraform
+CLI verified (`E:\Datos\tools\terraform\terraform.exe` → v1.17.2); `infra/` created and
+the owned server adopted (`import` ID 165029892; `plan` = `No changes`).
 Previous verification 2026-12-18 (Session 8): Docker 29.9.3 + Compose v5.7.1 running the
 published `erickdev8/mi-app:e0374c6c` locally with PostgreSQL 16; Buildx/QEMU
 multi-arch used in CI; Trivy v0.77.0 and gitleaks v8.30.1 verified locally; pre-commit

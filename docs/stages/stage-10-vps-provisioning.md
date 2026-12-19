@@ -316,4 +316,5 @@ Evidence: `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`,
 - [ ] Session log + execution plan updated
 - [ ] Memory folder synced to `C:\Repo2`
 
-> 🚀 **Next:** Stage 11 — Linux Server Administration + Ansible.
+> 🚀 **Next:** Stage 11 ✅ complete (operational scope, 2026-12-19) → **Stage 12 —
+> Deployment: immutable tag, CD over SSH, rollback**.

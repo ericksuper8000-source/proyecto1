@@ -201,16 +201,18 @@ stages — it tells you exactly where the project is and what to do next.
   `erickdev8/mi-app:1a1f0c55` (latest redeploy; from `1a1f0c5`, CI run #175 green) +
   `postgres:16` healthy on `127.0.0.1:8001` only (own network/volume; journal ids 1–3;
   evidence `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`,
-  `02-repo2-redeploy-59bb6ca.txt`, `03-repo2-redeploy-1a1f0c55.txt`); Stage 11 Session 1
-  baseline + Session 2 safe hardening via Ansible done (deploy user, swap, SSH keys-only,
-  fail2ban); pending approval UFW/reboot/root-login. No billable resource may be created
-  or changed without explicit approval (ADR-0005).
-- **Last session:** 2026-12-19 — Repo2 redeployed to `1a1f0c55` (`develop` = `master` =
-  `1a1f0c5` on both remotes; CI run #175 green; journal id 3; evidence
-  `screenshots/stage-10/session-2/03-repo2-redeploy-1a1f0c55.txt`). Earlier same day:
-  Stage 11 Session 2 safe hardening with Ansible; Stage 11 Session 1 baseline; Repo2
-  first deployed (`0fe49d99`, id 1) and redeployed (`59bb6ca2`, id 2); Phase 10 Session 0
-  closed, Session 1 complete. Previous 2026-12-18 —
+  `02-repo2-redeploy-59bb6ca.txt`, `03-repo2-redeploy-1a1f0c55.txt`); **Stage 11
+  complete (operational scope):** Ansible hardening (deploy user, swap, SSH keys-only,
+  fail2ban, UFW) + reboot window done; root login kept `prohibit-password`. Next:
+  **Stage 12 — CD over SSH**. No billable resource may be created or changed without
+  explicit approval (ADR-0005).
+- **Last session:** 2026-12-19 — Stage 11 close-out: UFW enabled (idempotent) + reboot
+  window done (all 7 containers back/healthy, `reboot-required` cleared; evidence
+  `screenshots/stage-11/session-2/02-ufw-and-reboot.txt`). Earlier same day: Repo2
+  redeployed to `1a1f0c55` (`develop` = `master` = `1a1f0c5` on both remotes; CI run #175
+  green; journal id 3); Stage 11 Session 2 safe hardening with Ansible; Session 1
+  baseline; Repo2 first deployed (`0fe49d99`, id 1) and redeployed (`59bb6ca2`, id 2);
+  Phase 10 Session 0 closed, Session 1 complete. Previous 2026-12-18 —
   Stage 09 Session 8 **complete** (product demo
   evidence): Compose `IMAGE_TAG` support (`docker-compose.yml`, `.env.example`);
   `e0374c6c` pulled from Docker Hub and run locally; `/health` 200; `POST
@@ -312,8 +314,8 @@ stages — it tells you exactly where the project is and what to do next.
   `screenshots/stage-10/session-2/03-repo2-redeploy-1a1f0c55.txt`). Then UFW + reboot
   closing Stage 11 (evidence `screenshots/stage-11/session-2/02-ufw-and-reboot.txt`).
   Remote state: `develop` = `master` = `1a1f0c5` on `github` + `gitlab`. Local
-  `develop` is ahead by 2 local-only docs commits (deploy docs `d54bd7f` + this Stage 11
-  close-out docs commit) — no push yet (student asked to wait).
+  `develop` is ahead by 3 local-only commits (deploy docs `d54bd7f`, Stage 11 close-out
+  `afed8d8`, and this status-refresh docs commit) — no push yet (student asked to wait).
 
 ---
 
@@ -660,7 +662,7 @@ for a new provider; the **owned Hetzner server** is reached with the existing
 stack deployed + redeployed 2026-12-19 (owned Hetzner adopted in Terraform; Read-only
 token rejects writes; quotas + Hetzner Usage cost alert; `/opt/repo2` project `repo2`
 healthy on `127.0.0.1:8001`, image `59bb6ca2`, journal ids 1–2, production untouched).
-Next: Stage 11 — hardening plan after the read-only baseline (explicit approval needed).
+Stage 11 complete (operational scope, 2026-12-19) → next: Stage 12 — CD over SSH.
 
 ---
 
