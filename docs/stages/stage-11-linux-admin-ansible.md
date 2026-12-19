@@ -2,8 +2,16 @@
 
 > **Phase:** Phase 11 — Linux Administration + Ansible (route v2)
 > **Estimated duration:** 5–7 sessions
-> **Status:** ⬜ Pending
-> **Prerequisites:** Stage 10 complete (server provisioned with Terraform). ADR-0009.
+> **Status:** ⬜ Pending — **next** (owned-server adaptation; Session 1 = read-only baseline first)
+> **Prerequisites:** Stage 10 operational on the owned Hetzner server (Session 0 closed,
+> Session 1 complete, Repo2 isolated stack deployed 2026-12-19); ADR-0009.
+
+> **⚠️ Owned-server adaptation (2026-12-19):** this stage was written for a *new* VM.
+> The work runs on the pre-existing production server (`/opt/caja-chica-bot` lives there).
+> **Session 1 starts read-only** (inventory over SSH: `unattended-upgrades`, users,
+> `sshd_config`, ufw/iptables, Docker apt origin) before changing anything; **do not**
+> apply UFW/SSH changes or reboot/destroy drills on this server without explicit approval.
+> The Ansible bootstrap is scoped so production is never disrupted.
 
 ---
 

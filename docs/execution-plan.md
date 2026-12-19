@@ -37,64 +37,43 @@ stages — it tells you exactly where the project is and what to do next.
   HA claims; single-node Hetzner = Minikube simulation, labelled as such.
 - **Current phase:** Phase 10 — **VPS Provisioning with Terraform + cloud-init**
   (sized from the product). Stage: `docs/stages/stage-10-vps-provisioning.md`.
-- **Current stage / task:** Stage 09 — **COMPLETE (2026-12-18): Session 8 product demo
-  evidence — the deployment loop closed.** The published multi-arch image
-  `erickdev8/mi-app:e0374c6c` (from release `v1.1.0`, run #163) was pulled and run
-  locally via Compose (`IMAGE_TAG=e0374c6c` in local `.env`; `docker-compose.yml`
-  gained `image: erickdev8/mi-app:${IMAGE_TAG:-local}`, default keeps local builds);
-  both services healthy, `GET /health` → 200; `POST /api/deployments` with
-  `X-API-Key` → **201** (id 2, `e0374c6c`, `dev`, `success`, `local-compose-demo`);
-  unauthenticated POST → 401; `GET /api/deployments`, `/api/deployments/2`,
-  `/api/stats` and the timeline page show it. Evidence in
-  `screenshots/stage-09/session-8/` (timeline screenshot `06-timeline-page.png`,
-  `/docs` screenshot `10-openapi-docs.png`, compose/image/health/POST/manifest/CI
-  logs 01–12). Mentor Questions reference answers recorded in the stage document.
-  **Next:** Phase 10 — VPS Provisioning with Terraform + cloud-init: **Session 0
-  closed, Session 1 complete, Repo2 isolated stack deployed 2026-12-19** (owned Hetzner
-  adopted in Terraform, quotas + Usage cost alert, `/opt/repo2` project `repo2` on
-  `127.0.0.1:8001`, healthy, journal id 1); next: Stage 11 Session 1 read-only Linux
-  baseline (owned-server adaptation).
-- **Progress 2026-12-19 (Phase 10 Session 0, complete):** provider gate resolved to
-  the **owned Hetzner server** — CX23, 2 vCPU / 4 GB RAM / 40 GB disk, `x86_64`,
-  Ubuntu 26.04.1 LTS, one node, production bot already hosted; verified live by SSH
-  with a read-only preflight ( RAM 2.5 GiB and disk 26 GB free; only 22/80/443 public;
-  `cajachicacr.com/health` healthy). The isolated app directory `/opt/repo2` was
-  created; no production container, port, Caddyfile or secret was touched. Evidence:
-  `screenshots/stage-10/session-0/01-hetzner-preflight.txt`. **Terraform theory closed
-  2026-12-19:** ADR-0009/0005/0016 read in full; CLI verified installed
-  (`E:\Datos\tools\terraform\terraform.exe` → v1.17.2); provider / resource / state /
-  `plan` / `apply` / `destroy` explained (session-log entry). **`infra/` created
-  2026-12-19:** provider pinned, one `hcloud_server` with `prevent_destroy`, imported by
-  ID 165029892; `init`/`validate` clean, `plan` before import showed `+ create` (stopped,
-  no apply), after import `No changes` — server adopted, no billable VM created. Read-only
-  API token (stored only in gitignored root `.env` as `TF_VAR_hcloud_token`) +
-  `prevent_destroy` are the guardrails; state/cache/token ignored. Also today: the
-  Desktop presentation `Mapa DevOps de un HTML a Kubernetes.pptx` gained 4 FUNDAMENTOS
-  slides (slides 5–8; 30 → 34) about `127.0.0.1` vs `0.0.0.0`, published vs internal
-  ports, why 80 + 443, and the SSH tunnel. **Close-out same day:** Read-only token
-  write-rejection verified (`DELETE` → 403; `GET` → 200; evidence 03); Session 1
-  **complete** — quotas recorded (owned Hetzner project, 1 server, $6.49/month
-  pre-existing, no new billable resource) and Hetzner Usage cost alert set (screenshot
-  `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png`). The student
-  **deferred the six comprehension answers** until the project is 100 % built.
-  **Repo2 isolated stack deployed 2026-12-19:** `/opt/repo2` (project `repo2`, own
-  network `repo2_default`, own volume `repo2_postgres_data`, `.env` chmod 600 with fresh
-  server-side secrets) runs `erickdev8/mi-app:0fe49d99` + `postgres:16`, both healthy;
-  published only on `127.0.0.1:8001`; `/health` ok, `POST /api/deployments` with key →
-  201 (journal id 1), without key → 401; public `IP:8001` unreachable, SSH tunnel
-  `localhost:8001/health` → 200; production untouched (5 caja-chica-bot containers, 80/443
-  Caddy, health ok). Evidence:
-  `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`. **Next single step:**
-  Stage 11 Session 1 (owned-server adaptation) — read-only Linux baseline over SSH
-  (unattended-upgrades, users, sshd config, ufw/iptables, Docker apt origin) before
-  changing anything.
-  Session 3 **complete** 2026-12-17: 17 unit tests, 13 API tests with
-  `TestClient`, a `postgres:16` service container in both CI pipelines with
-  5 real-DB integration tests, and the coverage gate (`pytest-cov` ≥ 80 %) at
-  **93,75 %** (`pytest --cov=app --cov-fail-under=80` → 45 passed,
-  5 skipped; the 5 DB tests run in CI). **Session 5 complete 2026-12-17:**
-  `docker compose up -d` → both services `(healthy)`, `curl /health` → 200;
-  smoke test passed.
+- **Current stage / task:** Stage 10 — **Session 0 closed, Session 1 complete, Repo2
+  isolated stack deployed (2026-12-19)**; next: **Stage 11 Session 1** (owned-server
+  adaptation — read-only Linux baseline).
+- **Where we are right now (2026-12-19 end of day):**
+  - **Done:** Phases 0–9 complete. Phase 9 closed 2026-12-18 (Deploy Journal product,
+    CI/CD v2, releases `v1.0.1`/`v1.1.0`, local demo deployment id 2).
+  - **Phase 10 / Stage 10 — current, operational on the owned Hetzner server**
+    (`ubuntu-4gb-fsn1-1`, CX23, `x86_64`, Ubuntu 26.04.1 LTS, 1 node):
+    - Session 0 closed — server inventoried by SSH and **adopted** in Terraform
+      (`infra/`, `import` ID 165029892, `plan` = `No changes`, `prevent_destroy`,
+      Read-only API token in gitignored root `.env`, write rejected 403).
+    - Session 1 complete — quotas recorded (1 server, `$6.49/month` pre-existing, no new
+      billable resource) and Hetzner **Usage cost alert** set.
+    - **Repo2 isolated stack deployed** in `/opt/repo2`: Compose project `repo2`, own
+      network `repo2_default`, own volume `repo2_postgres_data`, `.env` 600 (fresh
+      server-side secrets), `erickdev8/mi-app:0fe49d99` + `postgres:16` **healthy**;
+      published only on **`127.0.0.1:8001`** (private SSH tunnel); journal entry **id 1**;
+      production `caja-chica-bot` untouched (5 containers, 80/443 Caddy, health ok).
+    - Evidence: `screenshots/stage-10/session-0/` (01–03), `session-1/` (usage alert),
+      `session-2/01-repo2-isolated-compose.txt`.
+  - **Next single step:** Stage 11 Session 1 (owned-server adaptation) — read-only Linux
+    baseline over SSH (`unattended-upgrades`, users, `sshd_config`, ufw/iptables, Docker
+    apt origin) before changing anything; Ansible bootstrap afterwards, scoped so
+    production is never disrupted.
+  - **Deferred (student decision 2026-12-19):** the six Terraform comprehension answers —
+    finish the project first, then review together.
+  - **Stage 10 close-out still open:** `unattended-upgrades` read-only check; Mentor
+    Questions/report (comprehension, same deferral); `id_ed25519_vps`/`mi-vps` alias
+    only for a new provider (not needed on the owned server).
+- **Progress detail 2026-12-19** (full record in `docs/session-log.md` and
+  `docs/stages/stage-10-vps-provisioning.md`): owned Hetzner verified by read-only SSH
+  preflight; ADR-0009/0005/0016 read; Terraform v1.17.2; `infra/` created and server
+  adopted (`plan` before import = `+ create` → stopped, no apply; after import =
+  `No changes`); Read-only token write → 403; quotas + Usage cost alert; 4 FUNDAMENTOS
+  slides added to the Desktop presentation; repo integration pushed earlier (develop +
+  master + Dependabot #78–80, CI runs `50518215794` and `50518793903` green, images
+  `6005873d` and `0fe49d99` multi-arch published).
 - **Last completed item:** 2026-12-19 — **Repo2 isolated stack deployed on the owned
   server**: `/opt/repo2` project `repo2`, `erickdev8/mi-app:0fe49d99` + `postgres:16`
   healthy, published only on `127.0.0.1:8001`, journal deployment id 1, production
@@ -150,7 +129,7 @@ stages — it tells you exactly where the project is and what to do next.
   3. **Secret scopes/rotation** — Docker Hub PAT, GitLab token, journal API key,
      deploy key (ADR-0013/0015).
 - **Environment:** memory `requirements.txt` = repo; `.dockerignore` normalized;
-  memory folder and `C:\Repo2` docs in sync (2026-12-18, after Session 8).
+  memory folder and `C:\Repo2` docs in sync (2026-12-19, after Repo2 isolated stack).
 - **Blockers / open questions:** none blocking. Phase 9 is complete (product,
   jobs, `/health` → 200, deployment loop recorded: id 2). Known drift to resolve
   before the first real DB execution in a fresh volume: `schema.sql` uses
@@ -246,10 +225,11 @@ stages — it tells you exactly where the project is and what to do next.
   `develop` + `master` the same way; `develop`/`master` content parity restored, both
   remotes at the same SHAs. The Desktop presentation `Mapa DevOps de un HTML a
   Kubernetes.pptx` gained 4 FUNDAMENTOS slides (30 → 34) — local file, not in the repo.
-- **2026-12-19 local-only follow-up (not pushed yet):** the Repo2 isolated stack
-  deployment (`/opt/repo2`, `127.0.0.1:8001`) docs + evidence are committed on `develop`
-  only — the student asked to hold the push. Local `develop` is ahead of both remotes;
-  `master` and both remotes stay at `0fe49d9` until the next push is requested.
+- **2026-12-19 local-only follow-up (not pushed yet):** two commits on `develop` only —
+  `ea874a4` (Repo2 isolated stack `/opt/repo2` docs + evidence) and this
+  status-consolidation docs commit — because the student asked to hold the push. Local
+  `develop` is ahead of both remotes; `master` and both remotes stay at `0fe49d9` until
+  the next push is requested.
 
 ---
 

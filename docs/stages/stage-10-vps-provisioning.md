@@ -242,11 +242,14 @@ Evidence: `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`.
 
 ### Close-out
 
-- [ ] Mentor Questions answered in the Report
-- [x] Session 0 partial evidence: `screenshots/stage-10/session-0/01-hetzner-preflight.txt`.
-      Still pending: plan/apply output, budget alert, SSH login screenshot.
-- [ ] Session log entry; execution-plan Phase 10 checkboxes + Current Status updated
-- [ ] Memory folder synced to `C:\Repo2`
+- [ ] Mentor Questions answered in the Report — **deferred** by student decision
+      2026-12-19 (finish the project first; comprehension review afterwards)
+- [x] Evidence complete: `screenshots/stage-10/session-0/` (01 preflight, 02 Terraform
+      adoption, 03 token check), `session-1/01-hetzner-usage-cost-alert.png`,
+      `session-2/01-repo2-isolated-compose.txt`
+- [x] Session log entry; execution-plan Phase 10 checkboxes + Current Status updated
+      (2026-12-19)
+- [x] Memory folder synced to `C:\Repo2` (2026-12-19, docs + screenshots)
 
 ---
 
