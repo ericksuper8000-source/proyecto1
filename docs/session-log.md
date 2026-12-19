@@ -82,8 +82,8 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 ## 2026-12-19 — Session 0 close-out + Session 1 start: comprehension deferred, Read-only token confirmed, quotas recorded
 
 **Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10
-Session 0 **closed**; Session 1 **in progress**. `develop` only; no merge to `master`, no
-push to `github`/`gitlab`; no secret shown.
+Session 0 **closed**; Session 1 **complete** (cost alert set). `develop` only; no merge to
+`master`, no push to `github`/`gitlab`; no secret shown.
 
 **Decision (student, 2026-12-19):** the six Terraform comprehension answers are **deferred**
 — the student's plan is to finish the project to 100 % first and then review/understand it
@@ -103,16 +103,14 @@ together. Not a blocker for the build; the questions stay in the session-log for
   `fsn1` (2 vCPU / 4 GB / 40 GB, `x86_64`, Ubuntu 26.04.1 LTS), **$6.49/month already
   paid before this project**; no new billable resource created; Read-only token blocks
   any write from Terraform.
-- **Budget/cost alert (pending user console action):** Hetzner has per-project email cost
-  alerts under **Console → Usage** (`console.hetzner.com/usage`): click the project's
-  numbers and set a limit. It is a notification, not a hard cap, and there is no API for
-  usage/costs — so it is a one-minute console step by the student, with a screenshot as
-  evidence.
+- **Budget/cost alert (done):** the student set the per-project email cost alert in
+  **Console → Usage** (`console.hetzner.com/usage`) — a notification, not a hard cap
+  (Hetzner has no usage/cost API). Screenshot moved from Desktop `Usage.png` to
+  `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png`
+  (1085×583 PNG). Session 1 complete.
 
-**Next single step:** student sets the Hetzner Usage cost alert and sends/saves the
-screenshot (`screenshots/stage-10/session-1/`), then the build continues with the isolated
-Repo2 Compose project in `/opt/repo2` bound to `127.0.0.1:8001` (never 80/443, never
-`/opt/caja-chica-bot`).
+**Next single step:** build the isolated Repo2 Compose project in `/opt/repo2` bound to
+`127.0.0.1:8001` (never 80/443, never `/opt/caja-chica-bot`).
 
 **Commit / push:** local docs commit on `develop` only; no external push.
 

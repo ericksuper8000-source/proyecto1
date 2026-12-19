@@ -51,7 +51,8 @@ stages — it tells you exactly where the project is and what to do next.
   logs 01–12). Mentor Questions reference answers recorded in the stage document.
   **Next:** Phase 10 — VPS Provisioning with Terraform + cloud-init: **Session 0
   complete 2026-12-19** (owned Hetzner verified, theory closed, `infra/` adopted with a
-  clean `plan`); next is Session 1 (budget/quotas + isolated Repo2 Compose in `/opt/repo2`).
+  clean `plan`); Session 1 complete (quotas + Hetzner Usage cost alert); next: isolated
+  Repo2 Compose in `/opt/repo2` at `127.0.0.1:8001`.
 - **Progress 2026-12-19 (Phase 10 Session 0, complete):** provider gate resolved to
   the **owned Hetzner server** — CX23, 2 vCPU / 4 GB RAM / 40 GB disk, `x86_64`,
   Ubuntu 26.04.1 LTS, one node, production bot already hosted; verified live by SSH
@@ -70,12 +71,13 @@ stages — it tells you exactly where the project is and what to do next.
   Desktop presentation `Mapa DevOps de un HTML a Kubernetes.pptx` gained 4 FUNDAMENTOS
   slides (slides 5–8; 30 → 34) about `127.0.0.1` vs `0.0.0.0`, published vs internal
   ports, why 80 + 443, and the SSH tunnel. **Close-out same day:** Read-only token
-  write-rejection verified (`DELETE` → 403; `GET` → 200; evidence 03); Session 1 quotas
-  recorded (owned Hetzner project, 1 server, $6.49/month pre-existing, no new billable
-  resource). The student **deferred the six comprehension answers** until the project is
-  100 % built. **Next single step:** set the Hetzner cost alert in Console → Usage
-  (student console action, screenshot evidence), then the isolated Repo2 Compose project
-  in `/opt/repo2` at `127.0.0.1:8001` (never 80/443 or `/opt/caja-chica-bot`).
+  write-rejection verified (`DELETE` → 403; `GET` → 200; evidence 03); Session 1
+  **complete** — quotas recorded (owned Hetzner project, 1 server, $6.49/month
+  pre-existing, no new billable resource) and Hetzner Usage cost alert set (screenshot
+  `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png`). The student
+  **deferred the six comprehension answers** until the project is 100 % built.
+  **Next single step:** build the isolated Repo2 Compose project in `/opt/repo2` at
+  `127.0.0.1:8001` (never 80/443 or `/opt/caja-chica-bot`).
   Session 3 **complete** 2026-12-17: 17 unit tests, 13 API tests with
   `TestClient`, a `postgres:16` service container in both CI pipelines with
   5 real-DB integration tests, and the coverage gate (`pytest-cov` ≥ 80 %) at
@@ -142,11 +144,12 @@ stages — it tells you exactly where the project is and what to do next.
   `repo2_postgres_data` preserved with deployment id 2; Docker Desktop stopped to
   free RAM). Before the next Docker session: `docker desktop start` → `docker info`
   → `cd C:\Repo2` → `docker compose up -d` → `docker compose ps` →
-  `curl localhost:8000/health` → 200. **Phase 10 Session 0 is complete (2026-12-19):**
-  owned Hetzner verified, Terraform v1.17.2 confirmed, `infra/` adopted (`import` +
-  `plan` = `No changes`); next is Session 1 (budget/quotas + isolated Repo2 Compose in
-  `/opt/repo2` at `127.0.0.1:8001`). No billable resource may be created or changed
-  without explicit approval (ADR-0005).
+  `curl localhost:8000/health` → 200. **Phase 10 Session 0 is closed and Session 1 is
+  complete (2026-12-19):** owned Hetzner verified, Terraform v1.17.2 confirmed, `infra/`
+  adopted (`import` + `plan` = `No changes`), quotas recorded, Hetzner Usage cost alert
+  set (evidence `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png`); next
+  is the isolated Repo2 Compose in `/opt/repo2` at `127.0.0.1:8001`. No billable resource
+  may be created or changed without explicit approval (ADR-0005).
 - **Last session:** 2026-12-18 — Stage 09 Session 8 **complete** (product demo
   evidence): Compose `IMAGE_TAG` support (`docker-compose.yml`, `.env.example`);
   `e0374c6c` pulled from Docker Hub and run locally; `/health` 200; `POST
@@ -532,24 +535,27 @@ for a new provider; the **owned Hetzner server** is reached with the existing
 - [x] **Session 1 — account & limits (2026-12-19, owned Hetzner):** no new account —
       project `caja-chica-bot`; 1 server CX23 #165029892 in `fsn1`; $6.49/month already
       paid (pre-existing); no new billable resource; Read-only token blocks writes.
-- [ ] **Session 1 — cost alert:** set Hetzner per-project email cost alert in
-      Console → Usage (`console.hetzner.com/usage`) — notification, not a hard cap; save
-      screenshot (`screenshots/stage-10/session-1/`).
-- [ ] Generate VPS key pair `id_ed25519_vps`; add to `~/.ssh/config` as `mi-vps`
-- [ ] **Session 2 — `infra/` module:** provider config, network (VCN/subnet, ingress
-      22/80/443), instance (Ubuntu LTS, ARM A1 or x86 per provider), **cloud-init**
-      (user, SSH key, disable password auth, unattended-upgrades), output public IP
-- [ ] `terraform plan` → `terraform apply` → server Running
-- [ ] **Session 3 — first contact (read-only):** `ssh mi-vps` → whoami, os-release,
-      `free -h`, `nproc`, `df -h`, `ip a`; host-key prompt understood (Stage 08)
-- [ ] Reproducibility drill: `terraform destroy` + `terraform apply` again (or a second
-      workspace) to prove the server is code
+- [x] **Session 1 — cost alert (2026-12-19):** Hetzner per-project email cost alert set
+      in Console → Usage (`console.hetzner.com/usage`; notification, not a hard cap);
+      evidence `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png`.
+      → **Session 1 complete.**
+- [ ] Generate VPS key pair `id_ed25519_vps`; add to `~/.ssh/config` as `mi-vps` — only
+      for a *new* provider; owned server uses existing `id_ed25519` (not needed now)
+- [x] **Session 2 — `infra/` module (owned-server path, 2026-12-19):** provider + instance
+      done by adoption (`infra/`, ID 165029892, `import`, `plan` = `No changes`); network,
+      firewall and cloud-init belong to the pre-existing production server — not modified.
+- [x] **Session 3 — first contact (read-only, 2026-12-19):** preflight evidence 01
+      (`hostname`, `uname -m`, `/etc/os-release`, `nproc`, `free -h`, `df -h`, `ss -tlnp`,
+      `docker ps`, `curl /health`).
+- [ ] **NOT on the owned server — reproducibility drill:** `terraform destroy` +
+      `terraform apply` is blocked by `prevent_destroy = true` and forbidden here (would
+      delete the VM hosting `caja-chica-bot`); isolated lab / Oracle fallback only.
 - [ ] Document + evidence + update state
 
-**Status:** 🔄 In progress — Session 0 closed 2026-12-19 (owned Hetzner verified and
-adopted; Read-only token rejects writes). Session 1: quotas recorded; Hetzner Usage cost
-alert pending student console action. Next: isolated Repo2 Compose in `/opt/repo2` at
-`127.0.0.1:8001`.
+**Status:** 🔄 In progress — Session 0 closed and Session 1 complete 2026-12-19 (owned
+Hetzner verified and adopted; Read-only token rejects writes; quotas recorded; Hetzner
+Usage cost alert set with screenshot evidence). Next: isolated Repo2 Compose in
+`/opt/repo2` at `127.0.0.1:8001`.
 
 ---
 
