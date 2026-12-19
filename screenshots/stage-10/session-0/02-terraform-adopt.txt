@@ -1,0 +1,73 @@
+Stage 10 — Session 0: adopt the owned Hetzner server with Terraform
+Date: 2026-12-19
+Working dir: C:\Repo2\infra · Branch: develop · No external push.
+
+Token source: root .env (TF_VAR_hcloud_token), Read-only permission, loaded into
+the process environment only. The token value is never printed or committed.
+
+--- terraform fmt -check -diff infra ---
+(no output, exit 0)
+
+--- terraform -chdir=infra init -input=false -no-color ---
+Initializing the backend...
+Initializing provider plugins...
+- Finding hetznercloud/hcloud versions matching "~> 1.45"...
+- Installing hetznercloud/hcloud v1.72.0...
+- Installed hetznercloud/hcloud v1.72.0 (signed by a HashiCorp partner, key ID 5219EACB3A77198B)
+Terraform has created a lock file .terraform.lock.hcl...
+Terraform has been successfully initialized!
+(exit 0)
+
+--- terraform -chdir=infra validate -no-color ---
+Success! The configuration is valid.
+(exit 0)
+
+--- terraform -chdir=infra plan BEFORE import (no-color) ---
+data.hcloud_server.owned: Reading...
+data.hcloud_server.owned: Read complete after 1s [name=ubuntu-4gb-fsn1-1]
+...
+  # hcloud_server.owned will be created
+  + resource "hcloud_server" "owned" {
+      + image        = "ubuntu-26.04"
+      + location     = "fsn1"
+      + name         = "ubuntu-4gb-fsn1-1"
+      + server_type  = "cx23"
+      ...
+    }
+Plan: 1 to add, 0 to change, 0 to destroy.
+Changes to Outputs:
+  + owned_server_id     = 165029892
+  + owned_server_name   = "ubuntu-4gb-fsn1-1"
+  + owned_server_status = "running"
+(exit 0)
+
+This was the expected failure signal: without import, Terraform intended to CREATE
+a second billable VM. No apply was run at this point (ADR-0005).
+
+--- terraform -chdir=infra import hcloud_server.owned 165029892 ---
+hcloud_server.owned: Importing from ID "165029892"...
+hcloud_server.owned: Import prepared!
+  Prepared hcloud_server for import
+hcloud_server.owned: Refreshing state... [id=165029892]
+Import successful!
+(exit 0)
+
+--- terraform -chdir=infra plan AFTER import (no-color) ---
+data.hcloud_server.owned: Reading...
+hcloud_server.owned: Refreshing state... [id=165029892]
+data.hcloud_server.owned: Read complete after 0s [name=ubuntu-4gb-fsn1-1]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+(exit 0)
+
+SUCCESS CRITERION MET: the real server is adopted in state and `plan` is clean.
+No billable resource was created; no production container, port, Caddyfile or
+secret was touched. `prevent_destroy = true` and a Read-only API token are the
+two guardrails against accidental deletion/modification.
+
+Files committed (versionable): versions.tf, main.tf, outputs.tf, .gitignore,
+.terraform.lock.hcl.
+Ignored (never committed): .env (root), infra/terraform.tfstate, infra/.terraform/.

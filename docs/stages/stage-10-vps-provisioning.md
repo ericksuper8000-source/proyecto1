@@ -113,6 +113,11 @@ existing key.
 - [x] Explain provider / resource / state / plan / apply / destroy (canonical analogies,
       connections and verification Qs in `docs/session-log.md`, 2026-12-19 continuation).
       **Pending:** student's own answers to the six verification questions.
+- [x] **Session 0 completion (2026-12-19):** `infra/` created with pinned provider, one
+      `hcloud_server` (`prevent_destroy`, `ignore_changes`), read-only API token from root
+      `.env`; `init`/`validate` clean; `import` by ID 165029892; final `plan` =
+      `No changes`. Evidence: `screenshots/stage-10/session-0/02-terraform-adopt.txt`.
+      Only the optional write-rejection check and the six student answers remain.
 
 ### Session 1 — Account & quotas
 

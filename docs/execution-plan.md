@@ -61,10 +61,14 @@ stages — it tells you exactly where the project is and what to do next.
   `screenshots/stage-10/session-0/01-hetzner-preflight.txt`. **Terraform theory closed
   2026-12-19:** ADR-0009/0005/0016 read in full; CLI verified installed
   (`E:\Datos\tools\terraform\terraform.exe` → v1.17.2); provider / resource / state /
-  `plan` / `apply` / `destroy` explained (session-log entry). **Next single step:** create
-  `infra/` pinning `hetznercloud/hcloud`, declare one `hcloud_server` resource, import it
-  by ID and confirm `terraform plan` shows **no changes**; the module must adopt the
-  existing server, not create a second billable VM (ADR-0005).
+  `plan` / `apply` / `destroy` explained (session-log entry). **`infra/` created
+  2026-12-19:** provider pinned, one `hcloud_server` with `prevent_destroy`, imported by
+  ID 165029892; `init`/`validate` clean, `plan` before import showed `+ create` (stopped,
+  no apply), after import `No changes` — server adopted, no billable VM created. Read-only
+  API token + `prevent_destroy` are the guardrails; state/cache/token ignored.
+  **Next single step:** optional read-only-safe write-rejection check, then Stage 10
+  Session 1 (budget/quotas + isolated Repo2 Compose project in `/opt/repo2` at
+  `127.0.0.1:8001`, never 80/443 or `/opt/caja-chica-bot`).
   Session 3 **complete** 2026-12-17: 17 unit tests, 13 API tests with
   `TestClient`, a `postgres:16` service container in both CI pipelines with
   5 real-DB integration tests, and the coverage gate (`pytest-cov` ≥ 80 %) at
@@ -505,8 +509,11 @@ for a new provider; the **owned Hetzner server** is reached with the existing
 - [x] **Session 0 — Terraform theory (2026-12-19):** ADR-0009/0005/0016 read in full;
       CLI verified (`terraform -version` → v1.17.2 at `E:\Datos\tools\terraform\`);
       provider / resource / state / plan / apply / destroy explained (session-log).
-- [ ] **Session 0 — remaining:** student verification answers to the six Qs in the
-      session-log; then start `infra/` (provider + resource + `import` + clean `plan`).
+- [x] **Session 0 — `infra/` adoption (2026-12-19):** provider + resource +
+      `prevent_destroy` + `import` done; `plan` = `No changes` (evidence in
+      `screenshots/stage-10/session-0/02-terraform-adopt.txt`).
+- [ ] **Session 0 — remaining:** optional read-only write-rejection check; student
+      verification answers to the six Qs in the session-log.
 - [ ] **Session 1 — account & quotas:** create the cloud account (Always Free); verify
       what is free vs trial credits; configure a **budget alert** (free to set); record
       the live free-tier limits

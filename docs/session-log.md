@@ -79,6 +79,50 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-19 — Phase 10 Session 0 (continuation 2): `infra/` created, server adopted
+
+**Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10
+Session 0 — **in progress**. Work on `develop` only: no merge to `master`, no push to
+`github`/`gitlab`. No secret shown in chat/docs.
+
+**Work session (single step completed):**
+- Verified the Hetzner Cloud API token is a **Read-only** token (GET only): it can
+  read/import/plan but cannot change or delete anything, so even a wrong `apply`
+  would be rejected by Hetzner. Loaded from the root `.env` as `TF_VAR_hcloud_token`
+  into the process environment only; `.env` is ignored (`.gitignore` line 26),
+  `infra/terraform.tfstate` and `infra/.terraform/` are ignored by `infra/.gitignore`.
+- Created `infra/` with: `versions.tf` (pin `hetznercloud/hcloud` ~> 1.45, provider
+  token from the sensitive variable, `required_version >= 1.5`), `main.tf`
+  (`data "hcloud_server" "owned"` + one `resource "hcloud_server" "owned"` with
+  `prevent_destroy = true` and `ignore_changes` for production-managed attributes),
+  `outputs.tf` (id/name/status read-only), `.gitignore` (state/cache/token never
+  committed).
+- `terraform fmt -check` → clean. `terraform init` → installed provider v1.72.0 and
+  wrote `.terraform.lock.hcl`. `terraform validate` → valid.
+- **First `plan` (before import)** correctly proposed `+ create` — one new billable
+  VM. That was the red flag; **no `apply` was run**.
+- `terraform import hcloud_server.owned 165029892` → successful (writes local state
+  only; does not touch the cloud).
+- **Second `plan` (after import)** → `No changes. Your infrastructure matches the
+  configuration.` Success criterion met: the owned VM is adopted, nothing created or
+  deleted; `caja-chica-bot` untouched.
+- Evidence: `screenshots/stage-10/session-0/02-terraform-adopt.txt` (full outputs,
+  token never printed).
+
+**Decisions made:** the Read-only token is the primary safety net; `prevent_destroy`
+is the second. The `data` source verifies the real server exists before adoption.
+The `ignore_changes` list keeps the production-managed attributes out of `plan`.
+
+**Next single step:** verify the Read-only token really rejects a write (optional
+read-only-safe check), then move to Stage 10 Session 1: budget/quotas record and/or
+define the isolated Repo2 Compose project in `/opt/repo2` at `127.0.0.1:8001` —
+still no 80/443, never touching `/opt/caja-chica-bot`. The six student verification
+answers from the previous entry also remain pending.
+
+**Commit / push:** local commit on `develop` only; no external push.
+
+---
+
 ## 2026-12-19 — Phase 10 Session 0 (continuation): Terraform vocabulary closed
 
 **Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10
