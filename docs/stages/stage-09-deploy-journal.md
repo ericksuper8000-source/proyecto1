@@ -434,6 +434,7 @@ must be built around this product — not the other way around."*
 > `curl localhost:8000/health` → 200.
 >
 > 🚀 **Next:** Stage 10 — VPS Provisioning with Terraform + cloud-init. **Session 0
-> complete 2026-12-19** (owned Hetzner verified and adopted in `infra/`, clean `plan`;
-> see `docs/stages/stage-10-vps-provisioning.md`). Next: Session 1 — budget/quotas +
-> isolated Repo2 Compose in `/opt/repo2` at `127.0.0.1:8001`.
+> closed, Session 1 complete and Repo2 isolated stack deployed 2026-12-19** (owned
+> Hetzner adopted in `infra/`, clean `plan`; Repo2 project `repo2` healthy in `/opt/repo2`
+> on `127.0.0.1:8001`; see `docs/stages/stage-10-vps-provisioning.md`). Next: Stage 11
+> Session 1 read-only Linux baseline.

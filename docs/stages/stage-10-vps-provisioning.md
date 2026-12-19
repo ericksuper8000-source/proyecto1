@@ -2,10 +2,12 @@
 
 > **Phase:** Phase 10 — VPS Provisioning (route v2.1, sized from the product)
 > **Estimated duration:** 3–4 sessions
-> **Status:** 🔄 Current — Session 0 **closed** and Session 1 **complete (2026-12-19)**:
-> owned Hetzner verified by SSH and adopted in Terraform (`infra/`, read-only token,
-> `prevent_destroy`, clean `plan`; write rejected 403); quotas recorded; Hetzner Usage
-> cost alert set (screenshot evidence). Next: isolated Repo2 Compose in `/opt/repo2`.
+> **Status:** 🔄 Current — Session 0 **closed**, Session 1 **complete** and **Repo2
+> isolated stack deployed (2026-12-19)**: owned Hetzner adopted in Terraform (`infra/`,
+> read-only token, `prevent_destroy`, clean `plan`; write rejected 403); quotas + Usage
+> cost alert set; Repo2 runs in `/opt/repo2` (project `repo2`,
+> `127.0.0.1:8001`, image `0fe49d99`, healthy, first journal entry id 1). Next: Stage 11
+> Session 1 read-only Linux baseline (owned-server adaptation).
 > **Prerequisites:** Stage 09 complete (Deploy Journal built, tested, containerized and
 > published). ADR-0009 (IaC), ADR-0005 (zero cost), ADR-0010 (multi-arch),
 > ADR-0016 (product-first: the product's stack sizes the server).
@@ -131,6 +133,24 @@ key remains planned for a *new* provider; the owned server uses `id_ed25519`.
 - **Comprehension check:** the student deferred the six verification answers until the
   project is 100 % built (decision 2026-12-19); questions remain in `session-log.md`.
 
+### Session 2 — Repo2 isolated stack on the owned server (2026-12-19)
+
+Following the local Hetzner guide (Phase 0 preflight → option A SSH tunnel → isolation →
+secrets → verification):
+
+| Item | Verified value |
+|---|---|
+| Directory | `/opt/repo2` — `docker-compose.yml`, `schema.sql`, `README.md`, `.env` (mode **600**, root:root) |
+| Compose project | `name: repo2`; images `erickdev8/mi-app:0fe49d99` + `postgres:16` |
+| Containers | `repo2-app-1` **(healthy)** `127.0.0.1:8001->8000/tcp`; `repo2-db-1` **(healthy)** `5432/tcp` internal only |
+| Network / volume | `repo2_default` / `repo2_postgres_data` (own; not production's) |
+| Secrets | fresh random `POSTGRES_PASSWORD` + `API_KEY` generated on the server (`openssl rand`), stored only in `/opt/repo2/.env` (never printed/committed); `IMAGE_TAG=0fe49d99` |
+| Health / API | `GET 127.0.0.1:8001/health` → `{"status":"ok","database":"ok"}`; `GET /` → 200; `POST /api/deployments` with `X-API-Key` → **201** (deployment **id 1**, `0fe49d99`, prod, success); without key → **401** |
+| Exposure | listener only `127.0.0.1:8001`; public `IP:8001` from the PC → connection failed (curl exit 7); SSH tunnel `localhost:8001/health` → 200 |
+| Production untouched | 5 `caja-chica-bot-*` containers unchanged; 80/443 still Caddy; `cajachicacr.com/health` healthy; `/opt/caja-chica-bot` never touched |
+
+Evidence: `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`.
+
 ### Evidence
 
 - `screenshots/stage-10/session-0/01-hetzner-preflight.txt` — full read-only output and
@@ -141,6 +161,9 @@ key remains planned for a *new* provider; the owned server uses `id_ed25519`.
   attempt `DELETE` → HTTP 403 `forbidden`; `GET` server → HTTP 200 `running`.
 - `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png` — Hetzner Console
   Usage cost alert set for the `caja-chica-bot` project (Session 1, 2026-12-19).
+- `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt` — /opt/repo2 files,
+  `compose -p repo2 ps`, health, POST 201 id 1 / 401 without key, listener 127.0.0.1:8001,
+  tunnel 200, public IP:8001 unreachable, production unchanged (2026-12-19).
 
 ---
 
@@ -173,6 +196,21 @@ key remains planned for a *new* provider; the owned server uses `id_ed25519`.
 - [x] Configure the Hetzner **cost alert** in Console → Usage (`console.hetzner.com/usage`)
       — per-project email alert, not a hard cap; evidence
       `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png` (2026-12-19).
+
+### Isolated Repo2 stack — owned-server path (2026-12-19)
+
+- [x] `/opt/repo2` populated: `docker-compose.yml` (project `repo2`), `schema.sql`,
+      `README.md`, `.env` (**chmod 600**, fresh random DB password + API key, never
+      printed, `IMAGE_TAG=0fe49d99`).
+- [x] `docker compose -p repo2 up -d` → `repo2-app-1` + `repo2-db-1` **(healthy)**; own
+      network `repo2_default`, own volume `repo2_postgres_data`.
+- [x] App published only on **`127.0.0.1:8001:8000`** (loopback); DB internal only.
+- [x] Verification: `/health` → `{"status":"ok","database":"ok"}`; `POST
+      /api/deployments` with key → **201** (deployment **id 1**, `0fe49d99`, prod,
+      success); without key → **401**; public `IP:8001` unreachable; SSH tunnel
+      `localhost:8001/health` → 200.
+- [x] Production untouched: 5 `caja-chica-bot-*` containers unchanged, 80/443 still
+      Caddy, `cajachicacr.com/health` healthy. Evidence: `screenshots/stage-10/session-2/`.
 
 ### Session 2 — The `infra/` module
 

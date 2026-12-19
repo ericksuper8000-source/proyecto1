@@ -1,0 +1,73 @@
+Stage 10 — Session 2 (owned-server path): Repo2 isolated Compose stack in /opt/repo2
+Date: 2026-12-19T17:51Z
+Followed the local Hetzner guide process: Phase 0 preflight, Option A (SSH tunnel),
+isolation (own directory, Compose project, network and volume). Secrets never printed.
+
+=== Phase 0 — read-only preflight (before creating anything) ===
+hostname: ubuntu-4gb-fsn1-1
+disk /: 38G size, 26G available (28% used)
+mem: 3.7Gi total, 2.5Gi available
+public listeners: 22 (sshd), 80 + 443 (caddy); no 8001
+production: 5 caja-chica-bot-* containers Up (app healthy), health
+  https://cajachicacr.com/health -> {"redis":"ok","celery":"ok","status":"healthy"}
+/opt/repo2: empty directory (root:root, drwxr-xr-x)
+
+=== Files in /opt/repo2 ===
+-rw------- 1 root root  312 .env              (chmod 600, root:root; secrets never shown)
+-rw-r--r-- 1 root root 2093 README.md          (ops notes, placeholders only, no IP)
+-rw-r--r-- 1 root root 1575 docker-compose.yml (name: repo2; image erickdev8/mi-app:${IMAGE_TAG};
+                                               ports "127.0.0.1:8001:8000"; postgres:16 internal;
+                                               volume postgres_data; schema.sql mounted ro)
+-rw-r--r-- 1 root root  865 schema.sql         (copied from repo; applied only on an empty volume)
+
+.env (6 lines, generated on the server with openssl rand; never printed/committed):
+  POSTGRES_USER=deploy
+  POSTGRES_PASSWORD=<redacted, random 48 hex>
+  POSTGRES_DB=deploy_journal
+  DATABASE_URL=<redacted>
+  API_KEY=<redacted, random 64 hex>
+  IMAGE_TAG=0fe49d99
+
+=== Deploy ===
+docker compose -p repo2 config --quiet  -> OK
+docker compose -p repo2 pull app        -> Image erickdev8/mi-app:0fe49d99 Pulled
+docker compose -p repo2 up -d           -> Network repo2_default Created
+                                           Container repo2-db-1 Started (healthy)
+                                           Container repo2-app-1 Started
+docker compose -p repo2 ps:
+NAME          IMAGE                       STATUS                        PORTS
+repo2-app-1   erickdev8/mi-app:0fe49d99   Up (healthy)                  127.0.0.1:8001->8000/tcp
+repo2-db-1    postgres:16                 Up (healthy)                  5432/tcp
+
+=== Functional verification (from the server) ===
+GET  http://127.0.0.1:8001/health          -> {"status":"ok","database":"ok"}   (HTTP 200)
+GET  http://127.0.0.1:8001/               -> HTTP 200
+GET  http://127.0.0.1:8001/api/deployments -> []  (before the write test)
+POST http://127.0.0.1:8001/api/deployments (X-API-Key) -> HTTP 201
+  {"id":1,"version":"0fe49d99","environment_id":2,"environment_name":"prod",
+   "status":"success","message":"first isolated deploy in /opt/repo2 (127.0.0.1:8001)",
+   "deployed_by":"erick","created_at":"2026-12-19T17:51:02.702266"}
+GET  /api/deployments -> [id 1 shown]
+GET  /api/stats -> total_deployments 1, success_rate 100.0, prod 1, dev 0
+POST valid payload without X-API-Key -> HTTP 401 (unauthorized)
+
+=== Isolation / exposure verification ===
+ss -tlnp (8001) -> LISTEN 127.0.0.1:8001 (docker-proxy) only; NOT 0.0.0.0
+From the PC: curl http://<public-ip>:8001/health -> connection failed (curl exit 7),
+  expected: loopback-only binding + firewall allows only 22/80/443.
+SSH tunnel test from the PC: ssh -L 8001:127.0.0.1:8001 root@<server> -N
+  curl http://localhost:8001/health -> {"status":"ok","database":"ok"} HTTP 200
+Own network: repo2_default (not caja-chica-bot_internal)
+Own volume:  repo2_postgres_data (not reused from production)
+All containers after deploy:
+  repo2-app-1 | Up (healthy) | 127.0.0.1:8001->8000/tcp
+  repo2-db-1  | Up (healthy) | 5432/tcp
+  caja-chica-bot-{worker,beat,app,caddy,redis}-1 | unchanged (Up 5 weeks / 3 months)
+  80/443 still owned by caja-chica-bot-caddy-1
+Production health after deploy: {"redis":"ok","celery":"ok","status":"healthy"}
+Nothing under /opt/caja-chica-bot, its Caddyfile or .env.production was touched.
+
+=== Summary ===
+Repo2 (Deploy Journal) runs isolated in /opt/repo2 as Compose project "repo2",
+image erickdev8/mi-app:0fe49d99, reachable only via 127.0.0.1:8001 (private SSH tunnel).
+First deployment recorded in its own journal: id 1, environment prod, status success.

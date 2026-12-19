@@ -50,9 +50,10 @@ stages — it tells you exactly where the project is and what to do next.
   `/docs` screenshot `10-openapi-docs.png`, compose/image/health/POST/manifest/CI
   logs 01–12). Mentor Questions reference answers recorded in the stage document.
   **Next:** Phase 10 — VPS Provisioning with Terraform + cloud-init: **Session 0
-  complete 2026-12-19** (owned Hetzner verified, theory closed, `infra/` adopted with a
-  clean `plan`); Session 1 complete (quotas + Hetzner Usage cost alert); next: isolated
-  Repo2 Compose in `/opt/repo2` at `127.0.0.1:8001`.
+  closed, Session 1 complete, Repo2 isolated stack deployed 2026-12-19** (owned Hetzner
+  adopted in Terraform, quotas + Usage cost alert, `/opt/repo2` project `repo2` on
+  `127.0.0.1:8001`, healthy, journal id 1); next: Stage 11 Session 1 read-only Linux
+  baseline (owned-server adaptation).
 - **Progress 2026-12-19 (Phase 10 Session 0, complete):** provider gate resolved to
   the **owned Hetzner server** — CX23, 2 vCPU / 4 GB RAM / 40 GB disk, `x86_64`,
   Ubuntu 26.04.1 LTS, one node, production bot already hosted; verified live by SSH
@@ -76,8 +77,17 @@ stages — it tells you exactly where the project is and what to do next.
   pre-existing, no new billable resource) and Hetzner Usage cost alert set (screenshot
   `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png`). The student
   **deferred the six comprehension answers** until the project is 100 % built.
-  **Next single step:** build the isolated Repo2 Compose project in `/opt/repo2` at
-  `127.0.0.1:8001` (never 80/443 or `/opt/caja-chica-bot`).
+  **Repo2 isolated stack deployed 2026-12-19:** `/opt/repo2` (project `repo2`, own
+  network `repo2_default`, own volume `repo2_postgres_data`, `.env` chmod 600 with fresh
+  server-side secrets) runs `erickdev8/mi-app:0fe49d99` + `postgres:16`, both healthy;
+  published only on `127.0.0.1:8001`; `/health` ok, `POST /api/deployments` with key →
+  201 (journal id 1), without key → 401; public `IP:8001` unreachable, SSH tunnel
+  `localhost:8001/health` → 200; production untouched (5 caja-chica-bot containers, 80/443
+  Caddy, health ok). Evidence:
+  `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`. **Next single step:**
+  Stage 11 Session 1 (owned-server adaptation) — read-only Linux baseline over SSH
+  (unattended-upgrades, users, sshd config, ufw/iptables, Docker apt origin) before
+  changing anything.
   Session 3 **complete** 2026-12-17: 17 unit tests, 13 API tests with
   `TestClient`, a `postgres:16` service container in both CI pipelines with
   5 real-DB integration tests, and the coverage gate (`pytest-cov` ≥ 80 %) at
@@ -85,13 +95,15 @@ stages — it tells you exactly where the project is and what to do next.
   5 skipped; the 5 DB tests run in CI). **Session 5 complete 2026-12-17:**
   `docker compose up -d` → both services `(healthy)`, `curl /health` → 200;
   smoke test passed.
-- **Last completed item:** 2026-12-19 — Phase 10 **Session 0 closed + Session 1
-  complete**: owned Hetzner verified/adopted in Terraform (`infra/`, `import` ID
-  165029892, `plan` = `No changes`), Read-only token confirmed (write → 403), quotas
-  recorded, Hetzner Usage cost alert set; pushed to `develop` + `master` on both remotes
-  and CI green (see Repo state below). Previous 2026-12-18 — Stage 09 **Phase 9
-  COMPLETE**: Session 8 product demo evidence (`e0374c6c` deployed locally via Compose,
-  recorded in the
+- **Last completed item:** 2026-12-19 — **Repo2 isolated stack deployed on the owned
+  server**: `/opt/repo2` project `repo2`, `erickdev8/mi-app:0fe49d99` + `postgres:16`
+  healthy, published only on `127.0.0.1:8001`, journal deployment id 1, production
+  untouched (evidence `screenshots/stage-10/session-2/`). Same day: Phase 10 Session 0
+  closed + Session 1 complete (owned Hetzner adopted in Terraform, `infra/`, `import`
+  ID 165029892, `plan` = `No changes`; Read-only token write → 403; quotas + Hetzner
+  Usage cost alert); integrated and pushed earlier (see Repo state below). Previous
+  2026-12-18 — Stage 09 **Phase 9 COMPLETE**: Session 8 product demo evidence
+  (`e0374c6c` deployed locally via Compose, recorded in the
   journal as deployment id 2, timeline + `/docs` screenshots, Mentor Questions
   recorded, docs/execution-plan/memory synced). Previous 2026-12-18 — Stage 09
   Session 7 **complete**: multi-arch CI (`27c2754`, runs #162 develop + #163 tag
@@ -149,13 +161,19 @@ stages — it tells you exactly where the project is and what to do next.
   `repo2_postgres_data` preserved with deployment id 2; Docker Desktop stopped to
   free RAM). Before the next Docker session: `docker desktop start` → `docker info`
   → `cd C:\Repo2` → `docker compose up -d` → `docker compose ps` →
-  `curl localhost:8000/health` → 200. **Phase 10 Session 0 is closed and Session 1 is
-  complete (2026-12-19):** owned Hetzner verified, Terraform v1.17.2 confirmed, `infra/`
-  adopted (`import` + `plan` = `No changes`), quotas recorded, Hetzner Usage cost alert
-  set (evidence `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png`); next
-  is the isolated Repo2 Compose in `/opt/repo2` at `127.0.0.1:8001`. No billable resource
-  may be created or changed without explicit approval (ADR-0005).
-- **Last session:** 2026-12-18 — Stage 09 Session 8 **complete** (product demo
+  `curl localhost:8000/health` → 200. **Phase 10 Session 0 closed + Session 1 complete +
+  Repo2 isolated stack deployed (2026-12-19):** owned Hetzner verified, Terraform
+  v1.17.2 confirmed, `infra/` adopted (`import` + `plan` = `No changes`), quotas recorded,
+  Hetzner Usage cost alert set; `/opt/repo2` project `repo2` runs
+  `erickdev8/mi-app:0fe49d99` + `postgres:16` healthy on `127.0.0.1:8001` only (own
+  network/volume; first journal id 1; evidence
+  `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`); next is Stage 11
+  Session 1 read-only Linux baseline. No billable resource may be created or changed
+  without explicit approval (ADR-0005).
+- **Last session:** 2026-12-19 — Phase 10 Session 0 closed, Session 1 complete, Repo2
+  isolated stack deployed in `/opt/repo2` (see progress above; evidence
+  `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`). Previous 2026-12-18 —
+  Stage 09 Session 8 **complete** (product demo
   evidence): Compose `IMAGE_TAG` support (`docker-compose.yml`, `.env.example`);
   `e0374c6c` pulled from Docker Hub and run locally; `/health` 200; `POST
   /api/deployments` → 201 id 2; list/detail/stats/timeline show the row; `/docs`
@@ -228,6 +246,10 @@ stages — it tells you exactly where the project is and what to do next.
   `develop` + `master` the same way; `develop`/`master` content parity restored, both
   remotes at the same SHAs. The Desktop presentation `Mapa DevOps de un HTML a
   Kubernetes.pptx` gained 4 FUNDAMENTOS slides (30 → 34) — local file, not in the repo.
+- **2026-12-19 local-only follow-up (not pushed yet):** the Repo2 isolated stack
+  deployment (`/opt/repo2`, `127.0.0.1:8001`) docs + evidence are committed on `develop`
+  only — the student asked to hold the push. Local `develop` is ahead of both remotes;
+  `master` and both remotes stay at `0fe49d9` until the next push is requested.
 
 ---
 
@@ -246,7 +268,7 @@ stages — it tells you exactly where the project is and what to do next.
 | Docker | ☒ Active (multi-arch `amd64`+`arm64` images, Compose app+PostgreSQL, 3 registries) |
 | CD simulation | ☒ Active (local Compose deploy of published image + journal write-back; Watchtower retired for product stack) |
 | SSH | ✅ Complete (Phase 8) |
-| VPS + IaC | 🔄 In progress (Phase 10 Session 0 complete: owned Hetzner adopted in Terraform `infra/`; clean `plan`, read-only token, `prevent_destroy`) |
+| VPS + IaC | 🔄 In progress (Phase 10 Session 0 closed + Session 1 complete: owned Hetzner adopted in Terraform `infra/`; clean `plan`, read-only token, `prevent_destroy`; repo2 isolated stack healthy in `/opt/repo2` on `127.0.0.1:8001`) |
 | Observability | ⬜ Planned (Phase 14 — ADR-0011) |
 | Backups | ⬜ Planned (Phase 13) |
 | Kubernetes/GitOps lab | ⬜ Planned (Phase 16 post-core stretch — ADR-0019; Minikube → Hetzner k3s) |
@@ -550,6 +572,12 @@ for a new provider; the **owned Hetzner server** is reached with the existing
       in Console → Usage (`console.hetzner.com/usage`; notification, not a hard cap);
       evidence `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png`.
       → **Session 1 complete.**
+- [x] **Repo2 isolated stack in `/opt/repo2` (owned-server path, 2026-12-19):** Compose
+      project `repo2` (own network `repo2_default`, own volume `repo2_postgres_data`,
+      `.env` 600 with fresh secrets); `erickdev8/mi-app:0fe49d99` + `postgres:16` healthy;
+      only `127.0.0.1:8001:8000`; `/health` ok; POST with key → 201 (journal id 1), no key
+      → 401; public `IP:8001` unreachable, SSH tunnel 200; production untouched.
+      Evidence: `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`.
 - [ ] Generate VPS key pair `id_ed25519_vps`; add to `~/.ssh/config` as `mi-vps` — only
       for a *new* provider; owned server uses existing `id_ed25519` (not needed now)
 - [x] **Session 2 — `infra/` module (owned-server path, 2026-12-19):** provider + instance
@@ -563,10 +591,11 @@ for a new provider; the **owned Hetzner server** is reached with the existing
       delete the VM hosting `caja-chica-bot`); isolated lab / Oracle fallback only.
 - [ ] Document + evidence + update state
 
-**Status:** 🔄 In progress — Session 0 closed and Session 1 complete 2026-12-19 (owned
-Hetzner verified and adopted; Read-only token rejects writes; quotas recorded; Hetzner
-Usage cost alert set with screenshot evidence). Next: isolated Repo2 Compose in
-`/opt/repo2` at `127.0.0.1:8001`.
+**Status:** 🔄 In progress — Session 0 closed, Session 1 complete and Repo2 isolated
+stack deployed 2026-12-19 (owned Hetzner adopted in Terraform; Read-only token rejects
+writes; quotas + Hetzner Usage cost alert; `/opt/repo2` project `repo2` healthy on
+`127.0.0.1:8001`, journal id 1, production untouched). Next: Stage 11 Session 1 read-only
+Linux baseline (owned-server adaptation).
 
 ---
 

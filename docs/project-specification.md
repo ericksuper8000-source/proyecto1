@@ -142,10 +142,12 @@ The next phase is **Phase 10 — VPS Provisioning with Terraform + cloud-init**.
 What remains to be built from here (route v2.1, 2026-10-29):
 
 - A VPS managed **from code** (Terraform + cloud-init), sized from the product:
-  Stage 10 Session 0 **complete 2026-12-19** — owned Hetzner server verified (`x86_64`,
-  Ubuntu 26.04.1 LTS, 2 vCPU / 4 GB / 40 GB, one node) and **adopted** in `infra/`
-  (`import` ID 165029892, `plan` = `No changes`; Read-only token + `prevent_destroy`,
-  Terraform v1.17.2); next: cloud-init/budget (Session 1) and the isolated Repo2 stack
+  Stage 10 Session 0 closed and Session 1 complete (2026-12-19) — owned Hetzner server
+  verified (`x86_64`, Ubuntu 26.04.1 LTS, 2 vCPU / 4 GB / 40 GB, one node), **adopted**
+  in `infra/` (`import` ID 165029892, `plan` = `No changes`; Read-only token +
+  `prevent_destroy`, Terraform v1.17.2), quotas + Usage cost alert set; **Repo2 isolated
+  stack deployed** in `/opt/repo2` (project `repo2`, `127.0.0.1:8001` + SSH tunnel,
+  image `0fe49d99`, journal id 1, production untouched); next: Linux baseline/Ansible
 - Linux administration + Ansible bootstrap
 - Deployment through the pipeline (immutable tag → CD over SSH → healthcheck → rollback)
 - Production hardening: Nginx, HTTPS, persistence, logs, backups + restore drill

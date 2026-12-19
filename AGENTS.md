@@ -53,8 +53,10 @@ the **product-first principle** (ADR-0016). The route:
   resolved 2026-12-19 — owned Hetzner chosen (CX23, 2 vCPU / 4 GB / 40 GB, `x86_64`,
   Ubuntu 26.04.1 LTS, one node, verified live). Stage 10 Session 0 ✅ complete 2026-12-19:
   Terraform v1.17.2 verified, `infra/` adopts the server (`import` ID 165029892, `plan`
-  = `No changes`, Read-only API token in gitignored `.env`, `prevent_destroy`); pending:
-  student verification answers + optional write-rejection check. GitLab public/private
+  = `No changes`, Read-only API token in gitignored `.env`, `prevent_destroy`; write
+  rejected 403). Repo2 isolated stack deployed in `/opt/repo2` (project `repo2`,
+  `127.0.0.1:8001`, image `0fe49d99`, journal id 1, production untouched). Pending:
+  student verification answers (deferred until the project is finished). GitLab public/private
   (ADR-0014), secret scopes/rotation (ADR-0013/0015).
 
 ---

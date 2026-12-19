@@ -79,6 +79,53 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-19 — Repo2 isolated stack deployed on the owned server (`/opt/repo2`, 127.0.0.1:8001)
+
+**Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10
+Session 2 (owned-server path) — **isolated Repo2 deployment**. Work on `develop` only;
+**no push to `github`/`gitlab`** (student asked to hold it); no secret shown.
+
+**What was done (following the local Hetzner guide, option A — SSH tunnel):**
+- Phase 0 read-only preflight: production healthy (`cajachicacr.com/health` ok), 2.5 GiB
+  RAM / 26 GB disk free, only 22/80/443 public, `/opt/repo2` empty.
+- Files created in `/opt/repo2` (own directory; nothing in `/opt/caja-chica-bot` touched):
+  `docker-compose.yml` (`name: repo2`; app `erickdev8/mi-app:${IMAGE_TAG}`; port
+  **`127.0.0.1:8001:8000`**; `postgres:16` internal only; own volume `postgres_data`;
+  `schema.sql` mounted into initdb; `depends_on` healthy), `schema.sql` (copy of repo),
+  `README.md` (ops notes, placeholders, no IP), `.env` (**chmod 600**, root:root; fresh
+  random `POSTGRES_PASSWORD` + `API_KEY` generated server-side with `openssl rand`; never
+  printed; `IMAGE_TAG=0fe49d99`).
+- Deploy: `docker compose -p repo2 config --quiet` OK → `pull app` (image
+  `erickdev8/mi-app:0fe49d99`, immutable SHA tag) → `up -d` → network
+  **`repo2_default`**, volume **`repo2_postgres_data`**, containers **`repo2-db-1`** and
+  **`repo2-app-1`** both **(healthy)**.
+- Verification: `GET 127.0.0.1:8001/health` → `{"status":"ok","database":"ok"}`; `GET /`
+  → 200; `GET /api/deployments` → `[]`; `POST /api/deployments` with `X-API-Key` → **201**
+  (deployment **id 1**, version `0fe49d99`, environment `prod`, status `success`,
+  message "first isolated deploy in /opt/repo2 (127.0.0.1:8001)"); POST valid payload
+  **without key → 401**; `/api/stats` reflects 1/100 %. Listener only
+  **`127.0.0.1:8001`** (`ss -tlnp`), never `0.0.0.0`.
+- Isolation / exposure check from the PC: public `IP:8001/health` → curl exit 7 (no
+  answer); SSH tunnel `ssh -L 8001:127.0.0.1:8001 root@<server> -N` →
+  `http://localhost:8001/health` → **HTTP 200**. Production: 5 `caja-chica-bot-*`
+  containers unchanged, 80/443 still Caddy, `cajachicacr.com/health` healthy.
+- Evidence: `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`.
+
+**Decisions made:** option A (private `127.0.0.1:8001` + SSH tunnel), image pinned to
+immutable tag `0fe49d99`, fresh server-side secrets in `/opt/repo2/.env` (600), own
+Compose project/network/volume; 80/443/Caddy/production untouched; no new billable
+resource (ADR-0005).
+
+**Next single step:** Stage 11 Session 1 (owned-server adaptation) — read-only Linux
+baseline over SSH (unattended-upgrades, users, sshd config, ufw/iptables, Docker apt
+origin) before changing anything; then the Ansible bootstrap, scoped so production is
+never disrupted.
+
+**Commit / push:** local docs commit on `develop` only; **no external push** (held per
+student instruction).
+
+---
+
 ## 2026-12-19 — Repo integration: develop + master pushed to both remotes, CI green, image published
 
 **Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10

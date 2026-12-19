@@ -12,7 +12,7 @@
 |---|---|---|---|
 | 08 | [SSH & Remote Connections](stage-08-ssh-remote-connection.md) | 8 | ✅ Complete (2026-08-25) |
 | 09 | [Deploy Journal: product, FastAPI, PostgreSQL & CI/CD v2](stage-09-deploy-journal.md) | 9 | ✅ Complete (2026-12-18 — Sessions 1–8; demo loop recorded as deployment id 2) |
-| 10 | [VPS Provisioning with Terraform + cloud-init](stage-10-vps-provisioning.md) | 10 | 🔄 Current — Session 0 complete (owned Hetzner adopted in Terraform; clean `plan`) |
+| 10 | [VPS Provisioning with Terraform + cloud-init](stage-10-vps-provisioning.md) | 10 | 🔄 Current — Session 0 closed + Session 1 complete + Repo2 isolated stack deployed (`/opt/repo2`, `127.0.0.1:8001`) |
 | 11 | [Linux Administration + Ansible](stage-11-linux-admin-ansible.md) | 11 | ⬜ Pending (route v2.1) |
 | 12 | [Deployment: immutable tag, CD, rollback](stage-12-deployment-cd-rollback.md) | 12 | ⬜ Pending (route v2.1) |
 | 13 | [Hardening: Nginx, HTTPS, backups](stage-13-hardening-https-backups.md) | 13 | ⬜ Pending (route v2.1) |
