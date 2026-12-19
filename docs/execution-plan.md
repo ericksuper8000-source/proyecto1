@@ -313,9 +313,13 @@ stages — it tells you exactly where the project is and what to do next.
   healthy, journal **id 3**, production untouched; evidence
   `screenshots/stage-10/session-2/03-repo2-redeploy-1a1f0c55.txt`). Then UFW + reboot
   closing Stage 11 (evidence `screenshots/stage-11/session-2/02-ufw-and-reboot.txt`).
-  Remote state: `develop` = `master` = `1a1f0c5` on `github` + `gitlab`. Local
-  `develop` is ahead by 3 local-only commits (deploy docs `d54bd7f`, Stage 11 close-out
-  `afed8d8`, and this status-refresh docs commit) — no push yet (student asked to wait).
+  Pushed 2026-12-19: `d54bd7f` (deploy docs), `afed8d8` (UFW + reboot / Stage 11
+  close-out) and `9d94ffd` (status refresh) → `develop` on `github` + `gitlab`; GitHub
+  Actions run **#176** (`50530027737`, develop `9d94ffd9`) = **success**
+  (lint/test/security/docker; smoke-test skipped); multi-arch image
+  `erickdev8/mi-app:9d94ffd9` published. `master` fast-forwarded to `9d94ffd` and pushed
+  to both remotes. This traceability docs commit is pushed to `develop` + `master` the
+  same way.
 
 ---
 
