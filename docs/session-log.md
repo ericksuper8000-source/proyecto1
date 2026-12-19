@@ -113,8 +113,9 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 `X-API-Key` storage; Black 88 vs Flake8 79/E203/W503 harmony; smoke test vs build;
 arm64 for the ARM VPS path; Trivy/Dependabot/gitleaks/pre-commit roles).
 
-**Commit / push:** docs + Compose `IMAGE_TAG` change on `develop`, merged to
-`master`, pushed to GitHub + GitLab (no new release tag: no product image change).
+**Commit / push:** `933cd27` (Compose `IMAGE_TAG`) + `d631f89` (docs + evidence)
+on `develop`, merged to `master` (`e2a39be`), pushed to GitHub + GitLab (no new
+release tag: no product image change).
 
 **Local state:** stack left running for viewing at `http://localhost:8000/`
 (`docker compose down` preserves the `postgres_data` volume with deployment id 2).
