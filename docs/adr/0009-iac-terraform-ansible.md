@@ -57,3 +57,24 @@ Junior. The zero-cost rule (ADR-0005) stays absolute.
 The server would exist only as long as nobody touches the console; the portfolio would
 lose the artifact interviewers ask about first: "can you create your infrastructure from
 code?"
+
+---
+
+## Implementation note (2026-12-19 — Stage 10 Session 0)
+
+The provider gate was resolved in favour of the **already-owned Hetzner server**
+(ADR-0005/0009 preferred path): CX23, 2 vCPU / 4 GB RAM / 40 GB disk, `x86_64`, Ubuntu
+26.04.1 LTS, one node, with caja-chica-bot already in production. No incremental cost;
+Oracle Always Free remains the fallback. A read-only SSH preflight and the isolated
+`/opt/repo2` directory are recorded in `docs/stages/stage-10-vps-provisioning.md` and
+evidenced in `screenshots/stage-10/session-0/01-hetzner-preflight.txt`.
+
+Terraform CLI was verified installed on 2026-12-19 (`E:\Datos\tools\terraform\terraform.exe`
+→ v1.17.2; `terraform -version`) and ADR-0009/0005/0016 were read in full, closing the
+provider / resource / state / plan / apply / destroy vocabulary (session-log entry).
+**`infra/` was created and the existing server adopted the same day:** one
+`hcloud_server.owned` (`cx23`, `fsn1`, `ubuntu-26.04`) imported by ID 165029892, with
+`prevent_destroy = true`, a **Read-only** API token (gitignored root `.env`) and a final
+`terraform plan` = `No changes` — no second billable VM was created (ADR-0005). Terraform
+continues to manage infrastructure from outside through the provider/API; Ansible still
+handles in-server configuration over SSH in Phase 11.

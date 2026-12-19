@@ -49,9 +49,35 @@ stages — it tells you exactly where the project is and what to do next.
   `screenshots/stage-09/session-8/` (timeline screenshot `06-timeline-page.png`,
   `/docs` screenshot `10-openapi-docs.png`, compose/image/health/POST/manifest/CI
   logs 01–12). Mentor Questions reference answers recorded in the stage document.
-  **Next:** Phase 10 — VPS Provisioning with Terraform + cloud-init, **Session 0
-  decision gate:** verify the owned Hetzner server specs/arch/OS, install Terraform
-  CLI, read ADR-0009/0005.
+  **Next:** Phase 10 — VPS Provisioning with Terraform + cloud-init: **Session 0
+  complete 2026-12-19** (owned Hetzner verified, theory closed, `infra/` adopted with a
+  clean `plan`); Session 1 complete (quotas + Hetzner Usage cost alert); next: isolated
+  Repo2 Compose in `/opt/repo2` at `127.0.0.1:8001`.
+- **Progress 2026-12-19 (Phase 10 Session 0, complete):** provider gate resolved to
+  the **owned Hetzner server** — CX23, 2 vCPU / 4 GB RAM / 40 GB disk, `x86_64`,
+  Ubuntu 26.04.1 LTS, one node, production bot already hosted; verified live by SSH
+  with a read-only preflight ( RAM 2.5 GiB and disk 26 GB free; only 22/80/443 public;
+  `cajachicacr.com/health` healthy). The isolated app directory `/opt/repo2` was
+  created; no production container, port, Caddyfile or secret was touched. Evidence:
+  `screenshots/stage-10/session-0/01-hetzner-preflight.txt`. **Terraform theory closed
+  2026-12-19:** ADR-0009/0005/0016 read in full; CLI verified installed
+  (`E:\Datos\tools\terraform\terraform.exe` → v1.17.2); provider / resource / state /
+  `plan` / `apply` / `destroy` explained (session-log entry). **`infra/` created
+  2026-12-19:** provider pinned, one `hcloud_server` with `prevent_destroy`, imported by
+  ID 165029892; `init`/`validate` clean, `plan` before import showed `+ create` (stopped,
+  no apply), after import `No changes` — server adopted, no billable VM created. Read-only
+  API token (stored only in gitignored root `.env` as `TF_VAR_hcloud_token`) +
+  `prevent_destroy` are the guardrails; state/cache/token ignored. Also today: the
+  Desktop presentation `Mapa DevOps de un HTML a Kubernetes.pptx` gained 4 FUNDAMENTOS
+  slides (slides 5–8; 30 → 34) about `127.0.0.1` vs `0.0.0.0`, published vs internal
+  ports, why 80 + 443, and the SSH tunnel. **Close-out same day:** Read-only token
+  write-rejection verified (`DELETE` → 403; `GET` → 200; evidence 03); Session 1
+  **complete** — quotas recorded (owned Hetzner project, 1 server, $6.49/month
+  pre-existing, no new billable resource) and Hetzner Usage cost alert set (screenshot
+  `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png`). The student
+  **deferred the six comprehension answers** until the project is 100 % built.
+  **Next single step:** build the isolated Repo2 Compose project in `/opt/repo2` at
+  `127.0.0.1:8001` (never 80/443 or `/opt/caja-chica-bot`).
   Session 3 **complete** 2026-12-17: 17 unit tests, 13 API tests with
   `TestClient`, a `postgres:16` service container in both CI pipelines with
   5 real-DB integration tests, and the coverage gate (`pytest-cov` ≥ 80 %) at
@@ -97,10 +123,11 @@ stages — it tells you exactly where the project is and what to do next.
   environment, status, message, author), public timeline, `/health` with DB check,
   writes protected by `X-APIKey`. Stack: Python + FastAPI + PostgreSQL + HTML page.
 - **Pending student decisions (resolve and record in `session-log.md`):**
-  1. **VPS provider** — student confirmed 2026-12-16 he **already owns a Hetzner
-     server** (preferred per ADR-0009: no incremental cost). Still to verify at
-     **Stage 10 Session 0**: specs/arch/OS, existing services, node count/capacity
-     (also feeds the Phase 16 HA-honesty gate, ADR-0019).
+  1. **VPS provider — ✅ RESOLVED 2026-12-19:** the owned Hetzner server is the chosen
+      path (preferred per ADR-0009/0005: no incremental cost). Verified live by SSH:
+      CX23, 2 vCPU / 4 GB RAM / 40 GB disk, `x86_64`, Ubuntu 26.04.1 LTS, one node,
+      production caja-chica-bot already running. Oracle Always Free stays the fallback.
+      The one-node inventory also fixes the Phase 16 HA-honesty outcome (ADR-0019).
   2. **GitLab mirror** — make public with curation (ADR-0014) or stop calling it a
      public mirror (today it is private).
   3. **Secret scopes/rotation** — Docker Hub PAT, GitLab token, journal API key,
@@ -117,9 +144,12 @@ stages — it tells you exactly where the project is and what to do next.
   `repo2_postgres_data` preserved with deployment id 2; Docker Desktop stopped to
   free RAM). Before the next Docker session: `docker desktop start` → `docker info`
   → `cd C:\Repo2` → `docker compose up -d` → `docker compose ps` →
-  `curl localhost:8000/health` → 200. Phase 10 Session 0 starts with the provider
-  decision gate: verify the owned Hetzner server (specs/arch/OS, node count),
-  install Terraform CLI, read ADR-0009/0005.
+  `curl localhost:8000/health` → 200. **Phase 10 Session 0 is closed and Session 1 is
+  complete (2026-12-19):** owned Hetzner verified, Terraform v1.17.2 confirmed, `infra/`
+  adopted (`import` + `plan` = `No changes`), quotas recorded, Hetzner Usage cost alert
+  set (evidence `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png`); next
+  is the isolated Repo2 Compose in `/opt/repo2` at `127.0.0.1:8001`. No billable resource
+  may be created or changed without explicit approval (ADR-0005).
 - **Last session:** 2026-12-18 — Stage 09 Session 8 **complete** (product demo
   evidence): Compose `IMAGE_TAG` support (`docker-compose.yml`, `.env.example`);
   `e0374c6c` pulled from Docker Hub and run locally; `/health` 200; `POST
@@ -178,6 +208,15 @@ stages — it tells you exactly where the project is and what to do next.
   local Compose stack was **stopped at end of day** (`docker compose down`,
   containers/network removed, named volume `repo2_postgres_data` preserved with
   deployment id 2; Docker Desktop stopped).
+- **2026-12-19 local-only update (end of day):** three commits on `develop` only —
+  `0e772d2` (Hetzner inventory + Session 0 progress), `cb35c2c` (Terraform vocabulary +
+  ADR reading gate), `7036188` (`infra/` + owned server adopted, clean `plan`) — plus
+  the end-of-day docs commit `faf2fa4` and the close-out/Session 1 docs commit.
+  **No merge to `master`, no push to `github`/`gitlab`:**
+  local `master` and both remote `master`s remain at `eae9fc2`; both remote `develop`s
+  remain at `ce6ed86` (develop is 3 commits ahead before this docs commit). The Desktop
+  presentation `Mapa DevOps de un HTML a Kubernetes.pptx` also gained 4 FUNDAMENTOS
+  slides (30 → 34) — local file, not in the repo.
 
 ---
 
@@ -196,7 +235,7 @@ stages — it tells you exactly where the project is and what to do next.
 | Docker | ☒ Active (multi-arch `amd64`+`arm64` images, Compose app+PostgreSQL, 3 registries) |
 | CD simulation | ☒ Active (local Compose deploy of published image + journal write-back; Watchtower retired for product stack) |
 | SSH | ✅ Complete (Phase 8) |
-| VPS + IaC | 🔄 Next (Phase 10 — Terraform + cloud-init, Session 0) |
+| VPS + IaC | 🔄 In progress (Phase 10 Session 0 complete: owned Hetzner adopted in Terraform `infra/`; clean `plan`, read-only token, `prevent_destroy`) |
 | Observability | ⬜ Planned (Phase 14 — ADR-0011) |
 | Backups | ⬜ Planned (Phase 13) |
 | Kubernetes/GitOps lab | ⬜ Planned (Phase 16 post-core stretch — ADR-0019; Minikube → Hetzner k3s) |
@@ -472,26 +511,51 @@ Manual console clicks are replaced by `terraform plan/apply` (ADR-0009).
   credit card for identity verification — **no charge**, but a card is required.
 - **If a Hetzner VPS is already owned:** prefer it (no incremental cost, simpler
   Terraform provider). Record the decision in the session log.
+- **✅ Resolved 2026-12-19:** owned Hetzner chosen — CX23, 2 vCPU / 4 GB RAM / 40 GB
+  disk, `x86_64`, Ubuntu 26.04.1 LTS, one node, production bot already hosted. No
+  incremental cost. Oracle remains the fallback. Read-only preflight and `/opt/repo2`
+  isolation recorded in the stage document; evidence in
+  `screenshots/stage-10/session-0/01-hetzner-preflight.txt`.
 
-**SSH key strategy (decided in Stage 08):** third separate key pair `id_ed25519_vps`.
+**SSH key strategy (decided in Stage 08):** third separate key pair `id_ed25519_vps`
+for a new provider; the **owned Hetzner server** is reached with the existing
+`C:\Users\XPC\.ssh\id_ed25519` key (verified 2026-12-19).
 
-- [ ] **Session 0 — decision gate:** read ADR-0009/0005; choose provider; install
-      Terraform CLI; understand provider / state / resources / plan / apply / destroy
-- [ ] **Session 1 — account & quotas:** create the cloud account (Always Free); verify
-      what is free vs trial credits; configure a **budget alert** (free to set); record
-      the live free-tier limits
-- [ ] Generate VPS key pair `id_ed25519_vps`; add to `~/.ssh/config` as `mi-vps`
-- [ ] **Session 2 — `infra/` module:** provider config, network (VCN/subnet, ingress
-      22/80/443), instance (Ubuntu LTS, ARM A1 or x86 per provider), **cloud-init**
-      (user, SSH key, disable password auth, unattended-upgrades), output public IP
-- [ ] `terraform plan` → `terraform apply` → server Running
-- [ ] **Session 3 — first contact (read-only):** `ssh mi-vps` → whoami, os-release,
-      `free -h`, `nproc`, `df -h`, `ip a`; host-key prompt understood (Stage 08)
-- [ ] Reproducibility drill: `terraform destroy` + `terraform apply` again (or a second
-      workspace) to prove the server is code
+- [x] **Session 0 — provider decision (2026-12-19):** owned Hetzner chosen and verified;
+      no billable resource created.
+- [x] **Session 0 — Terraform theory (2026-12-19):** ADR-0009/0005/0016 read in full;
+      CLI verified (`terraform -version` → v1.17.2 at `E:\Datos\tools\terraform\`);
+      provider / resource / state / plan / apply / destroy explained (session-log).
+- [x] **Session 0 — `infra/` adoption (2026-12-19):** provider + resource +
+      `prevent_destroy` + `import` done; `plan` = `No changes` (evidence in
+      `screenshots/stage-10/session-0/02-terraform-adopt.txt`).
+- [x] **Session 0 — close-out (2026-12-19):** Read-only token rejects writes
+      (`DELETE` → 403 `forbidden`, `GET` → 200; evidence 03). Student **deferred** the six
+      comprehension answers until the project is finished (decision 2026-12-19).
+- [x] **Session 1 — account & limits (2026-12-19, owned Hetzner):** no new account —
+      project `caja-chica-bot`; 1 server CX23 #165029892 in `fsn1`; $6.49/month already
+      paid (pre-existing); no new billable resource; Read-only token blocks writes.
+- [x] **Session 1 — cost alert (2026-12-19):** Hetzner per-project email cost alert set
+      in Console → Usage (`console.hetzner.com/usage`; notification, not a hard cap);
+      evidence `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png`.
+      → **Session 1 complete.**
+- [ ] Generate VPS key pair `id_ed25519_vps`; add to `~/.ssh/config` as `mi-vps` — only
+      for a *new* provider; owned server uses existing `id_ed25519` (not needed now)
+- [x] **Session 2 — `infra/` module (owned-server path, 2026-12-19):** provider + instance
+      done by adoption (`infra/`, ID 165029892, `import`, `plan` = `No changes`); network,
+      firewall and cloud-init belong to the pre-existing production server — not modified.
+- [x] **Session 3 — first contact (read-only, 2026-12-19):** preflight evidence 01
+      (`hostname`, `uname -m`, `/etc/os-release`, `nproc`, `free -h`, `df -h`, `ss -tlnp`,
+      `docker ps`, `curl /health`).
+- [ ] **NOT on the owned server — reproducibility drill:** `terraform destroy` +
+      `terraform apply` is blocked by `prevent_destroy = true` and forbidden here (would
+      delete the VM hosting `caja-chica-bot`); isolated lab / Oracle fallback only.
 - [ ] Document + evidence + update state
 
-**Status:** ⬜ Pending
+**Status:** 🔄 In progress — Session 0 closed and Session 1 complete 2026-12-19 (owned
+Hetzner verified and adopted; Read-only token rejects writes; quotas recorded; Hetzner
+Usage cost alert set with screenshot evidence). Next: isolated Repo2 Compose in
+`/opt/repo2` at `127.0.0.1:8001`.
 
 ---
 

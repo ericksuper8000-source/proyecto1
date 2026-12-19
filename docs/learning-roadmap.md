@@ -180,9 +180,23 @@ the phase is **not** complete — regardless of how many checkboxes are ticked.
 
 ## Phase 10 — VPS Provisioning with Terraform + cloud-init
 
-- [ ] I can explain the difference between a local computer and a cloud VPS.
-- [ ] I can explain what Terraform is for, what a provider/state/resource are, and what
-  `plan`, `apply` and `destroy` each do.
+- [x] I can explain the difference between a local computer and a cloud VPS (2026-12-19).
+- [x] I can explain that Terraform manages infrastructure **from outside** through the
+  provider/API, while Ansible configures the server **from inside** over SSH (2026-12-19).
+- [x] I can explain published vs internal container ports and why `127.0.0.1:8001` is not
+  reachable as `IP:8001`; `0.0.0.0` means all interfaces, including the street (2026-12-19).
+- [x] I can explain why the public proxy listens on both 80 and 443 (HTTP→HTTPS redirect +
+  Let's Encrypt renewal), and why HTTPS can be free while paid certs sell identity/support
+  (2026-12-19).
+- [x] I can explain what Terraform is for: provider (API translator, not SSH), resource
+  (declared object), state (`tfstate` map to real IDs), `plan` (read-only diff), `apply`
+  (executes) and `destroy` (removes state + real object) — explained 2026-12-19;
+  verification answers **deferred by decision 2026-12-19** (finish the project first,
+  comprehension review afterwards; six Qs in `session-log.md`).
+- [x] I can explain how Terraform **adopts** an existing server without creating a new
+  one (`terraform import` by ID, then `plan` = `No changes`) and why a Read-only API token
+  + `prevent_destroy` protect production; secrets live in a gitignored `.env`, never in
+  the repo (2026-12-19).
 - [ ] I can explain how the product's stack (app + DB + Nginx + monitoring) determines
   the server size and the free-tier choice (ADR-0016).
 - [ ] I can explain what cloud-init does at first boot and why the SSH key goes there.

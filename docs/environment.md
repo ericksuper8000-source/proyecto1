@@ -4,7 +4,14 @@
 **Objective:** Document the local environment where the project lives, so every stage can
 assume a verified baseline instead of unknown state.
 
-**Last verified:** 2026-12-18 (Session 8): Docker 29.9.3 + Compose v5.7.1 running the
+**Last verified:** 2026-12-19 (Phase 10 Session 0): owned Hetzner server inventoried
+live by SSH — `ubuntu-4gb-fsn1-1`, CX23, 2 vCPU / 4 GB RAM / 40 GB disk, `x86_64`,
+Ubuntu 26.04.1 LTS, one node; 2.5 GiB RAM and 26 GB disk free; only 22/80/443 public;
+production caja-chica-bot healthy; isolated `/opt/repo2` created. Provider gate resolved
+to this owned server (no incremental cost). Terraform CLI verified installed 2026-12-19:
+`E:\Datos\tools\terraform\terraform.exe` → v1.17.2 (`terraform -version`); `infra/` created
+and the owned server adopted (`import` ID 165029892; `plan` = `No changes`).
+Previous verification 2026-12-18 (Session 8): Docker 29.9.3 + Compose v5.7.1 running the
 published `erickdev8/mi-app:e0374c6c` locally with PostgreSQL 16; Buildx/QEMU
 multi-arch used in CI; Trivy v0.77.0 and gitleaks v8.30.1 verified locally; pre-commit
 4.7.0 pinned in `requirements-dev.txt`. Minikube 1.39.0, kubectl client 1.36.1,
@@ -49,7 +56,7 @@ curated, or stop calling it a public mirror).
 | kubectl (client 1.36.1) | Kubernetes CLI (ships with Docker Desktop) |
 | Helm (4.3.2) | Chart packaging for the Phase 16 lab |
 | Git Bash | Git CLI and command convenience |
-| Terraform CLI (planned, Phase 10) | Provision the VPS from code — free (ADR-0009) |
+| Terraform CLI v1.17.2 (`E:\Datos\tools\terraform\terraform.exe`, verified 2026-12-19) | Provision the VPS from code — free (ADR-0009) |
 | Ansible (planned, Phase 11) | Reproducible server bootstrap — free (ADR-0009) |
 
 > Verify with: `git --version`, `python --version`, `docker --version`,
@@ -61,6 +68,8 @@ curated, or stop calling it a public mirror).
 |---|---|
 | `C:\Repo2` | **The real repository** — code + pipelines + all project files. Lives here. |
 | `E:\Datos\IA\CICD - Project` | **Memory/planning folder** — documentation, session log, execution plan. Kept in sync with `C:\Repo2`. (Historically `C:\Users\XPC\Desktop\CICD - Project` — moved to `E:\Datos\IA\` on 2026-09-08) |
+| `C:\Users\XPC\Desktop\HETZNER - GUIA DE CONEXION Y DESPLIEGUE SEGURO.md` | Local, non-secret guide: owned Hetzner connection, production `caja-chica-bot` inventory, safe hosting process (isolated dir/tunnel). Read 2026-12-19; not committed (Desktop). |
+| `C:\Users\XPC\Desktop\Mapa DevOps de un HTML a Kubernetes.pptx` | Local reference presentation (13.33×7.5, 30 → 34 slides). 2026-12-19: 4 FUNDAMENTOS slides added (slides 5–8) on ports/internet: `127.0.0.1` vs `0.0.0.0`, published vs internal, why 80 + 443, SSH tunnel. Not committed (Desktop). |
 | `C:\Users\XPC\Desktop\Linux VPS -BORRADOR` | Reference project (Linux DevOps Labs) — structure inspiration only. |
 | `C:\Users\XPC\Desktop\Portafolio` | Personal portfolio materials. |
 
@@ -83,6 +92,7 @@ C:\Repo2\
 ├── app\                      # Deploy Journal app (main.py, schemas.py, templates/)
 ├── Dockerfile                 # Deploy Journal image (digest-pinned base, non-root)
 ├── docker-compose.yml         # Local app (image ${IMAGE_TAG:-local}) + PostgreSQL stack
+├── infra\                     # Terraform: provider hcloud + adopted server (Stage 10)
 ├── pyproject.toml             # Black/Ruff/Mypy config
 ├── requirements.txt          # Runtime dependencies (pinned)
 ├── requirements-dev.txt      # Dev dependencies (pinned)
@@ -105,11 +115,36 @@ Remotes: `github` (https://github.com/ericksuper8000-source/proyecto1.git) and
 | Docker Hub | `erickdev8` / image `mi-app` | Registry 1 |
 | GHCR | `ghcr.io/ericksuper8000-source/mi-app` | Registry 2 |
 | GitLab Container Registry | `registry.gitlab.com/ericksuper80-group/repo2` | Registry 3 |
-| Hetzner (owned, confirmed 2026-12-16) | existing server (specs/node count verified at Stage 10/16 gates) | VPS |
+| Hetzner (owned, confirmed 2026-12-16, **verified 2026-12-19**) | `caja-chica-bot` project · `ubuntu-4gb-fsn1-1` · CX23 · 2 vCPU / 4 GB / 40 GB · `x86_64` · Ubuntu 26.04.1 LTS · 1 node | VPS (chosen path, zero incremental cost) |
 | PostgreSQL | official `postgres:16` image, multi-arch (ADR-0017) | Database |
 | DuckDNS / sslip.io / nip.io (planned) | free hostname (ADR-0005) | HTTPS in Phase 13 |
 | Telegram Bot API (planned) | free alert channel (ADR-0011) | Alerts in Phase 14 |
 | Cloudflare R2 / Google Drive (planned) | free off-site backup target (ADR-0005) | Backups in Phase 13 |
+
+## Owned Hetzner Server (verified 2026-12-19)
+
+Read-only inventory (evidence: `screenshots/stage-10/session-0/01-hetzner-preflight.txt`):
+
+| Item | Value |
+|---|---|
+| Project / server | `caja-chica-bot` / `ubuntu-4gb-fsn1-1` (one server, no second node) |
+| Plan / location | CX23 (#165029892), Falkenstein (fsn1), already paid $6.49/month |
+| Resources | 2 vCPU · 3.7 GiB RAM (2.5 GiB available) · 38 GB disk (26 GB free) · no swap |
+| Architecture / OS | `x86_64` (amd64) · Ubuntu 26.04.1 LTS |
+| Docker tooling | Docker 29.8.0, Compose v5.5.1 (per local guide) |
+| Public ports | 22 (SSH), 80 + 443 (Caddy). App's 8000 and Redis 6379 are internal only |
+| Production stack | `/opt/caja-chica-bot`: app, worker, beat, Caddy, Redis — all healthy; `https://cajachicacr.com/health` → healthy |
+| Access | `ssh root@<public IP>` with `C:\Users\XPC\.ssh\id_ed25519` (key only; IP kept out of repo docs) |
+| Repo2 isolation | `/opt/repo2` created (empty); planned private binding `127.0.0.1:8001` + SSH tunnel; never reuse production ports, network, volumes or secrets |
+| Terraform adoption (`infra/`, 2026-12-19) | `hcloud_server.owned` imported (ID 165029892); `plan` = `No changes`; `prevent_destroy = true`; provider `hetznercloud/hcloud` v1.72.0 (lock committed); Read-only token confirmed (write attempt → HTTP 403, GET → 200) |
+| Local secrets / state (never committed) | root `.env` holds `TF_VAR_hcloud_token` (Read-only token; `.gitignore` line 26); `infra/terraform.tfstate` + `infra/.terraform/` ignored by `infra/.gitignore` |
+
+Rules from the local guide remain in force: no `docker compose down/up`, Caddyfile edit,
+`.env.production` read, `docker system prune -a`, `docker inspect` or `docker compose
+config` on the production stack. Terraform adopted this server; no billable resource
+may be created or changed without explicit approval (ADR-0005).
+
+---
 
 ## Sync Rule
 

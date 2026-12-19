@@ -1,0 +1,14 @@
+# Never commit Terraform state: it can contain resource metadata/secrets.
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+
+# Local provider cache and crash logs.
+.terraform/
+crash.log
+crash.*.log
+
+# Local variable overrides (the real token lives in the root .env, already ignored).
+*.auto.tfvars
+*.tfvars
+!*.tfvars.example

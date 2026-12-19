@@ -79,6 +79,241 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-19 — Session 0 close-out + Session 1 start: comprehension deferred, Read-only token confirmed, quotas recorded
+
+**Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10
+Session 0 **closed**; Session 1 **complete** (cost alert set). `develop` only; no merge to
+`master`, no push to `github`/`gitlab`; no secret shown.
+
+**Decision (student, 2026-12-19):** the six Terraform comprehension answers are **deferred**
+— the student's plan is to finish the project to 100 % first and then review/understand it
+together. Not a blocker for the build; the questions stay in the session-log for later.
+
+**Read-only token write-rejection check (done, safe):**
+- Write attempt: `DELETE /v1/servers/999999999` (nonexistent ID) → **HTTP 403
+  `forbidden`** (permission denied). Nothing existed or was deleted; with a Read & Write
+  token it would have been 404.
+- Read: `GET /v1/servers/165029892` → **HTTP 200** — `ubuntu-4gb-fsn1-1`, `running`,
+  `cx23`. So the token reads but cannot write: guardrail #1 confirmed; `prevent_destroy`
+  is guardrail #2. Evidence: `screenshots/stage-10/session-0/03-token-readonly-check.txt`.
+
+**Session 1 — Account & quotas (adapted to the owned Hetzner path):**
+- No new cloud account or trial: the owned Hetzner project `caja-chica-bot` already exists
+  (Oracle card path not used). Live limits recorded: **1 server** CX23 #165029892 in
+  `fsn1` (2 vCPU / 4 GB / 40 GB, `x86_64`, Ubuntu 26.04.1 LTS), **$6.49/month already
+  paid before this project**; no new billable resource created; Read-only token blocks
+  any write from Terraform.
+- **Budget/cost alert (done):** the student set the per-project email cost alert in
+  **Console → Usage** (`console.hetzner.com/usage`) — a notification, not a hard cap
+  (Hetzner has no usage/cost API). Screenshot moved from Desktop `Usage.png` to
+  `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png`
+  (1085×583 PNG). Session 1 complete.
+
+**Next single step:** build the isolated Repo2 Compose project in `/opt/repo2` bound to
+`127.0.0.1:8001` (never 80/443, never `/opt/caja-chica-bot`).
+
+**Commit / push:** local docs commit on `develop` only; no external push.
+
+---
+
+## 2026-12-19 — End of day: Phase 10 Session 0 complete (owned Hetzner adopted) + presentation update
+
+**Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10
+Session 0 — **complete** (functionally; optional write-rejection check + student's six
+verification answers remain). Whole day on `develop` only: **no merge to `master`, no
+push to `github`/`gitlab`**; no secret shown in chat/docs.
+
+**Today's local commits (develop):**
+
+| Commit | Scope |
+|---|---|
+| `0e772d2` | docs(stage-10): record Hetzner inventory and Session 0 progress — provider gate resolved, read-only SSH preflight, `/opt/repo2` created, 5 concepts (ports/internet), evidence 01 |
+| `cb35c2c` | docs(stage-10): close Terraform vocabulary and ADR reading gate — ADR-0009/0005/0016 read in full, CLI v1.17.2 verified, provider/resource/state/plan/apply/destroy, evidence in session-log |
+| `7036188` | feat(stage-10): adopt owned Hetzner server with Terraform — `infra/`, `import` 165029892, `plan` = `No changes`, evidence 02 |
+| this commit | docs: end-of-day consolidation of the whole 2026-12-19 (this entry + stale-status fixes) |
+
+**Presentation (Desktop, not part of the repo):**
+- `C:\Users\XPC\Desktop\Mapa DevOps de un HTML a Kubernetes.pptx` — added **4 slides** to
+  the FUNDAMENTOS block, right after slide 4 and before "LAS SEIS RUTAS" (now slides 5–8;
+  30 → 34 slides): **127.0.0.1 vs 0.0.0.0**, **Publicado vs interno**, **¿Por qué 80 y 443
+  a la vez?**, **El túnel SSH: una ventana privada**. Same style (colors/Aptos/rounded
+  cards). The original 30 slides and their notes were verified text-identical (nothing
+  deleted); original backup kept in temp (`Mapa DevOps - ORIGINAL (backup).pptx`).
+  Public IP never written in the slides (`root@servidor` placeholder).
+
+**Secrets handling (no value ever shown):**
+- Hetzner Cloud API token created with **Read-only** permission (`Read`, GET only) in the
+  `caja-chica-bot` project. Stored only in `C:\Repo2\.env` as `TF_VAR_hcloud_token=...`
+  (`.env` is gitignored, line 26). Validated: 1 line, marker replaced, 64 alphanumeric
+  chars, no quotes/spaces, not staged. `infra/terraform.tfstate` and `infra/.terraform/`
+  ignored by `infra/.gitignore`. The Read-only token is the first guardrail; the second
+  is `prevent_destroy = true` in `hcloud_server.owned`. A write-rejection test is still
+  optional/pending (not run).
+
+**State at end of day (verified):**
+- `terraform fmt -check` clean; `init` (provider `hetznercloud/hcloud` v1.72.0);
+  `validate` valid; `plan` before import = `+ create` (stopped, **no apply**); `import`
+  → successful; final `plan` = `No changes. Your infrastructure matches the
+  configuration.` No billable VM created; production `caja-chica-bot` untouched.
+- `develop` = `7036188` (plus this docs commit) → **ahead** of `github/develop` and
+  `gitlab/develop` (both still `ce6ed86`). Local `master` and both remote `master`s remain
+  at `eae9fc2` (2026-12-18 state). No push was done.
+- Memory folder `E:\Datos\IA\CICD - Project` synced; memory-only files preserved.
+
+**Pending for next session (in order):**
+1. Student's own answers to the six Terraform verification questions (session-log,
+   2026-12-19 continuation).
+2. Optional read-only-safe write-rejection check (confirm Hetzner rejects a write with
+   the token) — read-only-safe, no change.
+3. **Stage 10 Session 1:** record budget/quotas, then the isolated Repo2 Compose project in
+   `/opt/repo2` bound to `127.0.0.1:8001` (never 80/443, never `/opt/caja-chica-bot`).
+
+**Never:** `apply` with `+ create` (billable VM), `destroy` on the owned server.
+
+**Commit / push:** local commit on `develop` only; no external push.
+
+---
+
+## 2026-12-19 — Phase 10 Session 0 (continuation 2): `infra/` created, server adopted
+
+**Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10
+Session 0 — **in progress**. Work on `develop` only: no merge to `master`, no push to
+`github`/`gitlab`. No secret shown in chat/docs.
+
+**Work session (single step completed):**
+- The Hetzner Cloud API token was created with **Read-only** permission in the console
+  (GET only; user setup): it can read/import/plan but cannot change or delete anything,
+  so even a wrong `apply` would be rejected by Hetzner. (An actual write-rejection call
+  is still an optional pending check — not run today.) Loaded from the root `.env` as `TF_VAR_hcloud_token`
+  into the process environment only; `.env` is ignored (`.gitignore` line 26),
+  `infra/terraform.tfstate` and `infra/.terraform/` are ignored by `infra/.gitignore`.
+- Created `infra/` with: `versions.tf` (pin `hetznercloud/hcloud` ~> 1.45, provider
+  token from the sensitive variable, `required_version >= 1.5`), `main.tf`
+  (`data "hcloud_server" "owned"` + one `resource "hcloud_server" "owned"` with
+  `prevent_destroy = true` and `ignore_changes` for production-managed attributes),
+  `outputs.tf` (id/name/status read-only), `.gitignore` (state/cache/token never
+  committed).
+- `terraform fmt -check` → clean. `terraform init` → installed provider v1.72.0 and
+  wrote `.terraform.lock.hcl`. `terraform validate` → valid.
+- **First `plan` (before import)** correctly proposed `+ create` — one new billable
+  VM. That was the red flag; **no `apply` was run**.
+- `terraform import hcloud_server.owned 165029892` → successful (writes local state
+  only; does not touch the cloud).
+- **Second `plan` (after import)** → `No changes. Your infrastructure matches the
+  configuration.` Success criterion met: the owned VM is adopted, nothing created or
+  deleted; `caja-chica-bot` untouched.
+- Evidence: `screenshots/stage-10/session-0/02-terraform-adopt.txt` (full outputs,
+  token never printed).
+
+**Decisions made:** the Read-only token is the primary safety net; `prevent_destroy`
+is the second. The `data` source verifies the real server exists before adoption.
+The `ignore_changes` list keeps the production-managed attributes out of `plan`.
+
+**Next single step:** verify the Read-only token really rejects a write (optional
+read-only-safe check), then move to Stage 10 Session 1: budget/quotas record and/or
+define the isolated Repo2 Compose project in `/opt/repo2` at `127.0.0.1:8001` —
+still no 80/443, never touching `/opt/caja-chica-bot`. The six student verification
+answers from the previous entry also remain pending.
+
+**Commit / push:** local commit on `develop` only; no external push.
+
+---
+
+## 2026-12-19 — Phase 10 Session 0 (continuation): Terraform vocabulary closed
+
+**Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10
+Session 0 (provider decision gate) — **in progress**. Work on `develop` only: no merge to
+`master`, no push to `github`/`gitlab`.
+
+**Review (six Terraform terms, v4 cycle — read from ADR-0009, ADR-0005, ADR-0016 in full):**
+
+| # | Concept | Canonical explanation / analogy | Connection | Comprehension check + verification Q&A | Verdict |
+|---|---|---|---|---|---|
+| 1 | Provider | Plugin that translates HCL into calls to the provider's **API**. Terraform acts **from outside**: it never SSHes into the machine to create it. Translator between your recipe (HCL) and the company's control panel. | ADR-0009 split: Terraform → Hetzner Cloud API; Ansible → inside over SSH in Phase 11. Chosen provider: `hetznercloud/hcloud`. | "¿Terraform entra por SSH?" → No: habla con la API; el 22 es para administrar/Ansible. Q: "Si el proveedor es Hetzner, ¿con qué habla Terraform?" → con la API de Hetzner Cloud, no con el puerto 22. | 📖 Explained — student verification pending |
+| 2 | Resource | An object Terraform manages, declared in HCL (`resource "hcloud_server" "repo2" {...}`). The block describes the **desired** object; the real one may already exist. The form describes the piece; the state is the receipt. | ADR-0005/0009: to adopt the owned server we declare a resource and use `terraform import`, not `apply` creating a second VM. | "¿Declarar un resource crea el servidor?" → No, solo lo describe; quien actúa es `apply`. Q: "¿Cómo adoptamos el servidor que ya existe sin crear otro?" → `terraform import` vincula el resource al ID real. | 📖 Explained — student verification pending |
+| 3 | State | `terraform.tfstate`: Terraform's memory, the map between HCL resource names and real provider IDs. Without it Terraform does not know the server exists. Local JSON; normally not committed (IDs, team setups use a remote backend). The receipts folder. | `import` writes the owned server into state; that is why `plan` afterwards should say "no changes" if HCL matches reality. | "¿Si borro el state, Terraform sabe que el servidor existe?" → No: deja de gestionarlo (no lo borra). Q: "¿Si state y realidad difieren?" → `plan` propone update/replace. | 📖 Explained — student verification pending |
+| 4 | `plan` | Read-only dry run: compares HCL + state vs reality through the API and prints a diff (`+ create`, `~ update`, `- destroy`). Changes nothing, costs nothing. Check the map before moving furniture. | ADR-0005 gate: never `apply` without reviewing `plan`; this is how we prove no second billable VM appears. | "¿`plan` modifica algo?" → No. Q: "¿Qué dice `plan` si el resource importado coincide con la realidad?" → "No changes". | 📖 Explained — student verification pending |
+| 5 | `apply` | Executes the plan: makes API calls until reality matches the desired state. Creates/updates/deletes. This is where a new billable VM would appear if we got it wrong. Actually moving the furniture. | On the owned server, after `import`, `apply` should be a no-op; any `+ create` is a red flag to stop. | "¿`apply` es automáticamente reversible?" → No: se confía en revisar `plan` y en el state. Q: "¿Cuándo podríamos crear una VM cobrable por error?" → si `apply` ve un resource que no está en el state (sin importar). | 📖 Explained — student verification pending |
+| 6 | `destroy` | Removes the resource from state and asks the provider to delete the **real** object. Returning the keys and cancelling the service. | ADR-0005: **not** part of this project's happy path on the owned server — deleting that resource could delete the VM hosting caja-chica-bot. Practice `destroy` only in an isolated lab, never on the owned server. | "¿Vamos a correr `destroy` sobre el servidor de Hetzner?" → No. Q: "¿Qué borra `destroy`: el state o el recurso real?" → ambos. | 📖 Explained — student verification pending |
+
+**Work session (today's single step completed):**
+- Read ADR-0009 (IaC split), ADR-0005 (zero cost) and ADR-0016 (product-first) **in full**.
+  Key chain: product first → stack → infra sized from the product; Terraform manages from
+  outside via API, Ansible configures inside via SSH; $0 incremental cost is absolute.
+- Verified Terraform CLI already installed locally:
+  `E:\Datos\tools\terraform\terraform.exe` → `Terraform v1.17.2 on windows_amd64`
+  (upstream announces 1.17.3; not installed — no need, no cost). `terraform -version`
+  checked. No `infra/` directory exists yet.
+- Closed the vocabulary: provider / resource / state / `plan` / `apply` / `destroy` as
+  tabled above. Terraform is installed; the pending mental step is the student's own
+  verification answers (the Q column), not more reading.
+
+**Decisions made:** none new — this step only closed the Session 0 theory gate. The
+`infra/` module must still **adopt** the server (`terraform import`, then `plan` = no
+changes) and must never create a second billable VM (ADR-0005).
+
+**Next single step:** writing `infra/`: pin the `hetznercloud/hcloud` provider plus one
+`resource "hcloud_server"` for the owned server, import it by ID, and verify `terraform
+plan` shows **no changes** before doing anything else. No `apply` that creates, no
+`destroy` on the production server.
+
+**Commit / push:** local documentation commit on `develop` only; no external push.
+
+---
+
+## 2026-12-19 — Phase 10 Session 0 (in progress): owned Hetzner verified, provider gate resolved
+
+**Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10
+Session 0 (provider decision gate) — **in progress**, not complete. Work stayed on
+`develop` and in local files only: no merge to `master`, no push to `github`/`gitlab`.
+
+**Review (concepts explained one at a time, v4 cycle):**
+
+| # | Concept | Canonical explanation / analogy | Connection | Comprehension check + student question | Verification Q&A | Verdict |
+|---|---|---|---|---|---|---|
+| 1 | Terraform vs Ansible | Terraform is IaC **from outside**: it talks to the provider/API, not into the machine; Ansible is configuration **from inside** over SSH. Building-block analogy: Terraform prepares the plot, Ansible furnishes the house. | ADR-0009 split; avoids buying a second server. | "So Terraform adopts/manages the existing server as code?" → yes, and `plan` is shown before `apply`; no billable change without approval (ADR-0005). | Q: "Does Terraform SSH into the server?" → No, it talks to Hetzner; Ansible enters via SSH later. | ✅ Solid (student restated it correctly) |
+| 2 | Published vs internal container ports · `127.0.0.1` vs `0.0.0.0` | IP = building number, port = extension. `127.0.0.1` answers only calls born inside; `0.0.0.0` answers calls from inside and from the street. `0.0.0.0:80->80/tcp` is published; bare `8000/tcp` is internal. | Explains why Caddy is the only public entry and why Repo2 will use `127.0.0.1:8001`. | "Would `167.233.75.207:8001` reach the app?" → No: nothing listens there from outside, and the firewall only allows 22/80/443. | Q: "If Caddy were on `127.0.0.1:80`, who could reach it?" → Only processes inside the server, e.g. `curl` over SSH or an SSH tunnel. | ✅ Solid (student corrected his own assumption) |
+| 3 | Why Caddy listens on 80 **and** 443 | 80 = HTTP (redirect + Let's Encrypt HTTP-01 renewal), 443 = HTTPS with the padlock. Same program, two doors; Nginx does the same explicitly, Caddy automates it. | Production bot uses Caddy, not Nginx; ports 80/443 must not be reused. | "Is assigning two ports to the public proxy normal?" → Yes, it is the de facto web standard. | Q: "Why keep 80 open if everything is HTTPS?" → Redirect + certificate renewal. | ✅ Solid |
+| 4 | Free HTTPS vs paid certificates | HTTPS is the protocol; the expiring item is the **certificate**. Let's Encrypt gives free domain-validated certs (90-day, auto-renewed); paid OV/EV or managed support is what hosts sell. | Caddy already renews `cajachicacr.com` at $0; ADR-0005 stays intact. | "Was I sold a cat for a hare for years?" → Nuanced: before 2016 it was genuinely paid; today many hosts sell convenience, not encryption. | Q: "What still legitimately costs money?" → Identity-verifying certs and managed installation/support. | ✅ Solid |
+| 5 | SSH tunnel as a private window | SSH (22) is the technician's door; `-L 8001:127.0.0.1:8001` carries a connection from the PC's `localhost:8001` through 22 to the server's internal 8001. The app does not listen on 22. | Planned private access for Repo2 (option A of the local Hetzner guide). | "Does Repo2 connect to port 22?" → No; we use 22 to administer, the app listens on 8001. | Q: "What do you open in the browser?" → `http://localhost:8001`, not the public IP. | ✅ Solid |
+
+**Work session (today's build):**
+- Confirmed SSH access from this PC to the owned Hetzner server with the existing
+  `C:\Users\XPC\.ssh\id_ed25519` key (`ssh -o BatchMode=yes ... "echo OK; hostname; whoami"`
+  → `OK / ubuntu-4gb-fsn1-1 / root`). Read the local guide
+  `C:\Users\XPC\Desktop\HETZNER - GUIA DE CONEXION Y DESPLIEGUE SEGURO.md` (no secrets in it)
+  and the Desktop transcription `Imagen3.odt` of the Hetzner dashboard screenshot
+  (`Imagen.png` could not be read directly by the model; the transcription was used).
+- Dashboard facts: project `caja-chica-bot`, server `ubuntu-4gb-fsn1-1`, plan **CX23**
+  (#165029892), 2 vCPU / 4 GB RAM / 40 GB disk, Falkenstein (fsn1), IPv4 + IPv6,
+  $6.49/month already being paid, **one** server, no extra resource created.
+- Read-only live preflight over SSH: `uname -m` → `x86_64`; `/etc/os-release` →
+  Ubuntu **26.04.1 LTS**; `nproc` → 2; `free -h` → 3.7 GiB total / **2.5 GiB available**;
+  `df -h /` → 38 GB / **26 GB free**; `docker ps` → 5 healthy `caja-chica-bot-*`
+  containers (app, worker, beat, Caddy, Redis); `ss -tlnp` → only 22, 80, 443 public
+  (plus local 53); `curl https://cajachicacr.com/health` → `{"redis":"ok","celery":"ok","status":"healthy"}`.
+- **Decision resolved:** the owned Hetzner server is the Phase 10 provider path
+  (ADR-0005/0009: no incremental cost). Oracle Always Free remains the fallback.
+  Single-node inventory also fixes the Phase 16 HA-honesty outcome (ADR-0019).
+- **Only server change:** created the isolated app directory `/opt/repo2`
+  (`mkdir -p /opt/repo2`; verified empty). Nothing in `/opt/caja-chica-bot`,
+  no Caddyfile, `.env.production`, volume, network or port was touched.
+- Evidence: `screenshots/stage-10/session-0/01-hetzner-preflight.txt` (full output,
+  public IP intentionally omitted from repo docs).
+
+**Decisions made:** Hetzner = chosen provider; no new billable resource without explicit
+student approval; Repo2 will be isolated in `/opt/repo2`, initially private via a tunnel
+(`127.0.0.1:8001`), never publishing 80/443.
+
+**Next single step (Session 0 continues):** install the free Terraform CLI
+(`terraform -version`) and read ADR-0009/0005 before writing `infra/`. Terraform must
+**adopt** the existing server; it must not create a second billable VM.
+
+**Commit / push:** local documentation commit on `develop` only, as requested — no
+external push, no merge to `master`.
+
+---
+
 ## 2026-12-18 — End of day: local stack stopped, Docker Desktop stopped
 
 **Phase / Stage:** Phase 9 complete (Stage 09 closed after Session 8) · end-of-day cleanup.

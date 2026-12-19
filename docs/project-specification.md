@@ -141,8 +141,11 @@ The next phase is **Phase 10 — VPS Provisioning with Terraform + cloud-init**.
 
 What remains to be built from here (route v2.1, 2026-10-29):
 
-- A VPS provisioned **from code** (Terraform + cloud-init), sized from the product,
-  starting with the Stage 10 Session 0 provider decision gate (owned Hetzner server)
+- A VPS managed **from code** (Terraform + cloud-init), sized from the product:
+  Stage 10 Session 0 **complete 2026-12-19** — owned Hetzner server verified (`x86_64`,
+  Ubuntu 26.04.1 LTS, 2 vCPU / 4 GB / 40 GB, one node) and **adopted** in `infra/`
+  (`import` ID 165029892, `plan` = `No changes`; Read-only token + `prevent_destroy`,
+  Terraform v1.17.2); next: cloud-init/budget (Session 1) and the isolated Repo2 stack
 - Linux administration + Ansible bootstrap
 - Deployment through the pipeline (immutable tag → CD over SSH → healthcheck → rollback)
 - Production hardening: Nginx, HTTPS, persistence, logs, backups + restore drill
@@ -162,14 +165,16 @@ Current infrastructure:
 - Python 3.11
 - Docker Desktop (Engine + Compose)
 - Minikube + kubectl + Helm installed locally (verified 2026-12-16; used by the Phase 16 lab)
-- An owned Hetzner server (preferred VPS path per ADR-0009; specs/node-count verified at Stage 10/16 gates)
+- An owned Hetzner server (preferred VPS path per ADR-0009; verified 2026-12-19: CX23,
+  2 vCPU / 4 GB / 40 GB, `x86_64`, Ubuntu 26.04.1 LTS, one node — feeds the Stage 16 HA gate)
 - Repositories on GitHub (`proyecto1`) and GitLab (`repo2`), mirrored
 - Three container registries (Docker Hub, GHCR, GitLab Container Registry)
 
 Future infrastructure (all free — ADR-0005):
 
-- Owned Hetzner server (preferred, confirmed 2026-12-16; Oracle Always Free fallback)
-  provisioned with Terraform + cloud-init
+- Owned Hetzner server (preferred; confirmed 2026-12-16, inventoried 2026-12-19;
+  Oracle Always Free fallback) to be **adopted** with Terraform + cloud-init — no new
+  billable VM without explicit approval (ADR-0005)
 - Ansible for server bootstrap
 - PostgreSQL as the database service
 - Nginx + Let's Encrypt with a free hostname (DuckDNS / sslip.io / nip.io)

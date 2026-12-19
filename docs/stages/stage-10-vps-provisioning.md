@@ -2,7 +2,10 @@
 
 > **Phase:** Phase 10 — VPS Provisioning (route v2.1, sized from the product)
 > **Estimated duration:** 3–4 sessions
-> **Status:** 🔄 Current — next (Session 0 provider decision gate: verify owned Hetzner server specs/arch/OS, install Terraform CLI)
+> **Status:** 🔄 Current — Session 0 **closed** and Session 1 **complete (2026-12-19)**:
+> owned Hetzner verified by SSH and adopted in Terraform (`infra/`, read-only token,
+> `prevent_destroy`, clean `plan`; write rejected 403); quotas recorded; Hetzner Usage
+> cost alert set (screenshot evidence). Next: isolated Repo2 Compose in `/opt/repo2`.
 > **Prerequisites:** Stage 09 complete (Deploy Journal built, tested, containerized and
 > published). ADR-0009 (IaC), ADR-0005 (zero cost), ADR-0010 (multi-arch),
 > ADR-0016 (product-first: the product's stack sizes the server).
@@ -39,48 +42,171 @@ needs (no more, no less)."* Clicking through a console is not an answer.
 
 ## Pre-flight
 
-- [ ] Stage 09 complete (product + images published).
-- [ ] ADR-0009 read; provider decision made (Oracle vs owned Hetzner) and logged.
-- [ ] A card available for Oracle identity verification (no charge) — or Hetzner path.
-- [ ] Terraform CLI installed locally (free).
-- [ ] Zero-cost rule understood: **nothing that can generate a bill** (ADR-0005).
+- [x] Stage 09 complete (product + images published, 2026-12-18).
+- [x] Provider decision made and logged (2026-12-19): **owned Hetzner**, no incremental
+      cost (ADR-0005/0009). Oracle card verification is not needed on this path.
+- [x] ADR-0009 + ADR-0005 + ADR-0016 read in full during Session 0 (2026-12-19).
+- [x] Terraform CLI verified locally (free): `terraform -version` → v1.17.2.
+- [x] Zero-cost rule understood: **nothing that can generate a bill** (ADR-0005);
+      no billable resource created — the existing server was adopted, not recreated.
+
+---
+
+## Session 0 progress — 2026-12-19
+
+### Provider gate resolved: owned Hetzner (zero incremental cost)
+
+| Fact | Verified value | Source |
+|---|---|---|
+| Hetzner project / server | `caja-chica-bot` / `ubuntu-4gb-fsn1-1` | Dashboard transcription on Desktop (`Imagen3.odt`) |
+| Plan / location | CX23 (#165029892) · Falkenstein (fsn1) | Dashboard transcription |
+| CPU / RAM / disk | 2 vCPU · 4 GB (3.7 GiB shown) / 40 GB (26 GB free) | `nproc`, `free -h`, `df -h /` |
+| Architecture | **`x86_64` (amd64)** | `uname -m` |
+| OS | **Ubuntu 26.04.1 LTS** (kernel 7.0.0-30-generic per local guide) | `cat /etc/os-release` |
+| Docker / Compose | 29.8.0 / v5.5.1 per local guide | Local Hetzner guide |
+| Node count | **1 server** — no real inter-server HA (ADR-0019) | Dashboard (`3 resources`) |
+| Public networking | IPv4 + IPv6; ports **22, 80, 443** only | `ss -tlnp` |
+| Existing production | `/opt/caja-chica-bot`; containers app, worker, beat, Caddy, Redis; internal 8000/6379; Caddy owns 80/443 | `docker ps`, local guide |
+| Health | `https://cajachicacr.com/health` → `{"redis":"ok","celery":"ok","status":"healthy"}` | `curl -fsS` |
+| Access key | `C:\Users\XPC\.ssh\id_ed25519` (already authorized; no password) | `ssh -o BatchMode=yes` |
+
+The public IP is intentionally **not** recorded in repo docs; it lives in the local guide
+`C:\Users\XPC\Desktop\HETZNER - GUIA DE CONEXION Y DESPLIEGUE SEGURO.md` (no secrets there).
+The `id_ed25519_vps` key remains planned for a *new* provider; this owned server uses the
+existing key.
+
+### Only server change made
+
+- `mkdir -p /opt/repo2` → isolated, empty directory for the Repo2 app. Nothing under
+  `/opt/caja-chica-bot` was modified: no compose down/up, no Caddyfile edit, no
+  `.env.production` read, no published port added, no volume/network reused.
+- Planned exposure for Repo2: private `127.0.0.1:8001` + SSH tunnel (option A of the
+  local guide), never 80/443.
+
+### Concepts clarified with the student (2026-12-19)
+
+- Terraform manages infrastructure **from outside** through the provider/API; Ansible
+  configures **from inside** over SSH. `plan` is shown before `apply` (ADR-0009).
+- `127.0.0.1` = calls born inside the server; `0.0.0.0` = all interfaces including the
+  street. `IP:8001` cannot reach a service bound only to `127.0.0.1:8001` (and the
+  firewall allows only 22/80/443 anyway).
+- Caddy listens on both 80 and 443: 80 redirects HTTP→HTTPS and answers the Let's
+  Encrypt renewal challenge; 443 serves HTTPS. Nginx would do the same explicitly.
+- Free HTTPS = Let's Encrypt domain-validated certificates (90-day, auto-renewed);
+  paid certificates/managed installs sell identity verification and convenience.
+- SSH (22) is the technician door, not the app port; a tunnel transports
+  `localhost:8001` → server `127.0.0.1:8001` through 22.
+
+### Terraform adoption (2026-12-19)
+
+`infra/` now holds the versioned IaC for the owned server (adopted, **not** recreated):
+
+| File | Role |
+|---|---|
+| `infra/versions.tf` | `required_version >= 1.5`, pins `hetznercloud/hcloud ~> 1.45`, `hcloud_token` variable (`sensitive`, from `TF_VAR_hcloud_token`) |
+| `infra/main.tf` | `data "hcloud_server" "owned"` (id 165029892) + `resource "hcloud_server" "owned"` (`cx23`, `fsn1`, `ubuntu-26.04`) with `prevent_destroy = true` and `ignore_changes` for production-managed attributes |
+| `infra/outputs.tf` | read-only outputs: `owned_server_id`, `owned_server_name`, `owned_server_status` |
+| `infra/.gitignore` | `*.tfstate*`, `.terraform/`, local `*.tfvars` never committed |
+| `infra/.terraform.lock.hcl` | provider lock (v1.72.0) committed |
+
+Flow: `fmt -check` clean → `init` (provider v1.72.0) → `validate` valid → `plan` before
+import = `+ create` (red flag, **no apply**) → `import hcloud_server.owned 165029892` →
+`plan` = `No changes. Your infrastructure matches the configuration.` Two guardrails:
+the API token is **Read-only** (GET only) and `prevent_destroy = true`. Token lives only
+in gitignored root `.env`; state and provider cache stay local. The `id_ed25519_vps`
+key remains planned for a *new* provider; the owned server uses `id_ed25519`.
+
+### Session 1 — Account & quotas (owned Hetzner path, 2026-12-19)
+
+- **Account:** already owned — Hetzner project `caja-chica-bot` (no new account, no Oracle
+  card/trial path).
+- **Live limits recorded:** 1 server CX23 #165029892 in `fsn1` (2 vCPU / 4 GB / 40 GB,
+  `x86_64`, Ubuntu 26.04.1 LTS), **$6.49/month already paid before this project**; no new
+  billable resource; Read-only API token blocks any write (verified 403).
+- **Budget/cost alert (done):** student set the Hetzner per-project email cost alert in
+  **Console → Usage** (`console.hetzner.com/usage`). Email-only notification, not a hard
+  cap; no API for usage/costs. Evidence:
+  `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png` (moved from Desktop
+  `Usage.png`; 1085×583 PNG).
+- **Comprehension check:** the student deferred the six verification answers until the
+  project is 100 % built (decision 2026-12-19); questions remain in `session-log.md`.
+
+### Evidence
+
+- `screenshots/stage-10/session-0/01-hetzner-preflight.txt` — full read-only output and
+  the `/opt/repo2` verification.
+- `screenshots/stage-10/session-0/02-terraform-adopt.txt` — fmt/init/validate, pre-import
+  plan, import, post-import plan = `No changes` (token never printed).
+- `screenshots/stage-10/session-0/03-token-readonly-check.txt` — Read-only token: write
+  attempt `DELETE` → HTTP 403 `forbidden`; `GET` server → HTTP 200 `running`.
+- `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png` — Hetzner Console
+  Usage cost alert set for the `caja-chica-bot` project (Session 1, 2026-12-19).
+
+---
 
 ## Checklist
 
 ### Session 0 — Decision gate & Terraform
 
-- [ ] Read ADR-0009 + ADR-0005 + ADR-0016; decide provider; record decision + reason
-- [ ] Install Terraform CLI; verify `terraform -version`
-- [ ] Explain: provider / state / resource / plan / apply / destroy
+- [x] Decide provider + record reason (2026-12-19): **owned Hetzner**, zero incremental
+      cost; inventory in the progress section above and in `session-log.md`.
+- [x] Read ADR-0009 + ADR-0005 + ADR-0016 **in full** (2026-12-19).
+- [x] Terraform CLI verified: `E:\Datos\tools\terraform\terraform.exe` → v1.17.2
+      (`terraform -version`; upstream 1.17.3 available, no need to install).
+- [x] Explain provider / resource / state / plan / apply / destroy (canonical analogies,
+      connections and verification Qs in `docs/session-log.md`, 2026-12-19 continuation).
+      **Student verification deferred** by decision 2026-12-19 (finish the project first;
+      comprehension review afterwards).
+- [x] **Session 0 completion (2026-12-19):** `infra/` created with pinned provider, one
+      `hcloud_server` (`prevent_destroy`, `ignore_changes`), read-only API token from root
+      `.env`; `init`/`validate` clean; `import` by ID 165029892; final `plan` =
+      `No changes`. Evidence: `screenshots/stage-10/session-0/02-terraform-adopt.txt`.
+- [x] Read-only token write-rejection check: `DELETE` → HTTP 403 `forbidden`; `GET` →
+      HTTP 200 `running` (evidence 03). Session 0 fully closed.
 
 ### Session 1 — Account & quotas
 
-- [ ] Create the cloud account (Always Free — or log into owned Hetzner)
-- [ ] Understand "Always Free" vs trial credits; record live limits
-- [ ] Configure a **budget alert** (Oracle $0 threshold / Hetzner project limit) —
-      evidence screenshot
+- [x] Account: owned Hetzner project `caja-chica-bot` (already logged in; no new account
+      or Oracle trial needed — 2026-12-19).
+- [x] Live limits recorded: 1 server CX23 #165029892 in `fsn1`, $6.49/month already paid
+      (pre-existing), no new billable resource; Read-only token blocks writes.
+- [x] Configure the Hetzner **cost alert** in Console → Usage (`console.hetzner.com/usage`)
+      — per-project email alert, not a hard cap; evidence
+      `screenshots/stage-10/session-1/01-hetzner-usage-cost-alert.png` (2026-12-19).
 
 ### Session 2 — The `infra/` module
 
-- [ ] `infra/main.tf`: provider configuration
-- [ ] Network: VCN/subnet (Oracle) or network/firewall (Hetzner): ingress 22/80/443
-- [ ] Instance: Ubuntu LTS; shape sized from the product stack (A1.Flex ARM on Oracle)
-- [ ] **cloud-init** user-data: `ubuntu` user, `id_ed25519_vps.pub`, disable password
-      auth, unattended-upgrades
-- [ ] Outputs: public IP
-- [ ] `terraform plan` (review) → `terraform apply` → server Running
+> **Owned-server path note (2026-12-19):** these two sessions were written for a *new* VM
+> (Oracle default). On the owned Hetzner server: provider + instance are **done by
+> adoption** (`infra/`, ID 165029892, `import`, `plan` = `No changes`); network, firewall
+> and cloud-init belong to the pre-existing production server and are **not modified**.
+> The `destroy` → `apply` reproducibility drill is **NOT executed here** — `prevent_destroy
+> = true` blocks it and it would delete the VM hosting `caja-chica-bot`; only an isolated
+> lab / Oracle fallback may run it.
+
+- [x] `infra/main.tf`: provider configuration + adopted `hcloud_server.owned` (2026-12-19)
+- [x] Instance: existing Ubuntu 26.04.1 LTS `cx23` verified and imported (no new VM)
+- [x] Outputs: id/name/status (public IP intentionally kept out of repo docs)
+- [x] `terraform plan` (review) → `No changes` (no `apply` needed; adoption, not creation)
+- [ ] Network firewall / cloud-init items: pre-existing production config — verify
+      read-only only, never re-run or modify (Out of scope for the owned server)
+- [ ] `unattended-upgrades`: check read-only over SSH (pending)
 
 ### Session 3 — First contact (read-only) + reproducibility drill
 
-- [ ] `ssh mi-vps` works (alias in `~/.ssh/config`)
-- [ ] Observe: `whoami`, `cat /etc/os-release`, `free -h`, `nproc`, `df -h`, `ip a`
-- [ ] Reproducibility drill: `terraform destroy` → `terraform apply`
-- [ ] Verify `unattended-upgrades` active (cloud-init did its job)
+- [x] First contact read-only already done in preflight evidence 01: `hostname`,
+      `uname -m`, `/etc/os-release`, `nproc`, `free -h`, `df -h`, `ss -tlnp`, `docker ps`,
+      `curl /health` (2026-12-19)
+- [ ] `ssh mi-vps` alias: only for a *new* provider; the owned server uses existing
+      `C:\Users\XPC\.ssh\id_ed25519`
+- [ ] Reproducibility drill: **NOT on the owned server** (`prevent_destroy = true`; would
+      delete the VM hosting caja-chica-bot) — isolated lab / Oracle fallback only
 
 ### Close-out
 
 - [ ] Mentor Questions answered in the Report
-- [ ] Evidence in `screenshots/stage-10/` (plan/apply output, budget alert, ssh login)
+- [x] Session 0 partial evidence: `screenshots/stage-10/session-0/01-hetzner-preflight.txt`.
+      Still pending: plan/apply output, budget alert, SSH login screenshot.
 - [ ] Session log entry; execution-plan Phase 10 checkboxes + Current Status updated
 - [ ] Memory folder synced to `C:\Repo2`
 

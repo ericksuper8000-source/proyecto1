@@ -1,0 +1,26 @@
+Stage 10 — Session 0 close-out: Read-only API token write-rejection check
+Date: 2026-12-19
+Token: root .env TF_VAR_hcloud_token (Read-only), never printed or committed.
+
+Check 1 — write attempt (safe: nonexistent server ID, nothing to delete):
+  curl -X DELETE -H "Authorization: Bearer <redacted>" \
+       https://api.hetzner.cloud/v1/servers/999999999
+  HTTP 403
+  {
+   "error": {
+    "code": "forbidden",
+    "message": "permission denied",
+    "details": {}
+   }
+  }
+  -> write rejected. A Read & Write token would have returned 404 not_found
+     for the nonexistent ID instead; no resource could be deleted.
+
+Check 2 — read of the real server (GET allowed):
+  curl -H "Authorization: Bearer <redacted>" \
+       https://api.hetzner.cloud/v1/servers/165029892
+  HTTP 200
+  server name: ubuntu-4gb-fsn1-1 · status: running · server_type: cx23
+
+Conclusion: the token reads (200) but cannot write (403) — guardrail #1 confirmed.
+`prevent_destroy = true` remains guardrail #2. Nothing on the server was touched.
