@@ -136,7 +136,7 @@ Read-only inventory (evidence: `screenshots/stage-10/session-0/01-hetzner-prefli
 | Production stack | `/opt/caja-chica-bot`: app, worker, beat, Caddy, Redis — all healthy; `https://cajachicacr.com/health` → healthy |
 | Access | `ssh root@<public IP>` with `C:\Users\XPC\.ssh\id_ed25519` (key only; IP kept out of repo docs) |
 | Repo2 isolation | `/opt/repo2` created (empty); planned private binding `127.0.0.1:8001` + SSH tunnel; never reuse production ports, network, volumes or secrets |
-| Terraform adoption (`infra/`, 2026-12-19) | `hcloud_server.owned` imported (ID 165029892); `plan` = `No changes`; `prevent_destroy = true`; provider `hetznercloud/hcloud` v1.72.0 (lock committed) |
+| Terraform adoption (`infra/`, 2026-12-19) | `hcloud_server.owned` imported (ID 165029892); `plan` = `No changes`; `prevent_destroy = true`; provider `hetznercloud/hcloud` v1.72.0 (lock committed); Read-only token confirmed (write attempt → HTTP 403, GET → 200) |
 | Local secrets / state (never committed) | root `.env` holds `TF_VAR_hcloud_token` (Read-only token; `.gitignore` line 26); `infra/terraform.tfstate` + `infra/.terraform/` ignored by `infra/.gitignore` |
 
 Rules from the local guide remain in force: no `docker compose down/up`, Caddyfile edit,

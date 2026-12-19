@@ -2,9 +2,10 @@
 
 > **Phase:** Phase 10 — VPS Provisioning (route v2.1, sized from the product)
 > **Estimated duration:** 3–4 sessions
-> **Status:** 🔄 Current — Session 0 **complete (2026-12-19)**: owned Hetzner verified by
+> **Status:** 🔄 Current — Session 0 **closed (2026-12-19)**: owned Hetzner verified by
 > SSH and adopted in Terraform (`infra/`, read-only token, `prevent_destroy`, clean
-> `plan`). Next: Session 1 (budget/quotas + isolated Repo2 Compose in `/opt/repo2`).
+> `plan`; write rejected 403). Session 1 **in progress**: quotas recorded, Hetzner Usage
+> cost alert pending student console action. Next: isolated Repo2 Compose in `/opt/repo2`.
 > **Prerequisites:** Stage 09 complete (Deploy Journal built, tested, containerized and
 > published). ADR-0009 (IaC), ADR-0005 (zero cost), ADR-0010 (multi-arch),
 > ADR-0016 (product-first: the product's stack sizes the server).
@@ -115,12 +116,28 @@ the API token is **Read-only** (GET only) and `prevent_destroy = true`. Token li
 in gitignored root `.env`; state and provider cache stay local. The `id_ed25519_vps`
 key remains planned for a *new* provider; the owned server uses `id_ed25519`.
 
+### Session 1 — Account & quotas (owned Hetzner path, 2026-12-19)
+
+- **Account:** already owned — Hetzner project `caja-chica-bot` (no new account, no Oracle
+  card/trial path).
+- **Live limits recorded:** 1 server CX23 #165029892 in `fsn1` (2 vCPU / 4 GB / 40 GB,
+  `x86_64`, Ubuntu 26.04.1 LTS), **$6.49/month already paid before this project**; no new
+  billable resource; Read-only API token blocks any write (verified 403).
+- **Budget/cost alert (pending student console action):** Hetzner per-project email cost
+  alert in **Console → Usage** (`console.hetzner.com/usage`) — click the project's numbers
+  and set a limit. Email-only notification, not a hard cap; no API for usage/costs.
+  Evidence screenshot pending (`screenshots/stage-10/session-1/`).
+- **Comprehension check:** the student deferred the six verification answers until the
+  project is 100 % built (decision 2026-12-19); questions remain in `session-log.md`.
+
 ### Evidence
 
 - `screenshots/stage-10/session-0/01-hetzner-preflight.txt` — full read-only output and
   the `/opt/repo2` verification.
 - `screenshots/stage-10/session-0/02-terraform-adopt.txt` — fmt/init/validate, pre-import
   plan, import, post-import plan = `No changes` (token never printed).
+- `screenshots/stage-10/session-0/03-token-readonly-check.txt` — Read-only token: write
+  attempt `DELETE` → HTTP 403 `forbidden`; `GET` server → HTTP 200 `running`.
 
 ---
 
@@ -135,19 +152,24 @@ key remains planned for a *new* provider; the owned server uses `id_ed25519`.
       (`terraform -version`; upstream 1.17.3 available, no need to install).
 - [x] Explain provider / resource / state / plan / apply / destroy (canonical analogies,
       connections and verification Qs in `docs/session-log.md`, 2026-12-19 continuation).
-      **Pending:** student's own answers to the six verification questions.
+      **Student verification deferred** by decision 2026-12-19 (finish the project first;
+      comprehension review afterwards).
 - [x] **Session 0 completion (2026-12-19):** `infra/` created with pinned provider, one
       `hcloud_server` (`prevent_destroy`, `ignore_changes`), read-only API token from root
       `.env`; `init`/`validate` clean; `import` by ID 165029892; final `plan` =
       `No changes`. Evidence: `screenshots/stage-10/session-0/02-terraform-adopt.txt`.
-      Only the optional write-rejection check and the six student answers remain.
+- [x] Read-only token write-rejection check: `DELETE` → HTTP 403 `forbidden`; `GET` →
+      HTTP 200 `running` (evidence 03). Session 0 fully closed.
 
 ### Session 1 — Account & quotas
 
-- [ ] Create the cloud account (Always Free — or log into owned Hetzner)
-- [ ] Understand "Always Free" vs trial credits; record live limits
-- [ ] Configure a **budget alert** (Oracle $0 threshold / Hetzner project limit) —
-      evidence screenshot
+- [x] Account: owned Hetzner project `caja-chica-bot` (already logged in; no new account
+      or Oracle trial needed — 2026-12-19).
+- [x] Live limits recorded: 1 server CX23 #165029892 in `fsn1`, $6.49/month already paid
+      (pre-existing), no new billable resource; Read-only token blocks writes.
+- [ ] Configure the Hetzner **cost alert** in Console → Usage (`console.hetzner.com/usage`)
+      — per-project email alert, not a hard cap; evidence screenshot pending (student
+      console action).
 
 ### Session 2 — The `infra/` module
 

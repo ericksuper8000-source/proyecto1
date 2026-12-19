@@ -69,9 +69,13 @@ stages — it tells you exactly where the project is and what to do next.
   `prevent_destroy` are the guardrails; state/cache/token ignored. Also today: the
   Desktop presentation `Mapa DevOps de un HTML a Kubernetes.pptx` gained 4 FUNDAMENTOS
   slides (slides 5–8; 30 → 34) about `127.0.0.1` vs `0.0.0.0`, published vs internal
-  ports, why 80 + 443, and the SSH tunnel. **Next single step:** optional read-only-safe
-  write-rejection check, then Stage 10 Session 1 (budget/quotas + isolated Repo2 Compose
-  project in `/opt/repo2` at `127.0.0.1:8001`, never 80/443 or `/opt/caja-chica-bot`).
+  ports, why 80 + 443, and the SSH tunnel. **Close-out same day:** Read-only token
+  write-rejection verified (`DELETE` → 403; `GET` → 200; evidence 03); Session 1 quotas
+  recorded (owned Hetzner project, 1 server, $6.49/month pre-existing, no new billable
+  resource). The student **deferred the six comprehension answers** until the project is
+  100 % built. **Next single step:** set the Hetzner cost alert in Console → Usage
+  (student console action, screenshot evidence), then the isolated Repo2 Compose project
+  in `/opt/repo2` at `127.0.0.1:8001` (never 80/443 or `/opt/caja-chica-bot`).
   Session 3 **complete** 2026-12-17: 17 unit tests, 13 API tests with
   `TestClient`, a `postgres:16` service container in both CI pipelines with
   5 real-DB integration tests, and the coverage gate (`pytest-cov` ≥ 80 %) at
@@ -204,7 +208,8 @@ stages — it tells you exactly where the project is and what to do next.
 - **2026-12-19 local-only update (end of day):** three commits on `develop` only —
   `0e772d2` (Hetzner inventory + Session 0 progress), `cb35c2c` (Terraform vocabulary +
   ADR reading gate), `7036188` (`infra/` + owned server adopted, clean `plan`) — plus
-  this end-of-day docs commit. **No merge to `master`, no push to `github`/`gitlab`:**
+  the end-of-day docs commit `faf2fa4` and the close-out/Session 1 docs commit.
+  **No merge to `master`, no push to `github`/`gitlab`:**
   local `master` and both remote `master`s remain at `eae9fc2`; both remote `develop`s
   remain at `ce6ed86` (develop is 3 commits ahead before this docs commit). The Desktop
   presentation `Mapa DevOps de un HTML a Kubernetes.pptx` also gained 4 FUNDAMENTOS
@@ -521,11 +526,15 @@ for a new provider; the **owned Hetzner server** is reached with the existing
 - [x] **Session 0 — `infra/` adoption (2026-12-19):** provider + resource +
       `prevent_destroy` + `import` done; `plan` = `No changes` (evidence in
       `screenshots/stage-10/session-0/02-terraform-adopt.txt`).
-- [ ] **Session 0 — remaining:** optional read-only write-rejection check; student
-      verification answers to the six Qs in the session-log.
-- [ ] **Session 1 — account & quotas:** create the cloud account (Always Free); verify
-      what is free vs trial credits; configure a **budget alert** (free to set); record
-      the live free-tier limits
+- [x] **Session 0 — close-out (2026-12-19):** Read-only token rejects writes
+      (`DELETE` → 403 `forbidden`, `GET` → 200; evidence 03). Student **deferred** the six
+      comprehension answers until the project is finished (decision 2026-12-19).
+- [x] **Session 1 — account & limits (2026-12-19, owned Hetzner):** no new account —
+      project `caja-chica-bot`; 1 server CX23 #165029892 in `fsn1`; $6.49/month already
+      paid (pre-existing); no new billable resource; Read-only token blocks writes.
+- [ ] **Session 1 — cost alert:** set Hetzner per-project email cost alert in
+      Console → Usage (`console.hetzner.com/usage`) — notification, not a hard cap; save
+      screenshot (`screenshots/stage-10/session-1/`).
 - [ ] Generate VPS key pair `id_ed25519_vps`; add to `~/.ssh/config` as `mi-vps`
 - [ ] **Session 2 — `infra/` module:** provider config, network (VCN/subnet, ingress
       22/80/443), instance (Ubuntu LTS, ARM A1 or x86 per provider), **cloud-init**
@@ -537,9 +546,10 @@ for a new provider; the **owned Hetzner server** is reached with the existing
       workspace) to prove the server is code
 - [ ] Document + evidence + update state
 
-**Status:** 🔄 In progress — Session 0 complete 2026-12-19 (owned Hetzner verified,
-Terraform v1.17.2, `infra/` adopted with clean `plan`; next: Session 1 — budget/quotas
-and isolated Repo2 Compose in `/opt/repo2` at `127.0.0.1:8001`).
+**Status:** 🔄 In progress — Session 0 closed 2026-12-19 (owned Hetzner verified and
+adopted; Read-only token rejects writes). Session 1: quotas recorded; Hetzner Usage cost
+alert pending student console action. Next: isolated Repo2 Compose in `/opt/repo2` at
+`127.0.0.1:8001`.
 
 ---
 

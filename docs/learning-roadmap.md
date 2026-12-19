@@ -190,8 +190,9 @@ the phase is **not** complete — regardless of how many checkboxes are ticked.
   (2026-12-19).
 - [x] I can explain what Terraform is for: provider (API translator, not SSH), resource
   (declared object), state (`tfstate` map to real IDs), `plan` (read-only diff), `apply`
-  (executes) and `destroy` (removes state + real object) — explained 2026-12-19; **my own
-  verification answers still pending** (six Qs in `session-log.md`).
+  (executes) and `destroy` (removes state + real object) — explained 2026-12-19;
+  verification answers **deferred by decision 2026-12-19** (finish the project first,
+  comprehension review afterwards; six Qs in `session-log.md`).
 - [x] I can explain how Terraform **adopts** an existing server without creating a new
   one (`terraform import` by ID, then `plan` = `No changes`) and why a Read-only API token
   + `prevent_destroy` protect production; secrets live in a gitignored `.env`, never in
