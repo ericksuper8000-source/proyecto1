@@ -6,8 +6,8 @@
 > isolated stack deployed (2026-12-19)**: owned Hetzner adopted in Terraform (`infra/`,
 > read-only token, `prevent_destroy`, clean `plan`; write rejected 403); quotas + Usage
 > cost alert set; Repo2 runs in `/opt/repo2` (project `repo2`,
-> `127.0.0.1:8001`, image `0fe49d99`, healthy, first journal entry id 1). Next: Stage 11
-> Session 1 read-only Linux baseline (owned-server adaptation).
+> `127.0.0.1:8001`, image **`59bb6ca2`** redeployed 2026-12-19, healthy, journal entries
+> id 1–2). Next: Stage 11 Session 1 read-only Linux baseline (owned-server adaptation).
 > **Prerequisites:** Stage 09 complete (Deploy Journal built, tested, containerized and
 > published). ADR-0009 (IaC), ADR-0005 (zero cost), ADR-0010 (multi-arch),
 > ADR-0016 (product-first: the product's stack sizes the server).
@@ -141,15 +141,17 @@ secrets → verification):
 | Item | Verified value |
 |---|---|
 | Directory | `/opt/repo2` — `docker-compose.yml`, `schema.sql`, `README.md`, `.env` (mode **600**, root:root) |
-| Compose project | `name: repo2`; images `erickdev8/mi-app:0fe49d99` + `postgres:16` |
+| Compose project | `name: repo2`; images `erickdev8/mi-app:59bb6ca2` (first `0fe49d99`) + `postgres:16` |
 | Containers | `repo2-app-1` **(healthy)** `127.0.0.1:8001->8000/tcp`; `repo2-db-1` **(healthy)** `5432/tcp` internal only |
 | Network / volume | `repo2_default` / `repo2_postgres_data` (own; not production's) |
-| Secrets | fresh random `POSTGRES_PASSWORD` + `API_KEY` generated on the server (`openssl rand`), stored only in `/opt/repo2/.env` (never printed/committed); `IMAGE_TAG=0fe49d99` |
-| Health / API | `GET 127.0.0.1:8001/health` → `{"status":"ok","database":"ok"}`; `GET /` → 200; `POST /api/deployments` with `X-API-Key` → **201** (deployment **id 1**, `0fe49d99`, prod, success); without key → **401** |
+| Secrets | fresh random `POSTGRES_PASSWORD` + `API_KEY` generated on the server (`openssl rand`), stored only in `/opt/repo2/.env` (never printed/committed); `IMAGE_TAG=59bb6ca2` (updated from `0fe49d99` without touching secrets) |
+| Health / API | `GET 127.0.0.1:8001/health` → `{"status":"ok","database":"ok"}`; `GET /` → 200; `POST /api/deployments` with `X-API-Key` → **201** (deployment **id 1** `0fe49d99`; **id 2** `59bb6ca2` after redeploy; prod, success); without key → **401** |
 | Exposure | listener only `127.0.0.1:8001`; public `IP:8001` from the PC → connection failed (curl exit 7); SSH tunnel `localhost:8001/health` → 200 |
 | Production untouched | 5 `caja-chica-bot-*` containers unchanged; 80/443 still Caddy; `cajachicacr.com/health` healthy; `/opt/caja-chica-bot` never touched |
+| Redeploy (2026-12-19) | push develop+master `59bb6ca` → CI run `50521021881` green → image `59bb6ca2` multi-arch → `/opt/repo2` `pull app` + `up -d` → `repo2-app-1` healthy, db stayed up, journal id 2 |
 
-Evidence: `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`.
+Evidence: `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt` and
+`02-repo2-redeploy-59bb6ca.txt`.
 
 ### Evidence
 
@@ -164,6 +166,9 @@ Evidence: `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`.
 - `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt` — /opt/repo2 files,
   `compose -p repo2 ps`, health, POST 201 id 1 / 401 without key, listener 127.0.0.1:8001,
   tunnel 200, public IP:8001 unreachable, production unchanged (2026-12-19).
+- `screenshots/stage-10/session-2/02-repo2-redeploy-59bb6ca.txt` — push develop+master
+  `59bb6ca`, CI run `50521021881` success, image `59bb6ca2` (amd64+arm64), `/opt/repo2`
+  redeploy (healthy), journal id 2, production untouched (2026-12-19).
 
 ---
 
@@ -201,16 +206,17 @@ Evidence: `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`.
 
 - [x] `/opt/repo2` populated: `docker-compose.yml` (project `repo2`), `schema.sql`,
       `README.md`, `.env` (**chmod 600**, fresh random DB password + API key, never
-      printed, `IMAGE_TAG=0fe49d99`).
+      printed, `IMAGE_TAG=59bb6ca2`, previously `0fe49d99`).
 - [x] `docker compose -p repo2 up -d` → `repo2-app-1` + `repo2-db-1` **(healthy)**; own
       network `repo2_default`, own volume `repo2_postgres_data`.
 - [x] App published only on **`127.0.0.1:8001:8000`** (loopback); DB internal only.
 - [x] Verification: `/health` → `{"status":"ok","database":"ok"}`; `POST
-      /api/deployments` with key → **201** (deployment **id 1**, `0fe49d99`, prod,
-      success); without key → **401**; public `IP:8001` unreachable; SSH tunnel
-      `localhost:8001/health` → 200.
+      /api/deployments` with key → **201** (deployment **id 1** `0fe49d99`, then **id 2**
+      `59bb6ca2` after the 2026-12-19 redeploy, prod, success); without key → **401**;
+      public `IP:8001` unreachable; SSH tunnel `localhost:8001/health` → 200.
 - [x] Production untouched: 5 `caja-chica-bot-*` containers unchanged, 80/443 still
-      Caddy, `cajachicacr.com/health` healthy. Evidence: `screenshots/stage-10/session-2/`.
+      Caddy, `cajachicacr.com/health` healthy. Evidence: `screenshots/stage-10/session-2/`
+      (01 first deploy, 02 redeploy `59bb6ca2` after push to develop+master).
 
 ### Session 2 — The `infra/` module
 

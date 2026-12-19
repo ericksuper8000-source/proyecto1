@@ -79,6 +79,35 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-19 — Push + redeploy: develop/master at 59bb6ca, CI green, repo2 updated to 59bb6ca2
+
+**Phase / Stage:** Phase 10 — VPS Provisioning · Stage 10 Session 2 follow-up. Student
+requested: push develop, run tests, deploy, leave code on `develop` + `master`.
+
+- Local tests: `py -3.11 -m pytest -q` → **45 passed, 5 skipped**.
+- `develop` pushed to `github` + `gitlab` (`0fe49d9..59bb6ca`, commits `ea874a4` Repo2
+  isolated stack docs/evidence + `59bb6ca` CURRENT STATUS consolidation). `master`
+  fast-forwarded to `59bb6ca` and pushed to both remotes. Both branches + both remotes at
+  **`59bb6ca`**.
+- GitHub Actions run **`50521021881`** (develop @ `59bb6ca2`) = **success** (lint, test,
+  security, docker; smoke-test skipped — no tag). Multi-arch image
+  `erickdev8/mi-app:59bb6ca2` published (Docker Hub: linux/amd64 + linux/arm64).
+- **Deployed on `/opt/repo2`:** `.env` `IMAGE_TAG` `0fe49d99` → `59bb6ca2` (mode 600
+  preserved; secrets never printed); `docker compose -p repo2 config --quiet` OK →
+  `pull app` → `up -d` (only `repo2-app-1` recreated; db stayed up) →
+  `repo2-app-1` **healthy** on `erickdev8/mi-app:59bb6ca2`, `repo2-db-1` healthy,
+  published only on `127.0.0.1:8001`. `GET /health` → `{"status":"ok","database":"ok"}`.
+  Journal: `POST /api/deployments` with `X-API-Key` → **201**, deployment **id 2**
+  (`59bb6ca2`, prod, success). Production untouched (`cajachicacr.com/health` healthy).
+- Evidence: `screenshots/stage-10/session-2/02-repo2-redeploy-59bb6ca.txt`.
+- Traceability docs commit pushed to `develop` + fast-forwarded to `master` the same way
+  (this entry).
+
+**Commit / push:** pushed to `github` + `gitlab` on `develop` and `master` (student
+requested this push).
+
+---
+
 ## 2026-12-19 — Repo2 isolated stack deployed on the owned server (`/opt/repo2`, 127.0.0.1:8001)
 
 **Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10

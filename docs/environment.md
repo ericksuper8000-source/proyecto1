@@ -135,7 +135,7 @@ Read-only inventory (evidence: `screenshots/stage-10/session-0/01-hetzner-prefli
 | Public ports | 22 (SSH), 80 + 443 (Caddy). App's 8000 and Redis 6379 are internal only |
 | Production stack | `/opt/caja-chica-bot`: app, worker, beat, Caddy, Redis — all healthy; `https://cajachicacr.com/health` → healthy |
 | Access | `ssh root@<public IP>` with `C:\Users\XPC\.ssh\id_ed25519` (key only; IP kept out of repo docs) |
-| Repo2 isolation (deployed 2026-12-19) | `/opt/repo2` — Compose project `repo2`, own network `repo2_default`, own volume `repo2_postgres_data`, own `.env` (600, fresh server-side secrets); `erickdev8/mi-app:0fe49d99` + `postgres:16` healthy; bound only `127.0.0.1:8001:8000` + SSH tunnel; first journal entry id 1; evidence `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt` |
+| Repo2 isolation (deployed 2026-12-19) | `/opt/repo2` — Compose project `repo2`, own network `repo2_default`, own volume `repo2_postgres_data`, own `.env` (600, fresh server-side secrets); `erickdev8/mi-app:59bb6ca2` (redeployed from `0fe49d99`) + `postgres:16` healthy; bound only `127.0.0.1:8001:8000` + SSH tunnel; journal entries id 1–2; evidence `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt` + `02-repo2-redeploy-59bb6ca.txt` |
 | Terraform adoption (`infra/`, 2026-12-19) | `hcloud_server.owned` imported (ID 165029892); `plan` = `No changes`; `prevent_destroy = true`; provider `hetznercloud/hcloud` v1.72.0 (lock committed); Read-only token confirmed (write attempt → HTTP 403, GET → 200) |
 | Local secrets / state (never committed) | root `.env` holds `TF_VAR_hcloud_token` (Read-only token; `.gitignore` line 26); `infra/terraform.tfstate` + `infra/.terraform/` ignored by `infra/.gitignore` |
 

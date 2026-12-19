@@ -52,9 +52,10 @@ stages — it tells you exactly where the project is and what to do next.
       billable resource) and Hetzner **Usage cost alert** set.
     - **Repo2 isolated stack deployed** in `/opt/repo2`: Compose project `repo2`, own
       network `repo2_default`, own volume `repo2_postgres_data`, `.env` 600 (fresh
-      server-side secrets), `erickdev8/mi-app:0fe49d99` + `postgres:16` **healthy**;
-      published only on **`127.0.0.1:8001`** (private SSH tunnel); journal entry **id 1**;
-      production `caja-chica-bot` untouched (5 containers, 80/443 Caddy, health ok).
+      server-side secrets), `erickdev8/mi-app:59bb6ca2` (redeployed) + `postgres:16`
+      **healthy**; published only on **`127.0.0.1:8001`** (private SSH tunnel); journal
+      entries **id 1–2**; production `caja-chica-bot` untouched (5 containers, 80/443
+      Caddy, health ok).
     - Evidence: `screenshots/stage-10/session-0/` (01–03), `session-1/` (usage alert),
       `session-2/01-repo2-isolated-compose.txt`.
   - **Next single step:** Stage 11 Session 1 (owned-server adaptation) — read-only Linux
@@ -74,10 +75,12 @@ stages — it tells you exactly where the project is and what to do next.
   slides added to the Desktop presentation; repo integration pushed earlier (develop +
   master + Dependabot #78–80, CI runs `50518215794` and `50518793903` green, images
   `6005873d` and `0fe49d99` multi-arch published).
-- **Last completed item:** 2026-12-19 — **Repo2 isolated stack deployed on the owned
-  server**: `/opt/repo2` project `repo2`, `erickdev8/mi-app:0fe49d99` + `postgres:16`
-  healthy, published only on `127.0.0.1:8001`, journal deployment id 1, production
-  untouched (evidence `screenshots/stage-10/session-2/`). Same day: Phase 10 Session 0
+- **Last completed item:** 2026-12-19 — **develop + master pushed and Repo2 redeployed**:
+  `59bb6ca` on both branches + both remotes, CI run `50521021881` green, image
+  `erickdev8/mi-app:59bb6ca2` (multi-arch) deployed on `/opt/repo2` → `repo2-app-1`
+  healthy, `/health` ok, journal deployment **id 2**, production untouched (evidence
+  `screenshots/stage-10/session-2/02-repo2-redeploy-59bb6ca.txt`). Earlier same day:
+  Repo2 isolated stack first deployed (`0fe49d99`, journal id 1), Phase 10 Session 0
   closed + Session 1 complete (owned Hetzner adopted in Terraform, `infra/`, `import`
   ID 165029892, `plan` = `No changes`; Read-only token write → 403; quotas + Hetzner
   Usage cost alert); integrated and pushed earlier (see Repo state below). Previous
@@ -144,14 +147,16 @@ stages — it tells you exactly where the project is and what to do next.
   Repo2 isolated stack deployed (2026-12-19):** owned Hetzner verified, Terraform
   v1.17.2 confirmed, `infra/` adopted (`import` + `plan` = `No changes`), quotas recorded,
   Hetzner Usage cost alert set; `/opt/repo2` project `repo2` runs
-  `erickdev8/mi-app:0fe49d99` + `postgres:16` healthy on `127.0.0.1:8001` only (own
-  network/volume; first journal id 1; evidence
-  `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`); next is Stage 11
-  Session 1 read-only Linux baseline. No billable resource may be created or changed
-  without explicit approval (ADR-0005).
-- **Last session:** 2026-12-19 — Phase 10 Session 0 closed, Session 1 complete, Repo2
-  isolated stack deployed in `/opt/repo2` (see progress above; evidence
-  `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`). Previous 2026-12-18 —
+  `erickdev8/mi-app:59bb6ca2` (redeployed from 59bb6ca, CI run 50521021881 green) +
+  `postgres:16` healthy on `127.0.0.1:8001` only (own network/volume; journal ids 1–2;
+  evidence `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt` and
+  `02-repo2-redeploy-59bb6ca.txt`); next is Stage 11 Session 1 read-only Linux baseline.
+  No billable resource may be created or changed without explicit approval (ADR-0005).
+- **Last session:** 2026-12-19 — develop + master pushed (`59bb6ca` on both remotes),
+  CI run `50521021881` green, Repo2 redeployed to `59bb6ca2` in `/opt/repo2` (journal id
+  2; evidence `screenshots/stage-10/session-2/02-repo2-redeploy-59bb6ca.txt`). Earlier
+  same day: Phase 10 Session 0 closed, Session 1 complete, Repo2 isolated stack first
+  deployed (`0fe49d99`, journal id 1). Previous 2026-12-18 —
   Stage 09 Session 8 **complete** (product demo
   evidence): Compose `IMAGE_TAG` support (`docker-compose.yml`, `.env.example`);
   `e0374c6c` pulled from Docker Hub and run locally; `/health` 200; `POST
@@ -225,11 +230,17 @@ stages — it tells you exactly where the project is and what to do next.
   `develop` + `master` the same way; `develop`/`master` content parity restored, both
   remotes at the same SHAs. The Desktop presentation `Mapa DevOps de un HTML a
   Kubernetes.pptx` gained 4 FUNDAMENTOS slides (30 → 34) — local file, not in the repo.
-- **2026-12-19 local-only follow-up (not pushed yet):** two commits on `develop` only —
-  `ea874a4` (Repo2 isolated stack `/opt/repo2` docs + evidence) and this
-  status-consolidation docs commit — because the student asked to hold the push. Local
-  `develop` is ahead of both remotes; `master` and both remotes stay at `0fe49d9` until
-  the next push is requested.
+- **2026-12-19 follow-up pushed + deployed:** `ea874a4` (Repo2 isolated stack docs +
+  evidence) and `59bb6ca` (CURRENT STATUS consolidation) pushed to `develop` +
+  fast-forwarded to `master` on both remotes (`0fe49d9..59bb6ca`); tests `py -3.11 -m
+  pytest -q` → 45 passed, 5 skipped. GitHub Actions run `50521021881` (develop
+  `59bb6ca2`) = **success** (lint/test/security/docker; smoke-test skipped) → multi-arch
+  image `erickdev8/mi-app:59bb6ca2` published. **Deployed on `/opt/repo2`:**
+  `IMAGE_TAG=59bb6ca2` (`.env` 600), `pull app` + `up -d` → `repo2-app-1` healthy
+  (recreated), `repo2-db-1` healthy, `/health` ok; journal deployment **id 2**
+  (`59bb6ca2`, prod, success); production untouched. Evidence:
+  `screenshots/stage-10/session-2/02-repo2-redeploy-59bb6ca.txt`. This traceability docs
+  commit is pushed to `develop` + `master` the same way.
 
 ---
 
@@ -554,10 +565,11 @@ for a new provider; the **owned Hetzner server** is reached with the existing
       → **Session 1 complete.**
 - [x] **Repo2 isolated stack in `/opt/repo2` (owned-server path, 2026-12-19):** Compose
       project `repo2` (own network `repo2_default`, own volume `repo2_postgres_data`,
-      `.env` 600 with fresh secrets); `erickdev8/mi-app:0fe49d99` + `postgres:16` healthy;
-      only `127.0.0.1:8001:8000`; `/health` ok; POST with key → 201 (journal id 1), no key
-      → 401; public `IP:8001` unreachable, SSH tunnel 200; production untouched.
-      Evidence: `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`.
+      `.env` 600 with fresh secrets); `erickdev8/mi-app:59bb6ca2` + `postgres:16` healthy;
+      only `127.0.0.1:8001:8000`; `/health` ok; POST with key → 201 (journal ids 1–2), no
+      key → 401; public `IP:8001` unreachable, SSH tunnel 200; production untouched.
+      Evidence: `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt` and
+      `02-repo2-redeploy-59bb6ca.txt` (push develop/master + redeploy `59bb6ca2`).
 - [ ] Generate VPS key pair `id_ed25519_vps`; add to `~/.ssh/config` as `mi-vps` — only
       for a *new* provider; owned server uses existing `id_ed25519` (not needed now)
 - [x] **Session 2 — `infra/` module (owned-server path, 2026-12-19):** provider + instance
