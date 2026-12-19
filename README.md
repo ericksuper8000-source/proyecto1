@@ -3,8 +3,28 @@
 > Turning a small Python application into a fully automated, containerized, multi-registry, production-deployed software delivery pipeline — stage by stage, publicly documented from day one.
 
 **Type:** Practical learning project + professional portfolio
-**Duration:** ~7–10 weeks remain (route v2.2 incl. the Phase 16 lab, 5 sessions/week, ~2 h each)
+**Duration:** ~4–6 weeks remain (route v2.2 incl. the Phase 16 lab, 5 sessions/week, ~2 h each; core through Phase 15 ~3–4 weeks)
 **Language:** English (public documentation)
+
+---
+
+## Current Status — 2026-12-19
+
+- **Completed:** Phases 0–11 (operational). Deploy Journal product + CI/CD v2 with
+  multi-arch images (`amd64` + `arm64`); owned Hetzner server adopted in Terraform
+  (`infra/`, zero incremental cost) and hardened with Ansible (`ansible/`: `deploy` user,
+  2 GB swap, SSH keys-only, fail2ban, UFW, reboot window done).
+- **Running now:** Repo2 (Deploy Journal) isolated in `/opt/repo2` on the owned Hetzner
+  server — Compose project `repo2`, image `1a1f0c55`, bound only to `127.0.0.1:8001`
+  (private via SSH tunnel), journal entries id 1–3; production `caja-chica-bot` untouched.
+- **Next:** **Phase 12 — Deployment: immutable tag, CD over SSH, rollback** (pipeline
+  auto-deploys `/opt/repo2` on push to `develop`, healthcheck + rollback).
+- **Then:** Phase 13 hardening (HTTPS, backups + restore), Phase 14 observability,
+  Phase 15 portfolio, Phase 16 Kubernetes/GitOps lab (post-core lab).
+- **Deferred by student decision:** concept comprehension review — finish the project
+  first, then review together.
+- **Live detail / evidence:** [`docs/execution-plan.md`](docs/execution-plan.md) and
+  `screenshots/`.
 
 ---
 
@@ -34,9 +54,11 @@ Then, stage by stage, the story unfolds:
    images** (`linux/amd64` + `linux/arm64`) to the three registries (ADR-0010/0013).
    A published image is deployed locally via Compose and recorded in the journal —
    the timeline shows the deployment, closing the loop.
-9. Then the first real server is provisioned **from code** with **Terraform + cloud-init**
-   — sized from the product — and configured with **Ansible** (Phases 10 & 11,
-   ADR-0009), on a **zero-cost** VPS.
+9. Then the first real server is managed **from code**: the owned Hetzner VPS is
+   **adopted** with **Terraform** (`infra/`, no new billable machine), hardened with
+   **Ansible** (`ansible/`: deploy user, swap, SSH keys-only, fail2ban, UFW) and hosts
+   the product isolated in `/opt/repo2` (Phases 10 & 11, ADR-0009) — at **zero
+   incremental cost**.
 10. The pipeline deploys with an **immutable tag over SSH**, with healthcheck and a
     practiced **rollback** (Phase 12).
 11. The server is **hardened**: Nginx, HTTPS with a free hostname, persistence,
@@ -94,7 +116,9 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 ├── .github/dependabot.yml       # Weekly updates: github-actions, pip, docker
 ├── .pre-commit-config.yaml       # Local pre-commit hooks
 ├── .trivyignore                  # Documented Trivy exceptions (CVE-2025-47273)
+├── ansible/                      # Stage 11: inventory + site.yml (safe hardening, idempotent)
 ├── app/                          # Deploy Journal app (main.py, schemas.py, templates/)
+├── infra/                        # Stage 10: Terraform module adopting the owned Hetzner server
 ├── docs/
 │   ├── project-specification.md  # Vision, scope, success criteria
 │   ├── mentor-constitution.md    # Pedagogical & technical principles of the mentor
@@ -141,9 +165,9 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 | 7 | Orchestration & CD Simulation | ✅ Complete |
 | 8 | SSH & Remote Connections | ✅ Complete |
 | 9 | Deploy Journal: product + FastAPI + PostgreSQL + CI/CD v2 | ✅ Complete |
-| 10 | VPS Provisioning with Terraform + cloud-init | 🔄 Current |
-| 11 | Linux Administration + Ansible | ⬜ Pending |
-| 12 | Deployment: immutable tag, CD, rollback | ⬜ Pending |
+| 10 | VPS Provisioning with Terraform + cloud-init | ✅ Complete (operational, 2026-12-19) |
+| 11 | Linux Administration + Ansible | ✅ Complete (operational, 2026-12-19) |
+| 12 | Deployment: immutable tag, CD, rollback | 🔄 Current — next |
 | 13 | Hardening: Nginx, HTTPS, backups | ⬜ Pending |
 | 14 | Observability & Alerting | ⬜ Pending |
 | 15 | Portfolio & Interview Packaging | ⬜ Pending |
@@ -177,9 +201,9 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 
 ## First Steps
 
-1. Read [`docs/execution-plan.md`](docs/execution-plan.md) → **Current Status** (Phase 10 — VPS Provisioning with Terraform + cloud-init, route v2.2).
-2. Read [`docs/adr/0009-iac-terraform-ansible.md`](docs/adr/0009-iac-terraform-ansible.md) and [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr/0005-zero-cost-cloud-strategy.md) for the provider decision gate.
-3. **Stage 10 — Session 0 closed, Session 1 complete, Repo2 isolated stack deployed (2026-12-19)** ([`docs/stages/stage-10-vps-provisioning.md`](docs/stages/stage-10-vps-provisioning.md)): the owned Hetzner server was inventoried and adopted into Terraform (`infra/`, read-only token, `prevent_destroy`, clean `plan`) at zero incremental cost; quotas + Hetzner Usage cost alert set; Repo2 runs isolated in `/opt/repo2` (project `repo2`, image `1a1f0c55`, `postgres:16`, healthy) on `127.0.0.1:8001` only — private SSH tunnel, production untouched. Stage 11 complete (operational scope, 2026-12-19): read-only baseline + safe hardening via Ansible (`deploy` user, 2 GB swap, SSH keys-only, fail2ban, UFW active, reboot window; idempotent `changed=0`). Next: Stage 12 — CD over SSH. **Phase 9 is complete** (Sessions 1–8): Deploy Journal (FastAPI + PostgreSQL + timeline, 93,75 % coverage), local Compose stack, CI/CD v2 (Trivy, gitleaks, Dependabot, pre-commit, smoke test), multi-arch images (`amd64` + `arm64`) published to 3 registries (`v1.0.1`, `v1.1.0`), and the product demo loop verified locally with deployment `e0374c6c` recorded in the timeline.
+1. Read [`docs/execution-plan.md`](docs/execution-plan.md) → **Current Status** (**Phase 12 — Deployment: immutable tag, CD over SSH, rollback**, route v2.2).
+2. Read [`docs/stages/stage-12-deployment-cd-rollback.md`](docs/stages/stage-12-deployment-cd-rollback.md) and [`docs/adr/0009-iac-terraform-ansible.md`](docs/adr/0009-iac-terraform-ansible.md) / [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr/0005-zero-cost-cloud-strategy.md).
+3. **Current state (2026-12-19):** Phases 0–11 complete (operational) — Deploy Journal (FastAPI + PostgreSQL + timeline, 93,75 % coverage), CI/CD v2 (lint/test/security/docker, Trivy, gitleaks, Dependabot, pre-commit, smoke test), multi-arch images (`amd64` + `arm64`) in 3 registries (`v1.0.1`, `v1.1.0`, plus per-commit SHA tags); owned Hetzner server adopted in `infra/` (Terraform, `import`, clean `plan`, zero incremental cost) and hardened with `ansible/` (`deploy` user, 2 GB swap, SSH keys-only, fail2ban, UFW active, reboot window done); Repo2 runs isolated in `/opt/repo2` (project `repo2`, image `1a1f0c55`, `postgres:16`, healthy, `127.0.0.1:8001` only via private SSH tunnel, journal ids 1–3) with production `caja-chica-bot` untouched. **Next: Stage 12 — CD over SSH** (auto-deploy + healthcheck + rollback).
 
 ---
 
