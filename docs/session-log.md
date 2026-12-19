@@ -79,6 +79,57 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-19 — Stage 11 Session 2: safe hardening applied with Ansible (deploy user, swap, SSH keys-only, fail2ban)
+
+**Phase / Stage:** Phase 11 — Linux Server Administration + Ansible · Stage 11 Session 2
+(owned-server adaptation). Student approved the safe first cut. Work on `develop` only;
+**no push to `github`/`gitlab`**. Evidence:
+`screenshots/stage-11/session-2/01-ansible-hardening.txt`.
+
+**Scope applied (explicit approval):** non-root `deploy` user (docker group, key-only),
+2 GB swapfile (persisted), SSH hardening (`PasswordAuthentication no`, keys only),
+`fail2ban` sshd jail. **NOT touched** (need separate approval): UFW, apt upgrade/reboot
+(`reboot-required` remains), root login (kept `prohibit-password`), `/opt/caja-chica-bot`,
+`/opt/repo2`, containers.
+
+**Control node (WSL):** Ansible cannot run natively on Windows → WSL Ubuntu 24.04 as root,
+`ansible-core 2.16.3` installed with apt. The Windows key is passphrase-protected (works
+via Windows agent), so a dedicated WSL key `/root/.ssh/id_ed25519_repo2` was generated and
+its public key authorized on server root (`authorized_keys` now 2 keys, mode 600); WSL
+`/root/.ssh/config` has alias `mi-vps` (HostName = server IP, kept out of the repo).
+`ansible -m ping all` → `pong`. Note: `/mnt/c` is world-writable for Ansible, so the
+playbook is run from a copy at `/root/repo2-ansible`.
+
+**Repo artifacts:** `ansible/ansible.cfg`, `ansible/inventory.ini` (host alias `mi-vps`,
+no IP), `ansible/site.yml` (tags: `user`, `swap`, `ssh`, `fail2ban`),
+`ansible/files/deploy_authorized_key.pub` (public key, not a secret), `ansible/README.md`.
+
+**Runs:**
+- `ansible-playbook site.yml --check --diff` (dry run, **no changes**): `changed=5 failed=0`
+  — previewed deploy user, swapfile, `/etc/fstab` swap line, SSH drop-in, fail2ban package.
+- Apply run 1: `ok=18 changed=12 failed=0`.
+- Apply run 2 (idempotency): `ok=14 changed=0 failed=0` — second run changed nothing.
+
+**Verified after apply:**
+- `sshd -T`: `passwordauthentication no`, `pubkeyauthentication yes`,
+  `permitrootlogin prohibit-password`, `kbdinteractiveauthentication no`,
+  `permitemptypasswords no`; drop-in `/etc/ssh/sshd_config.d/99-repo2-hardening.conf`.
+- `fail2ban`: active + enabled; jail `sshd` active (2 currently banned, 3 total).
+- `deploy` user: uid 1000, groups `deploy` + `docker`; `/home/deploy` 750, `.ssh` 700,
+  `authorized_keys` 600; SSH login as `deploy` with key works and `docker ps` works.
+- Swap: `/swapfile` 2G active (600 root:root) + `/etc/fstab` line; RAM 2.4 GiB available.
+- Repo2 `/health` → `{"status":"ok","database":"ok"}`; production
+  `cajachicacr.com/health` → healthy; all 7 containers unchanged/healthy.
+
+**Next single step:** decide the remaining hardening items (UFW, reboot window for the
+`reboot-required` updates, optional root-login disable after deploy user) — separate
+explicit approval; then Stage 12 — CD over SSH (auto-deploy `/opt/repo2` from the
+pipeline) or close-out of Stage 11.
+
+**Commit / push:** local docs commit on `develop` only; no external push.
+
+---
+
 ## 2026-12-19 — Stage 11 Session 1: read-only Linux baseline on the owned server
 
 **Phase / Stage:** Phase 11 — Linux Server Administration + Ansible · Stage 11 Session 1

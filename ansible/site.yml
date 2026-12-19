@@ -1,0 +1,168 @@
+---
+# Stage 11 — Linux Server Administration + Ansible (owned-server adaptation)
+# Safe first-cut hardening for the pre-existing Hetzner server (2026-12-19).
+#
+# IN SCOPE (explicit student approval):
+#   - non-root `deploy` user (docker group, key-only login)
+#   - 2 GB swapfile (persisted in /etc/fstab)
+#   - SSH hardening: PasswordAuthentication no (keys only), drop-in + sshd -t + reload
+#   - fail2ban with sshd jail
+#
+# OUT OF SCOPE (separate approval needed):
+#   - apt upgrade / reboot (reboot-required marker), UFW, disabling root login
+#
+# Idempotent: the second run must report changed=0.
+
+- name: Owned Hetzner server — safe baseline hardening
+  hosts: owned_vps
+  gather_facts: true
+
+  vars:
+    deploy_user: deploy
+    deploy_authorized_key_file: files/deploy_authorized_key.pub
+    swap_file: /swapfile
+    swap_size_mb: 2048
+    ssh_dropin_path: /etc/ssh/sshd_config.d/99-repo2-hardening.conf
+    fail2ban_jail_local: /etc/fail2ban/jail.local
+
+  tasks:
+    - name: Show target
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} - {{ ansible_distribution }} {{ ansible_distribution_version }} - kernel {{ ansible_kernel }}"
+
+    # ------------------------------------------------------------------ user
+    - name: Deploy user | ensure non-root deploy user (docker group)
+      ansible.builtin.user:
+        name: "{{ deploy_user }}"
+        shell: /bin/bash
+        create_home: true
+        groups: docker
+        append: true
+        password: "!"
+        state: present
+      tags: [user]
+
+    - name: Deploy user | authorize SSH key (key-only login)
+      ansible.builtin.authorized_key:
+        user: "{{ deploy_user }}"
+        key: "{{ lookup('file', deploy_authorized_key_file) }}"
+        state: present
+        exclusive: true
+      when: not ansible_check_mode   # depends on the user created above
+      tags: [user]
+
+    # ------------------------------------------------------------------ swap
+    - name: Swap | active swaps (read-only)
+      ansible.builtin.command: swapon --show=NAME --noheadings
+      register: active_swaps
+      changed_when: false
+      check_mode: false
+      tags: [swap]
+
+    - name: Swap | create swapfile
+      ansible.builtin.command: "fallocate -l {{ swap_size_mb }}M {{ swap_file }}"
+      args:
+        creates: "{{ swap_file }}"
+      tags: [swap]
+
+    - name: Swap | stat swapfile (read-only)
+      ansible.builtin.stat:
+        path: "{{ swap_file }}"
+      register: swapfile_after
+      tags: [swap]
+
+    - name: Swap | permissions 0600
+      ansible.builtin.file:
+        path: "{{ swap_file }}"
+        owner: root
+        group: root
+        mode: "0600"
+      when: swapfile_after.stat.exists
+      tags: [swap]
+
+    - name: Swap | format swapfile (only if not active)
+      ansible.builtin.command: "mkswap {{ swap_file }}"
+      when: swap_file not in active_swaps.stdout
+      tags: [swap]
+
+    - name: Swap | enable swap (only if not active)
+      ansible.builtin.command: "swapon {{ swap_file }}"
+      when: swap_file not in active_swaps.stdout
+      tags: [swap]
+
+    - name: Swap | persist in /etc/fstab
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        line: "{{ swap_file }} none swap sw 0 0"
+        state: present
+      tags: [swap]
+
+    # ------------------------------------------------------------------- SSH
+    - name: SSH | hardening drop-in (keys only, root key-only)
+      ansible.builtin.copy:
+        dest: "{{ ssh_dropin_path }}"
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          # Managed by Ansible (ansible/site.yml) — Stage 11 hardening
+          PubkeyAuthentication yes
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PermitEmptyPasswords no
+          PermitRootLogin prohibit-password
+      notify: Reload sshd
+      tags: [ssh]
+
+    - name: SSH | validate config with sshd -t
+      ansible.builtin.command: sshd -t
+      changed_when: false
+      check_mode: false
+      tags: [ssh]
+
+    # -------------------------------------------------------------- fail2ban
+    - name: fail2ban | install package
+      ansible.builtin.apt:
+        name: fail2ban
+        state: present
+      tags: [fail2ban]
+
+    - name: fail2ban | configure sshd jail (jail.local)
+      ansible.builtin.copy:
+        dest: "{{ fail2ban_jail_local }}"
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          # Managed by Ansible (ansible/site.yml) — Stage 11 hardening
+          [DEFAULT]
+          bantime = 1h
+          findtime = 10m
+          maxretry = 5
+
+          [sshd]
+          enabled = true
+      when: not ansible_check_mode   # /etc/fail2ban comes with the package
+      notify: Restart fail2ban
+      tags: [fail2ban]
+
+    - name: fail2ban | enable and start service
+      ansible.builtin.systemd:
+        name: fail2ban
+        enabled: true
+        state: started
+      when: not ansible_check_mode   # service exists after package install
+      tags: [fail2ban]
+
+  handlers:
+    - name: Reload sshd
+      ansible.builtin.systemd:
+        name: ssh
+        state: reloaded
+      when: not ansible_check_mode
+
+    - name: Restart fail2ban
+      ansible.builtin.systemd:
+        name: fail2ban
+        state: restarted
+      when: not ansible_check_mode

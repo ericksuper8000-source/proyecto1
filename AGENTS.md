@@ -57,10 +57,14 @@ the **product-first principle** (ADR-0016). The route:
   rejected 403). Repo2 isolated stack deployed in `/opt/repo2` (project `repo2`,
   `127.0.0.1:8001`, image `59bb6ca2`, journal ids 1–2, production untouched). Stage 11
   Session 1 ✅ read-only Linux baseline 2026-12-19 (evidence
-  `screenshots/stage-11/session-1/01-linux-baseline.txt`; gaps: SSH password auth yes,
-  ufw inactive, root-only user, reboot-required — **no production change applied**, hardening
-  needs explicit approval). Pending: student verification answers (deferred until the
-  project is finished). GitLab public/private (ADR-0014), secret scopes/rotation (ADR-0013/0015).
+  `screenshots/stage-11/session-1/01-linux-baseline.txt`). Stage 11 Session 2 ✅ safe
+  hardening applied with Ansible 2026-12-19 (`ansible/site.yml`, idempotent `changed=0`):
+  `deploy` user (docker group, key-only), 2 GB swap, SSH keys-only
+  (`passwordauthentication no`; root `prohibit-password`), fail2ban sshd jail active; no
+  container/production change. Pending separate approval: UFW, reboot window
+  (`reboot-required`), optional root-login disable. Pending: student verification answers
+  (deferred until the project is finished). GitLab public/private (ADR-0014), secret
+  scopes/rotation (ADR-0013/0015).
 
 ---
 

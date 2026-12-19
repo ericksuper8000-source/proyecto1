@@ -57,7 +57,7 @@ curated, or stop calling it a public mirror).
 | Helm (4.3.2) | Chart packaging for the Phase 16 lab |
 | Git Bash | Git CLI and command convenience |
 | Terraform CLI v1.17.2 (`E:\Datos\tools\terraform\terraform.exe`, verified 2026-12-19) | Provision the VPS from code — free (ADR-0009) |
-| Ansible (planned, Phase 11) | Reproducible server bootstrap — free (ADR-0009) |
+| Ansible (`ansible-core 2.16.3` in WSL Ubuntu 24.04, verified 2026-12-19) | Reproducible server bootstrap — free (ADR-0009); control node runs in WSL (Windows host cannot run Ansible natively) |
 
 > Verify with: `git --version`, `python --version`, `docker --version`,
 > `docker compose version`.
@@ -91,6 +91,7 @@ C:\Repo2\
 ├── README.md
 ├── app\                      # Deploy Journal app (main.py, schemas.py, templates/)
 ├── Dockerfile                 # Deploy Journal image (digest-pinned base, non-root)
+├── ansible\                  # Stage 11: inventory + site.yml (safe hardening, idempotent)
 ├── docker-compose.yml         # Local app (image ${IMAGE_TAG:-local}) + PostgreSQL stack
 ├── infra\                     # Terraform: provider hcloud + adopted server (Stage 10)
 ├── pyproject.toml             # Black/Ruff/Mypy config
@@ -138,7 +139,7 @@ Read-only inventory (evidence: `screenshots/stage-10/session-0/01-hetzner-prefli
 | Repo2 isolation (deployed 2026-12-19) | `/opt/repo2` — Compose project `repo2`, own network `repo2_default`, own volume `repo2_postgres_data`, own `.env` (600, fresh server-side secrets); `erickdev8/mi-app:59bb6ca2` (redeployed from `0fe49d99`) + `postgres:16` healthy; bound only `127.0.0.1:8001:8000` + SSH tunnel; journal entries id 1–2; evidence `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt` + `02-repo2-redeploy-59bb6ca.txt` |
 | Terraform adoption (`infra/`, 2026-12-19) | `hcloud_server.owned` imported (ID 165029892); `plan` = `No changes`; `prevent_destroy = true`; provider `hetznercloud/hcloud` v1.72.0 (lock committed); Read-only token confirmed (write attempt → HTTP 403, GET → 200) |
 | Local secrets / state (never committed) | root `.env` holds `TF_VAR_hcloud_token` (Read-only token; `.gitignore` line 26); `infra/terraform.tfstate` + `infra/.terraform/` ignored by `infra/.gitignore` |
-| Host baseline (Stage 11 Session 1, read-only 2026-12-19) | Only `root` user (password locked; no `app` user, sudo group empty); `unattended-upgrades` enabled+active; `sshd`: root `prohibit-password`, **`passwordauthentication yes`** (gap), 1 `ssh-ed25519` key; **`ufw` inactive** (iptables INPUT ACCEPT; nftables Docker NAT only); Docker 29.8.0 / Compose v5.5.1 from apt `docker-ce` (not snap); swap 0; `reboot-required` marker present; `cloud-init-hotplugd.service` failed (pre-existing); evidence `screenshots/stage-11/session-1/01-linux-baseline.txt` |
+| Host baseline + hardening (Stage 11, 2026-12-19) | Baseline (read-only): only `root`, `unattended-upgrades` enabled+active, `ufw` inactive (iptables INPUT ACCEPT; nftables Docker NAT only), Docker 29.8.0 / Compose v5.5.1 from apt `docker-ce` (not snap), swap 0, `reboot-required` marker, `cloud-init-hotplugd.service` failed (pre-existing). **Applied via Ansible** (`ansible/site.yml`, idempotent `changed=0`): `deploy` user (docker group, key-only), 2 GB swap, SSH `passwordauthentication no` (root `prohibit-password`), fail2ban sshd jail active. **Pending approval:** UFW, reboot window, root-login disable. Evidence `screenshots/stage-11/session-1/01-linux-baseline.txt` + `session-2/01-ansible-hardening.txt` |
 
 Rules from the local guide remain in force: no `docker compose down/up`, Caddyfile edit,
 `.env.production` read, `docker system prune -a`, `docker inspect` or `docker compose

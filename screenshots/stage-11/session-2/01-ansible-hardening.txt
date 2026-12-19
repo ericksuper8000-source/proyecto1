@@ -1,0 +1,233 @@
+Stage 11 — Session 2 (owned-server adaptation): safe hardening with Ansible
+Date: 2026-12-19
+Control node: WSL Ubuntu 24.04 (root) · ansible-core 2.16.3 · ssh alias mi-vps (IP kept out of repo)
+Playbook: ansible/site.yml (inventory ansible/inventory.ini)
+Scope applied (explicit approval): deploy user + 2 GB swapfile + SSH keys-only + fail2ban.
+NOT touched: UFW, apt upgrade/reboot, root login (kept prohibit-password). No production change to /opt/caja-chica-bot or /opt/repo2.
+
+=== Setup (once, control node) ===
+- ansible-core installed in WSL; dedicated WSL key /root/.ssh/id_ed25519_repo2 authorized for root on the server (authorized_keys: 2 keys, mode 600).
+- WSL /root/.ssh/config: Host mi-vps -> User root, IdentityFile /root/.ssh/id_ed25519_repo2 (HostName = server IP, outside repo).
+- ansible -m ping all -> mi-vps | SUCCESS => "ping": "pong".
+
+
+=== 1) DRY RUN: ansible-playbook site.yml --check --diff ===
+PLAY [Owned Hetzner server — safe baseline hardening] **************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [mi-vps]
+
+TASK [Show target] *************************************************************
+ok: [mi-vps] => {
+    "msg": "mi-vps - Ubuntu 26.04 - kernel 7.0.0-30-generic"
+}
+
+TASK [Deploy user | ensure non-root deploy user (docker group)] ****************
+changed: [mi-vps]
+
+TASK [Deploy user | authorize SSH key (key-only login)] ************************
+skipping: [mi-vps]
+
+TASK [Swap | active swaps (read-only)] *****************************************
+ok: [mi-vps]
+
+TASK [Swap | create swapfile] **************************************************
+changed: [mi-vps]
+
+TASK [Swap | stat swapfile (read-only)] ****************************************
+ok: [mi-vps]
+
+TASK [Swap | permissions 0600] *************************************************
+skipping: [mi-vps]
+
+TASK [Swap | format swapfile (only if not active)] *****************************
+skipping: [mi-vps]
+
+TASK [Swap | enable swap (only if not active)] *********************************
+skipping: [mi-vps]
+
+TASK [Swap | persist in /etc/fstab] ********************************************
+--- before: /etc/fstab (content)
++++ after: /etc/fstab (content)
+@@ -9,3 +9,4 @@
+ /dev/disk/by-uuid/9e4ec673-4345-4852-8a69-0f7f3df29989 / ext4 defaults 0 1
+ # /boot/efi was on /dev/sda2 during curtin installation
+ /dev/disk/by-uuid/A948-365C /boot/efi vfat defaults 0 1
++/swapfile none swap sw 0 0
+
+changed: [mi-vps]
+
+TASK [SSH | hardening drop-in (keys only, root key-only)] **********************
+--- before
++++ after: /etc/ssh/sshd_config.d/99-repo2-hardening.conf
+@@ -0,0 +1,6 @@
++# Managed by Ansible (ansible/site.yml) — Stage 11 hardening
++PubkeyAuthentication yes
++PasswordAuthentication no
++KbdInteractiveAuthentication no
++PermitEmptyPasswords no
++PermitRootLogin prohibit-password
+
+changed: [mi-vps]
+
+TASK [SSH | validate config with sshd -t] **************************************
+ok: [mi-vps]
+
+TASK [fail2ban | install package] **********************************************
+Solving dependencies...
+The following additional packages will be installed:
+  python3-pyasyncore python3-pyinotify whois
+Suggested packages:
+  mailx monit sqlite3 python-pyinotify-doc
+The following NEW packages will be installed:
+  fail2ban python3-pyasyncore python3-pyinotify whois
+0 upgraded, 4 newly installed, 0 to remove and 61 not upgraded.
+changed: [mi-vps]
+
+TASK [fail2ban | configure sshd jail (jail.local)] *****************************
+skipping: [mi-vps]
+
+TASK [fail2ban | enable and start service] *************************************
+skipping: [mi-vps]
+
+RUNNING HANDLER [Reload sshd] **************************************************
+skipping: [mi-vps]
+
+PLAY RECAP *********************************************************************
+mi-vps                     : ok=10   changed=5    unreachable=0    failed=0    skipped=7    rescued=0    ignored=0
+
+=== 2) APPLY (first run): ansible-playbook site.yml ===
+PLAY [Owned Hetzner server — safe baseline hardening] **************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [mi-vps]
+
+TASK [Show target] *************************************************************
+ok: [mi-vps] => {
+    "msg": "mi-vps - Ubuntu 26.04 - kernel 7.0.0-30-generic"
+}
+
+TASK [Deploy user | ensure non-root deploy user (docker group)] ****************
+changed: [mi-vps]
+
+TASK [Deploy user | authorize SSH key (key-only login)] ************************
+changed: [mi-vps]
+
+TASK [Swap | active swaps (read-only)] *****************************************
+ok: [mi-vps]
+
+TASK [Swap | create swapfile] **************************************************
+changed: [mi-vps]
+
+TASK [Swap | stat swapfile (read-only)] ****************************************
+ok: [mi-vps]
+
+TASK [Swap | permissions 0600] *************************************************
+changed: [mi-vps]
+
+TASK [Swap | format swapfile (only if not active)] *****************************
+changed: [mi-vps]
+
+TASK [Swap | enable swap (only if not active)] *********************************
+changed: [mi-vps]
+
+TASK [Swap | persist in /etc/fstab] ********************************************
+changed: [mi-vps]
+
+TASK [SSH | hardening drop-in (keys only, root key-only)] **********************
+changed: [mi-vps]
+
+TASK [SSH | validate config with sshd -t] **************************************
+ok: [mi-vps]
+
+TASK [fail2ban | install package] **********************************************
+changed: [mi-vps]
+
+TASK [fail2ban | configure sshd jail (jail.local)] *****************************
+changed: [mi-vps]
+
+TASK [fail2ban | enable and start service] *************************************
+ok: [mi-vps]
+
+RUNNING HANDLER [Reload sshd] **************************************************
+changed: [mi-vps]
+
+RUNNING HANDLER [Restart fail2ban] *********************************************
+changed: [mi-vps]
+
+PLAY RECAP *********************************************************************
+mi-vps                     : ok=18   changed=12   unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+
+=== 3) IDEMPOTENCY (second run): ansible-playbook site.yml ===
+PLAY [Owned Hetzner server — safe baseline hardening] **************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [mi-vps]
+
+TASK [Show target] *************************************************************
+ok: [mi-vps] => {
+    "msg": "mi-vps - Ubuntu 26.04 - kernel 7.0.0-30-generic"
+}
+
+TASK [Deploy user | ensure non-root deploy user (docker group)] ****************
+ok: [mi-vps]
+
+TASK [Deploy user | authorize SSH key (key-only login)] ************************
+ok: [mi-vps]
+
+TASK [Swap | active swaps (read-only)] *****************************************
+ok: [mi-vps]
+
+TASK [Swap | create swapfile] **************************************************
+ok: [mi-vps]
+
+TASK [Swap | stat swapfile (read-only)] ****************************************
+ok: [mi-vps]
+
+TASK [Swap | permissions 0600] *************************************************
+ok: [mi-vps]
+
+TASK [Swap | format swapfile (only if not active)] *****************************
+skipping: [mi-vps]
+
+TASK [Swap | enable swap (only if not active)] *********************************
+skipping: [mi-vps]
+
+TASK [Swap | persist in /etc/fstab] ********************************************
+ok: [mi-vps]
+
+TASK [SSH | hardening drop-in (keys only, root key-only)] **********************
+ok: [mi-vps]
+
+TASK [SSH | validate config with sshd -t] **************************************
+ok: [mi-vps]
+
+TASK [fail2ban | install package] **********************************************
+ok: [mi-vps]
+
+TASK [fail2ban | configure sshd jail (jail.local)] *****************************
+ok: [mi-vps]
+
+TASK [fail2ban | enable and start service] *************************************
+ok: [mi-vps]
+
+PLAY RECAP *********************************************************************
+mi-vps                     : ok=14   changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0
+
+=== 4) VERIFICATION (over SSH after apply) ===
+sshd -T (effective):
+  permitrootlogin prohibit-password
+  pubkeyauthentication yes
+  passwordauthentication no
+  kbdinteractiveauthentication no
+  permitemptypasswords no
+drop-in: /etc/ssh/sshd_config.d/99-repo2-hardening.conf (0644 root:root)
+fail2ban: active + enabled; jail sshd active (Currently banned: 2; Total banned: 3)
+  Banned IP list: 150.5.130.26 77.239.124.37
+deploy user: uid=1000(deploy) gid=1000(deploy) groups=1000(deploy),983(docker)
+  /home/deploy 750 deploy:deploy; .ssh 700; authorized_keys 600
+swap: /swapfile file 2G 0B -1 · fstab line "/swapfile none swap sw 0 0" · /swapfile 600 root:root
+health repo2: {"status":"ok","database":"ok"}
+health prod:  {"redis":"ok","celery":"ok","status":"healthy"}
+containers: repo2-app-1 healthy, repo2-db-1 healthy, 5 caja-chica-bot-* unchanged
+deploy login test (from Windows with key): whoami=deploy · groups deploy+docker · docker ps lists containers

@@ -2,8 +2,10 @@
 
 > **Phase:** Phase 11 — Linux Administration + Ansible (route v2)
 > **Estimated duration:** 5–7 sessions
-> **Status:** 🔄 In progress — Session 1 **read-only baseline done (2026-12-19)**; any
-> change to production is pending explicit approval.
+> **Status:** 🔄 In progress — Session 1 read-only baseline + **Session 2 safe hardening
+> applied with Ansible (2026-12-19)**: `deploy` user, 2 GB swap, SSH keys-only, fail2ban
+> (idempotent: 2nd run `changed=0`). Still pending separate approval: **UFW, apt
+> upgrade/reboot, disabling root login**.
 > **Prerequisites:** Stage 10 operational on the owned Hetzner server (Session 0 closed,
 > Session 1 complete, Repo2 isolated stack deployed 2026-12-19); ADR-0009.
 
@@ -67,6 +69,38 @@ approval.
 
 ---
 
+## Session 2 — Safe hardening with Ansible (owned-server adaptation, 2026-12-19)
+
+Evidence: `screenshots/stage-11/session-2/01-ansible-hardening.txt`.
+
+- **Control node:** WSL Ubuntu 24.04 (root), `ansible-core 2.16.3` (Ansible does not run
+  natively on Windows). Dedicated WSL key `/root/.ssh/id_ed25519_repo2` authorized on
+  server root (`authorized_keys`: 2 keys, 600); WSL ssh alias `mi-vps` (IP kept out of the
+  repo). Playbook run from WSL copy `/root/repo2-ansible` (`/mnt/c` is world-writable).
+- **Repo artifacts:** `ansible/ansible.cfg`, `ansible/inventory.ini` (host `mi-vps`),
+  `ansible/site.yml` (tags `user`, `swap`, `ssh`, `fail2ban`),
+  `ansible/files/deploy_authorized_key.pub`, `ansible/README.md`.
+- **Dry run** `ansible-playbook site.yml --check --diff`: `changed=5 failed=0` — previewed
+  user, swapfile, fstab line, SSH drop-in, fail2ban package; **no changes**.
+- **Apply run 1:** `ok=18 changed=12 failed=0`. **Run 2:** `ok=14 changed=0 failed=0`
+  (idempotent).
+
+| Change (approved safe cut) | Result verified |
+|---|---|
+| `deploy` user (key-only, `docker` group) | uid 1000, groups `deploy`+`docker`; home 750, `.ssh` 700, `authorized_keys` 600; SSH login as `deploy` works + `docker ps` works |
+| 2 GB swapfile | `/swapfile` 2G active (600 root:root), `/etc/fstab` line persisted → swap 2G in `free -h` |
+| SSH hardening | drop-in `/etc/ssh/sshd_config.d/99-repo2-hardening.conf`: `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin prohibit-password`, `PubkeyAuthentication yes`; `sshd -t` OK + handler reload; `sshd -T` shows `passwordauthentication no` |
+| fail2ban | installed, active+enabled; jail `sshd` active (2 banned / 3 total) |
+| Untouched | UFW still inactive, `reboot-required` still present, root login kept `prohibit-password`, `cloud-init-hotplugd` failed (pre-existing), no container/production change |
+
+**Health after apply:** Repo2 `/health` → `{"status":"ok","database":"ok"}`; production
+`cajachicacr.com/health` healthy; all 7 containers unchanged/healthy.
+
+**Pending (separate approval):** UFW, reboot window for pending updates, optional disable
+root login once `deploy` is trusted.
+
+---
+
 ## Checklist
 
 ### Session 1 — Read-only baseline (owned-server adaptation, 2026-12-19)
@@ -78,40 +112,52 @@ approval.
 - [x] `ufw` / iptables / nftables + listeners
 - [x] Docker version, install origin (apt `docker-ce`, not snap), compose projects
 - [x] Evidence saved: `screenshots/stage-11/session-1/01-linux-baseline.txt`
-- [ ] Hardening plan reviewed + explicit approval before any production change
+- [x] Hardening plan reviewed + explicit approval for the safe first cut (2026-12-19)
 
-### Session 1 — First contact & the system (original plan — changes NOT applied yet)
+### Session 1 — First contact & the system (original plan — owned-server adaptation)
 
 - [ ] Update/upgrade the system; explain what `apt` does (sources, lists, upgrades) —
-      **read-only finding:** `reboot-required` marker present; no update/reboot done
-- [ ] Users/groups/permissions: create an `app` user; explain `chmod`/`chown` —
-      **read-only finding:** only root exists; no user created
+      **not applied:** `reboot-required` marker still present (needs reboot window +
+      approval)
+- [x] Users/groups/permissions: non-root user created via Ansible — **`deploy`** (docker
+      group, key-only, no sudo; user's key authorized). Original plan said `app`; `deploy`
+      is the least-privilege user for operations/CD. `chmod`/`chown` explained in docs
 - [ ] Filesystem tour: `/etc`, `/var`, `/home` — what lives where (FHS)
 
 ### Session 2 — Firewall & SSH hardening
 
-- [ ] UFW: default deny, allow 22/80/443; `ufw status` evidence
-- [ ] fail2ban basics (ssh jail)
-- [ ] SSH: disable root login + password auth; verify key-only login still works
-- [ ] Reboot → reconnect → everything persists
+- [ ] UFW: default deny, allow 22/80/443; `ufw status` evidence — **pending separate
+      approval** (still inactive; Docker publishes bypass ufw; effective outer firewall is
+      Hetzner Cloud firewall)
+- [x] fail2ban basics (sshd jail) — installed, active+enabled, jail active (2026-12-19)
+- [x] SSH: disable **password auth** + verify key-only login still works (`sshd -T` →
+      `passwordauthentication no`; `deploy` key login tested). **Root login kept
+      `prohibit-password`** — disabling root login is pending a separate decision
+- [ ] Reboot → reconnect → everything persists — **pending reboot window** (no reboot done)
 
 ### Session 3 — Docker Engine on the server
 
-- [ ] Install Docker Engine from the official apt repo (not snap) + Compose plugin
+- [x] Docker Engine + Compose already installed from official apt repo (`docker-ce-cli`,
+      not snap) + Compose plugin — **observed 2026-12-19, not reinstalled**
 - [ ] `docker run hello-world` as a smoke test; `docker version` evidence
 - [ ] Understand what was installed (dockerd vs docker CLI vs compose plugin)
 
 ### Session 4 — The Ansible playbook
 
-- [ ] `ansible/site.yml`: update system → users → UFW → SSH hardening → fail2ban →
-      Docker Engine + Compose — all idempotent
-- [ ] Run it twice: second run reports **0 changes** (evidence!)
-- [ ] Destroy/recreate the server with Terraform → run the playbook → identical state
+- [x] `ansible/site.yml` created (safe scope: `user`, `swap`, `ssh`, `fail2ban`); **not**
+      included: system upgrade, UFW, disable root login, Docker install (Docker already
+      present) — pending approval / not needed
+- [x] Run it twice: first `changed=12`, second run **`changed=0`** (evidence in
+      `screenshots/stage-11/session-2/01-ansible-hardening.txt`)
+- [ ] Destroy/recreate the server with Terraform → run the playbook → identical state —
+      **NOT on the owned server** (`prevent_destroy = true`; production) — isolated lab only
 
 ### Close-out
 
-- [ ] Mentor Questions answered; evidence saved; session log; execution-plan updated
-- [ ] Memory folder synced to `C:\Repo2`
+- [ ] Mentor Questions answered — **deferred** (comprehension after the project is finished)
+- [x] Session log entry; execution-plan Phase 11 checkboxes + Current Status updated
+      (2026-12-19)
+- [x] Memory folder synced to `C:\Repo2` (2026-12-19)
 
 ---
 
@@ -151,9 +197,12 @@ approval.
 
 ### Evidence
 
-- [ ] `ufw status`, `sshd_config` diffs, playbook output (2 runs)
-- [ ] Terraform destroy → apply → playbook → identical state
-- [ ] Session log + execution plan updated
-- [ ] Memory folder synced to `C:\Repo2`
+- [x] Before: `screenshots/stage-11/session-1/01-linux-baseline.txt` (read-only baseline)
+- [x] After: `screenshots/stage-11/session-2/01-ansible-hardening.txt` (check `--diff`,
+      apply run 1, idempotent run 2 `changed=0`, post-apply verification)
+- [ ] `ufw status` — pending separate approval (ufw still inactive)
+- [ ] Terraform destroy → apply → playbook → identical state — NOT on the owned server
+      (`prevent_destroy = true`; production) — isolated lab only
+- [x] Session log + execution plan updated; memory folder synced to `C:\Repo2` (2026-12-19)
 
 > 🚀 **Next:** Stage 12 — Deployment: immutable tag, CD over SSH, rollback.
