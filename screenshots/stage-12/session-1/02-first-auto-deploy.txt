@@ -1,0 +1,32 @@
+Stage 12 — Session 1: FIRST AUTOMATIC CD DEPLOY via git push (deploy job, run #179)
+Date: 2026-12-19T20:08Z  Branch: develop (push 0b62cf5..e50f0e8)
+
+=== GitHub Actions run #179 (id 50533294869) — develop @ e50f0e8d ===
+conclusion: success
+jobs:
+  lint       completed/success
+  test       completed/success
+  security   completed/success
+  docker     completed/success   (multi-arch image erickdev8/mi-app:e50f0e8d published)
+  smoke-test completed/skipped   (no release tag)
+  deploy     completed/success   <-- NEW: CD over SSH job ran automatically
+Docker Hub tag e50f0e8d: linux/amd64 + linux/arm64 (updated 2026-12-19T20:07:20Z)
+
+=== Server state after the automatic deploy (verified over SSH) ===
+/opt/repo2/.env: IMAGE_TAG=e50f0e8d
+docker compose -p repo2 ps:
+  repo2-app-1 | erickdev8/mi-app:e50f0e8d | Up (healthy) | 127.0.0.1:8001->8000/tcp
+  repo2-db-1  | postgres:16               | Up (healthy) | 5432/tcp
+GET http://127.0.0.1:8001/health -> {"status":"ok","database":"ok"}
+Journal (GET /api/deployments), newest first:
+  id 5: version e50f0e8d, prod, success,
+        message "CD auto-deploy from git push (e50f0e8de3d45a620686a2d9018c5bbc3753878a)",
+        deployed_by "github-actions", created_at 2026-12-19T20:08:12Z
+  id 4: version 0b62cf5b (simulated run with CD key) ...
+Production: https://cajachicacr.com/health -> {"redis":"ok","celery":"ok","status":"healthy"}
+  (5 caja-chica-bot containers untouched)
+
+=== Result ===
+Push to develop -> CI (lint/test/security/docker) -> deploy job (SSH as deploy) ->
+IMAGE_TAG=e50f0e8d -> docker compose -p repo2 pull app + up -d -> /health ok ->
+journal id 5 recorded (deployed_by github-actions). No manual step on the server.

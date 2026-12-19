@@ -2,8 +2,9 @@
 
 > **Phase:** Phase 12 — Deployment (route v2)
 > **Estimated duration:** 2–3 sessions
-> **Status:** 🔄 **In progress — Session 1 CD over SSH implemented (2026-12-19)**;
-> pending push to `develop` + first real pipeline deploy run.
+> **Status:** 🔄 **In progress — Session 1 CD over SSH validated end-to-end (2026-12-19)**:
+> push `e50f0e8` → run #179 success incl. `deploy` job → `/opt/repo2` on `e50f0e8d`,
+> journal id 5 (`github-actions`). Next: rollback drill + runbook (Session 3).
 > **Prerequisites:** Stages 09–11 complete (Stage 10 and Stage 11 operational
 > 2026-12-19). ADR-0013 (release strategy).
 
@@ -42,8 +43,16 @@ Evidence: `screenshots/stage-12/session-1/01-cd-ssh-setup.txt`.
 - **Simulated run** of the same remote script with the CD key and image `0b62cf5b`:
   `Deploy: 1a1f0c55 -> 0b62cf5b` → healthy → `Deploy OK: 0b62cf5b` → journal **id 4**
   (`deployed_by: github-actions`); production healthy.
-- **Pending:** commit + push to `develop` (student authorization) → real `deploy` job run
-  (Session 2 end-to-end evidence); rollback drill + runbook = Session 3.
+- **First real automatic deploy (push to `develop`, 2026-12-19):** `e50f0e8` pushed →
+  GitHub Actions run **#179** (`50533294869`, develop `e50f0e8d`) = **success**:
+  `lint`, `test`, `security`, `docker`, **`deploy`** green; `smoke-test` skipped. The
+  `deploy` job (SSH as `deploy`) set `/opt/repo2` `IMAGE_TAG=e50f0e8d` → `pull app` +
+  `up -d` → health loop ok → journal **id 5** (`e50f0e8d`, prod, success, `deployed_by:
+  github-actions`). Server verified: `repo2-app-1` healthy on `erickdev8/mi-app:e50f0e8d`,
+  `repo2-db-1` healthy, `GET /health` ok, production `cajachicacr.com/health` healthy.
+  Evidence: `screenshots/stage-12/session-1/02-first-auto-deploy.txt`.
+- **Pending:** rollback drill + runbook (Session 3); `curl` public IP health arrives in
+  Phase 13 (HTTPS).
 
 ---
 
@@ -88,11 +97,12 @@ previous version back while you investigate — not after."*
 
 - [x] CD job in GitHub Actions (`deploy` in `.github/workflows/ci.yml`): SSH → pull →
       up -d → curl `/health` → rollback + journal record; runs on push to `develop` and
-      on tags (not PRs) — **written + validated 2026-12-19, pending push to run**
+      on tags (not PRs) — **ran green in run #179 (2026-12-19)**
 - [x] Deploy key + server host/user as CI secrets (`DEPLOY_HOST`, `DEPLOY_USER`,
       `DEPLOY_SSH_KEY` — created via API 2026-12-19, values never printed)
-- [ ] A real change deployed end-to-end via `git push` (evidence: `deploy` job green +
-      journal entry) — **pending push authorization**
+- [x] A real change deployed end-to-end via `git push`: run #179 (e50f0e8d) → deploy job
+      success → journal id 5 (`github-actions`) — evidence
+      `screenshots/stage-12/session-1/02-first-auto-deploy.txt`
 
 ### Session 3 — Rollback & reboot drills
 

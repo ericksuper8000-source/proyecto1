@@ -150,10 +150,10 @@ What remains to be built from here (route v2.1, 2026-10-29):
   image `1a1f0c55`, journal ids 1–3, production untouched); **Stage 11 complete**
   (operational, 2026-12-19): read-only baseline + Ansible hardening (deploy user, 2 GB
   swap, SSH keys-only, fail2ban, UFW) + reboot window; **Stage 12 in progress** — CD over
-  SSH implemented (`deploy` job + deploy key + GitHub secrets + simulated deploy
-  `0b62cf5b`, journal id 4); pending push to run the real pipeline deploy
+  SSH validated end-to-end (push `e50f0e8` → run #179 → `deploy` job green → `/opt/repo2`
+  `e50f0e8d`, journal id 5 `github-actions`)
 - Deployment through the pipeline (immutable tag → CD over SSH → healthcheck → rollback)
-  — **in progress (Stage 12 Session 1)**; rollback drill next
+  — **in progress (Stage 12 Session 1 complete)**; rollback drill next
 - Production hardening: Nginx, HTTPS, persistence, logs, backups + restore drill
 - Observability: Uptime Kuma, metrics, dashboards, Telegram alerts
 - Public portfolio packaging: README v2, demo, LICENSE, releases

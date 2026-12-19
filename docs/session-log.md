@@ -79,6 +79,33 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-19 — Stage 12 Session 1 COMPLETE: first automatic CD deploy via push (run #179, e50f0e8d, journal id 5)
+
+**Phase / Stage:** Phase 12 — Deployment · Stage 12 Session 1 — **validated end-to-end**.
+Student authorized the push. Evidence:
+`screenshots/stage-12/session-1/02-first-auto-deploy.txt`.
+
+- Pushed `e50f0e8` (CD over SSH implementation) to `develop` (`0b62cf5..e50f0e8`) on
+  `github` + `gitlab`.
+- GitHub Actions run **#179** (`50533294869`, develop `e50f0e8d`) = **success**:
+  `lint`, `test`, `security`, `docker`, **`deploy`** green; `smoke-test` skipped (no tag).
+  Multi-arch image `erickdev8/mi-app:e50f0e8d` published.
+- **Automatic deploy (no manual step):** the `deploy` job SSH'd as `deploy` with the
+  deploy key → `/opt/repo2` `IMAGE_TAG=e50f0e8d` → `docker compose -p repo2 pull app` +
+  `up -d` → health loop OK → journal recorded **id 5** (`e50f0e8d`, prod, success,
+  `deployed_by: github-actions`).
+- Verified: `repo2-app-1` healthy on `erickdev8/mi-app:e50f0e8d`; `repo2-db-1` healthy;
+  `GET 127.0.0.1:8001/health` → `{"status":"ok","database":"ok"}`; production
+  `cajachicacr.com/health` healthy; 5 `caja-chica-bot` containers untouched.
+- `master` fast-forwarded to `e50f0e8` and pushed to both remotes; this traceability docs
+  commit is pushed to `develop` + `master` the same way.
+
+**Next single step:** Stage 12 Session 3 — rollback drill + runbook (deploy a broken tag
+→ healthcheck fails → automatic rollback; record recovery time); `curl` public health in
+Phase 13.
+
+---
+
 ## 2026-12-19 — Stage 12 Session 1: CD over SSH implemented (deploy job + secrets + simulated deploy)
 
 **Phase / Stage:** Phase 12 — Deployment · Stage 12 Session 1 (in progress). Work on

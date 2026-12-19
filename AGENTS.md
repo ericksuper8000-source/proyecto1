@@ -55,7 +55,7 @@ the **product-first principle** (ADR-0016). The route:
   Terraform v1.17.2 verified, `infra/` adopts the server (`import` ID 165029892, `plan`
   = `No changes`, Read-only API token in gitignored `.env`, `prevent_destroy`; write
   rejected 403). Repo2 isolated stack deployed in `/opt/repo2` (project `repo2`,
-  `127.0.0.1:8001`, image `0b62cf5b`, journal ids 1–4, production untouched). Stage 11
+  `127.0.0.1:8001`, image `e50f0e8d`, journal ids 1–5, production untouched). Stage 11
   Session 1 ✅ read-only Linux baseline 2026-12-19 (evidence
   `screenshots/stage-11/session-1/01-linux-baseline.txt`). Stage 11 Session 2 ✅ safe
   hardening applied with Ansible 2026-12-19 (`ansible/site.yml`, idempotent `changed=0`):
@@ -63,14 +63,14 @@ the **product-first principle** (ADR-0016). The route:
   (`passwordauthentication no`; root `prohibit-password`), fail2ban sshd jail active,
   **UFW active** (deny incoming, allow 22/80/443), **reboot window done** (all 7
   containers back, `reboot-required` cleared); **Stage 11 complete (operational scope)**
-  2026-12-19. **Stage 12 Session 1 — CD over SSH implemented locally 2026-12-19**
+  2026-12-19. **Stage 12 Session 1 — CD over SSH validated end-to-end 2026-12-19**
   (`ansible/site.yml` tag `repo2` → `/opt/repo2` owned by `deploy`; deploy key
   `repo2-cd-github-actions`; GitHub secrets `DEPLOY_HOST`/`DEPLOY_USER`/`DEPLOY_SSH_KEY`;
   `deploy` job in `.github/workflows/ci.yml` with pull + `up -d` + healthcheck + rollback
-  + journal record; simulated deploy `0b62cf5b` healthy, journal id 4) — **not pushed
-  yet**, pending student authorization to run the real pipeline deploy. Pending: student
-  verification answers (deferred until the project is finished). GitLab public/private
-  (ADR-0014), secret scopes/rotation (ADR-0013/0015).
+  + journal record; push `e50f0e8` → run #179 success incl. `deploy` → `/opt/repo2`
+  `e50f0e8d`, journal id 5 `github-actions`). Next: rollback drill + runbook (Session 3).
+  Pending: student verification answers (deferred until the project is finished). GitLab
+  public/private (ADR-0014), secret scopes/rotation (ADR-0013/0015).
 
 ---
 

@@ -38,11 +38,12 @@ stages — it tells you exactly where the project is and what to do next.
 - **Current phase:** Phase 12 — **Deployment: immutable tag, CD over SSH, rollback**
   (current — in progress). Stage: `docs/stages/stage-12-deployment-cd-rollback.md`
   (Phase 10 operational and Phase 11 complete on operational scope, see below).
-- **Current stage / task:** **Stage 12 Session 1 — CD over SSH implemented locally
-  (2026-12-19)**: server prep (`/opt/repo2` owned by `deploy`), dedicated deploy key,
-  `deploy` job in `.github/workflows/ci.yml`, GitHub secrets set, simulated deploy OK
-  (`0b62cf5b`, journal id 4). **Pending:** commit + push to `develop` (student
-  authorization) to run the real pipeline deploy; rollback drill = Session 3.
+- **Current stage / task:** **Stage 12 Session 1 — CD over SSH validated end-to-end
+  (2026-12-19)**: pushed `e50f0e8` to `develop` → GitHub Actions run **#179** = success
+  (`lint`, `test`, `security`, `docker`, **`deploy`**; smoke-test skipped) → automatic
+  deploy: `/opt/repo2` `IMAGE_TAG=e50f0e8d`, `repo2-app-1` healthy, journal **id 5**
+  (`deployed_by: github-actions`), production untouched. **Next:** rollback drill +
+  runbook (Session 3).
 - **Where we are right now (2026-12-19 end of day):**
   - **Done:** Phases 0–9 complete. Phase 9 closed 2026-12-18 (Deploy Journal product,
     CI/CD v2, releases `v1.0.1`/`v1.1.0`, local demo deployment id 2).
@@ -78,24 +79,24 @@ stages — it tells you exactly where the project is and what to do next.
     - **Kept as recommended:** root login `prohibit-password` (disabling would need
       `deploy` sudo first). Deferred: Mentor Questions/comprehension, fresh-server
       destroy/recreate drill (not applicable to the owned production server).
-  - **Phase 12 / Stage 12 — 🔄 in progress: Session 1 CD over SSH implemented (2026-12-19,
-    not pushed yet)** (evidence `screenshots/stage-12/session-1/01-cd-ssh-setup.txt`):
+  - **Phase 12 / Stage 12 — 🔄 in progress: Session 1 CD over SSH validated end-to-end
+    (2026-12-19)** (evidence `screenshots/stage-12/session-1/01-cd-ssh-setup.txt` +
+    `02-first-auto-deploy.txt`):
     - `ansible/site.yml` tag `repo2`: `/opt/repo2` owned by `deploy:deploy` (`.env` 600;
-      check/apply changed=1, run 2 `changed=0`); `deploy` can run `docker compose -p repo2`.
+      `changed=0` on re-run).
     - Dedicated deploy key `repo2-cd-github-actions` authorized on server `deploy`; GitHub
-      repo secrets set via API (values never printed): `DEPLOY_HOST`, `DEPLOY_USER`,
+      repo secrets set (values never printed): `DEPLOY_HOST`, `DEPLOY_USER`,
       `DEPLOY_SSH_KEY`.
-    - `.github/workflows/ci.yml` new `deploy` job (`needs: [docker, smoke-test]`; push
-      only, never PRs; develop + tags): SSH as `deploy` → set `IMAGE_TAG` → `docker
-      compose -p repo2 pull app` + `up -d` → health loop → journal record
-      (`success`/`rollback`, `deployed_by: github-actions`) → rollback to previous tag on
-      failure. YAML + remote script validated (`bash -n`).
-    - Simulated run with CD key + image `0b62cf5b`: healthy, journal **id 4**; production
-      healthy. **Pending:** push to `develop` (student authorization) for the real pipeline
-      `deploy` job; then rollback drill (Session 3).
-  - **Next single step:** push the Stage 12 changes to `develop` (with authorization) so
-    GitHub Actions runs the real `deploy` job; verify deploy job green, image `0b62cf5b`
-    (new SHA), journal entry; then rollback drill + runbook (Session 3).
+    - `.github/workflows/ci.yml` `deploy` job (needs docker + smoke-test; push only,
+      never PRs; develop + tags): SSH as `deploy` → set `IMAGE_TAG` → `docker compose -p
+      repo2 pull app` + `up -d` → health loop → journal record (`success`/`rollback`,
+      `deployed_by: github-actions`) → rollback to previous tag on failure.
+    - **First real automatic deploy:** push `e50f0e8` → run **#179** success (lint/test/
+      security/docker/**deploy**) → `/opt/repo2` `IMAGE_TAG=e50f0e8d`, `repo2-app-1`
+      healthy, journal **id 5** (`github-actions`), production healthy. Simulated run
+      earlier: `0b62cf5b`, journal id 4.
+  - **Next single step:** Session 3 — rollback drill + runbook (deploy a deliberately
+    broken tag, watch the deploy job fail healthcheck and roll back, record recovery time).
   - **Deferred (student decision 2026-12-19):** the six Terraform comprehension answers —
     finish the project first, then review together.
   - **Stage 10 close-out still open:** Mentor Questions/report (comprehension, same
@@ -346,11 +347,18 @@ stages — it tells you exactly where the project is and what to do next.
   to `develop` (`d7e941d..0b62cf5`) and fast-forwarded to `master` on both remotes;
   GitHub Actions run **#178** (`50531511680`, develop `0b62cf5b`) = **success**
   (lint/test/security/docker; smoke-test skipped); image `erickdev8/mi-app:0b62cf5b`
-  published and used in the simulated CD deploy (journal id 4). Remote state:
-  `develop` = `master` = `0b62cf5` on `github` + `gitlab`. **Local-only (not pushed yet):
-  Stage 12 Session 1 changes** (`ansible/site.yml` tag `repo2`, `.github/workflows/ci.yml`
-  `deploy` job, `screenshots/stage-12/session-1/01-cd-ssh-setup.txt`, docs) — pending
-  student authorization to push and run the real CD deploy.
+  published and used in the simulated CD deploy (journal id 4).
+- **2026-12-19 later — Stage 12 Session 1 pushed + first automatic CD deploy:** `e50f0e8`
+  (CD over SSH: `ansible/site.yml` tag `repo2`, deploy key `repo2-cd-github-actions`,
+  GitHub secrets `DEPLOY_HOST`/`DEPLOY_USER`/`DEPLOY_SSH_KEY`, `deploy` job in
+  `.github/workflows/ci.yml`, docs + evidence) pushed to `develop`
+  (`0b62cf5..e50f0e8`). GitHub Actions run **#179** (`50533294869`, develop `e50f0e8d`)
+  = **success**: lint/test/security/docker/**deploy** green; smoke-test skipped. The
+  `deploy` job SSH'd as `deploy` → `/opt/repo2` `IMAGE_TAG=e50f0e8d` → `pull app` +
+  `up -d` → health ok → journal **id 5** (`e50f0e8d`, prod, success,
+  `deployed_by: github-actions`); production healthy. `master` fast-forwarded to
+  `e50f0e8` and pushed to both remotes. This traceability docs commit is pushed to
+  `develop` + `master` the same way.
 
 ---
 
@@ -774,14 +782,17 @@ post-deploy healthcheck, and a proven way back (ADR-0013).
       project `repo2`, owned by `deploy`, no re-clone needed)
 - [x] `.env` on the server (chmod 600, owner `deploy`); secrets never in Git
 - [x] Deploy with the **immutable SHA tag** (never `:latest` in prod); compose pins the tag
-- [x] CD job written in `.github/workflows/ci.yml` (`deploy`): SSH as `deploy` with a
+- [x] CD job in `.github/workflows/ci.yml` (`deploy`): SSH as `deploy` with a
       dedicated deploy key, `pull app && up -d`, healthcheck, journal record, rollback on
-      failure; push-only (develop/tags, never PRs) — validated 2026-12-19; pending push
+      failure; push-only (develop/tags, never PRs) — validated + ran for real 2026-12-19
 - [x] Deploy key + server host/user stored as GitHub repo secrets (`DEPLOY_HOST`,
       `DEPLOY_USER`, `DEPLOY_SSH_KEY`) — 2026-12-19 (values never printed)
 - [x] Simulated deploy with the CD key (`0b62cf5b`): healthy, journal id 4 — evidence
       `screenshots/stage-12/session-1/01-cd-ssh-setup.txt`
-- [ ] First real pipeline deploy via `git push` to `develop` (pending push authorization)
+- [x] **First real pipeline deploy via `git push` to `develop`:** run **#179** (e50f0e8d)
+      = success incl. `deploy` job → `/opt/repo2` `IMAGE_TAG=e50f0e8d`, `repo2-app-1`
+      healthy, journal **id 5** (`github-actions`); evidence
+      `screenshots/stage-12/session-1/02-first-auto-deploy.txt`
 - [ ] **Rollback runbook + one practiced drill:** redeploy the previous tag, verify
       `/health`, record time to recover (Session 3)
 - [x] Reboot drill: server restarts → app + db come back — done in Stage 11 close-out
@@ -790,10 +801,9 @@ post-deploy healthcheck, and a proven way back (ADR-0013).
 - [ ] Evidence: deploy log, healthcheck output, rollback timings
 - [x] Document + evidence + update state (2026-12-19, in progress)
 
-**Status:** 🔄 In progress — Session 1 CD over SSH implemented locally (2026-12-19):
-`deploy` job + deploy key + GitHub secrets + simulated deploy `0b62cf5b` healthy
-(journal id 4). Pending push to `develop` (authorization) to run the real deploy;
-rollback drill = Session 3.
+**Status:** 🔄 In progress — Session 1 CD over SSH **validated end-to-end (2026-12-19)**:
+push `e50f0e8` → run #179 success incl. `deploy` job → `/opt/repo2` on `e50f0e8d`,
+journal id 5 (`github-actions`). Next: rollback drill + runbook (Session 3).
 
 ---
 
