@@ -1,0 +1,30 @@
+Stage 10 — Session 2 follow-up: redeploy in /opt/repo2 with the updated image (1a1f0c55)
+Date: 2026-12-19T19:01Z  Branch worked: develop (no push to remotes in this step)
+
+=== Source ===
+develop = master = 1a1f0c5 on local + github + gitlab (CI run #175 green, 5m 0s).
+Image erickdev8/mi-app:1a1f0c55 multi-arch (Docker Hub: linux/amd64 + linux/arm64),
+published 2026-12-19T18:55:49Z by the docker job.
+
+=== Deploy on /opt/repo2 (isolated project repo2) ===
+.env: IMAGE_TAG 59bb6ca2 -> 1a1f0c55; mode 600 preserved; secret values never printed.
+docker compose -p repo2 config --quiet -> OK
+docker compose -p repo2 pull app        -> Image erickdev8/mi-app:1a1f0c55 Pulled
+docker compose -p repo2 up -d           -> repo2-app-1 Recreated + Started; repo2-db-1 Healthy (running)
+
+docker compose -p repo2 ps:
+NAME          IMAGE                       STATUS                  PORTS
+repo2-app-1   erickdev8/mi-app:1a1f0c55   Up (healthy)            127.0.0.1:8001->8000/tcp
+repo2-db-1    postgres:16                 Up (healthy)            5432/tcp
+
+GET  http://127.0.0.1:8001/health -> {"status":"ok","database":"ok"}
+POST /api/deployments (X-API-Key) -> HTTP 201
+  {"id":3,"version":"1a1f0c55","environment_id":2,"environment_name":"prod",
+   "status":"success","message":"deploy 2026-12-19: develop+master 1a1f0c5 (image 1a1f0c55)",
+   "deployed_by":"erick","created_at":"2026-12-19T19:01:11.667416"}
+GET /api/deployments -> [id 3 (1a1f0c55), id 2 (59bb6ca2), id 1 (0fe49d99)]
+ss -tlnp -> LISTEN 127.0.0.1:8001 (docker-proxy) only
+
+=== Production untouched ===
+caja-chica-bot-{worker,beat,app,caddy,redis}-1 unchanged (Up 5 weeks / 3 months);
+80/443 still Caddy; https://cajachicacr.com/health -> {"redis":"ok","celery":"ok","status":"healthy"}

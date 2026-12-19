@@ -79,6 +79,28 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-19 — Repo2 redeploy: image 1a1f0c55 (develop/master 1a1f0c5) on /opt/repo2
+
+**Phase / Stage:** Phase 10 — Session 2 follow-up · student asked to deploy the updated
+image. Work on `develop` only; **no push to `github`/`gitlab`**. Evidence:
+`screenshots/stage-10/session-2/03-repo2-redeploy-1a1f0c55.txt`.
+
+- Source: `develop` = `master` = `1a1f0c5` on local + `github` + `gitlab`; GitHub Actions
+  run #175 green; image `erickdev8/mi-app:1a1f0c55` multi-arch (amd64 + arm64).
+- Deploy on `/opt/repo2`: `.env` `IMAGE_TAG` `59bb6ca2` → `1a1f0c55` (mode 600 preserved;
+  secrets never printed); `docker compose -p repo2 config --quiet` OK → `pull app` →
+  `up -d` (`repo2-app-1` recreated, `repo2-db-1` stayed up). Both **(healthy)**;
+  published only on `127.0.0.1:8001`.
+- `GET /health` → `{"status":"ok","database":"ok"}`; journal: `POST /api/deployments`
+  with `X-API-Key` → **201**, deployment **id 3** (`1a1f0c55`, prod, success); list
+  shows ids 3, 2, 1.
+- Production untouched: 5 `caja-chica-bot-*` containers unchanged, 80/443 Caddy,
+  `cajachicacr.com/health` healthy.
+
+**Commit / push:** local docs commit on `develop` only; no external push.
+
+---
+
 ## 2026-12-19 — Stage 11 Session 2: safe hardening applied with Ansible (deploy user, swap, SSH keys-only, fail2ban)
 
 **Phase / Stage:** Phase 11 — Linux Server Administration + Ansible · Stage 11 Session 2

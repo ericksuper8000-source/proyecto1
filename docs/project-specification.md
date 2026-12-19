@@ -147,7 +147,7 @@ What remains to be built from here (route v2.1, 2026-10-29):
   in `infra/` (`import` ID 165029892, `plan` = `No changes`; Read-only token +
   `prevent_destroy`, Terraform v1.17.2), quotas + Usage cost alert set; **Repo2 isolated
   stack deployed** in `/opt/repo2` (project `repo2`, `127.0.0.1:8001` + SSH tunnel,
-  image `59bb6ca2`, journal ids 1–2, production untouched); next: Linux baseline/Ansible
+  image `1a1f0c55`, journal ids 1–3, production untouched); next: Linux baseline/Ansible
 - Linux administration + Ansible bootstrap
 - Deployment through the pipeline (immutable tag → CD over SSH → healthcheck → rollback)
 - Production hardening: Nginx, HTTPS, persistence, logs, backups + restore drill

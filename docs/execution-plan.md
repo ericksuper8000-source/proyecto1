@@ -54,12 +54,13 @@ stages — it tells you exactly where the project is and what to do next.
       billable resource) and Hetzner **Usage cost alert** set.
     - **Repo2 isolated stack deployed** in `/opt/repo2`: Compose project `repo2`, own
       network `repo2_default`, own volume `repo2_postgres_data`, `.env` 600 (fresh
-      server-side secrets), `erickdev8/mi-app:59bb6ca2` (redeployed) + `postgres:16`
+      server-side secrets), `erickdev8/mi-app:1a1f0c55` (latest redeploy) + `postgres:16`
       **healthy**; published only on **`127.0.0.1:8001`** (private SSH tunnel); journal
-      entries **id 1–2**; production `caja-chica-bot` untouched (5 containers, 80/443
+      entries **id 1–3**; production `caja-chica-bot` untouched (5 containers, 80/443
       Caddy, health ok).
     - Evidence: `screenshots/stage-10/session-0/` (01–03), `session-1/` (usage alert),
-      `session-2/01-repo2-isolated-compose.txt`, `02-repo2-redeploy-59bb6ca.txt`.
+      `session-2/01-repo2-isolated-compose.txt`, `02-repo2-redeploy-59bb6ca.txt`,
+      `03-repo2-redeploy-1a1f0c55.txt`.
   - **Phase 11 / Stage 11 — current: Session 1 baseline + Session 2 safe hardening via
     Ansible (2026-12-19)** (evidence `screenshots/stage-11/session-1/01-linux-baseline.txt`,
     `session-2/01-ansible-hardening.txt`):
@@ -94,19 +95,27 @@ stages — it tells you exactly where the project is and what to do next.
   published); develop+master pushed at `59bb6ca` and Repo2 redeployed to `59bb6ca2`
   (journal id 2); Stage 11 Session 1 read-only Linux baseline done; Stage 11 Session 2
   safe hardening applied with Ansible (`ansible/site.yml`: deploy user, 2 GB swap, SSH
-  keys-only, fail2ban; dry-run + run 1 + idempotent run 2 `changed=0`).
-- **Last completed item:** 2026-12-19 — **Stage 11 Session 2 safe hardening applied via
-  Ansible**: `ansible/` created (`ansible.cfg`, `inventory.ini`, `site.yml`, README, pub
-  key); control node WSL Ubuntu 24.04 (`ansible-core 2.16.3`); dry-run `changed=5`;
-  apply `changed=12`; run 2 **`changed=0`**. Verified: `deploy` user (uid 1000, docker
-  group, key-only, SSH login works), 2 GB `/swapfile` active + fstab, `sshd -T` →
-  `passwordauthentication no` (keys only; root `prohibit-password`), fail2ban active +
-  sshd jail; Repo2 + production healthy, 7 containers unchanged. NOT touched: UFW, apt
-  upgrade/reboot, root login. Evidence:
-  `screenshots/stage-11/session-2/01-ansible-hardening.txt`. Earlier same day: Stage 11
-  Session 1 read-only baseline (`screenshots/stage-11/session-1/01-linux-baseline.txt`).
-  Earlier same day: **develop + master pushed and Repo2 redeployed**: `59bb6ca` on both
-  branches + both remotes, CI run
+  keys-only, fail2ban; dry-run + run 1 + idempotent run 2 `changed=0`); develop+master
+  pushed at `1a1f0c5` (CI run #175 green) and Repo2 redeployed to `1a1f0c55` (journal
+  id 3).
+- **Last completed item:** 2026-12-19 — **Repo2 redeployed to image `1a1f0c55`** (from
+  `develop` = `master` = `1a1f0c5`, CI run #175 green, multi-arch): `/opt/repo2`
+  `IMAGE_TAG` `59bb6ca2` → `1a1f0c55` (`.env` 600, secrets untouched), `pull app` +
+  `up -d` → `repo2-app-1` healthy, `repo2-db-1` healthy, `/health` ok; journal
+  deployment **id 3** (`1a1f0c55`, prod, success); production untouched. Evidence:
+  `screenshots/stage-10/session-2/03-repo2-redeploy-1a1f0c55.txt`. Earlier same day:
+  **Stage 11 Session 2 safe hardening applied via Ansible**: `ansible/` created
+  (`ansible.cfg`, `inventory.ini`, `site.yml`, README, pub key); control node WSL
+  Ubuntu 24.04 (`ansible-core 2.16.3`); dry-run `changed=5`; apply `changed=12`; run 2
+  **`changed=0`**. Verified: `deploy` user (uid 1000, docker group, key-only, SSH login
+  works), 2 GB `/swapfile` active + fstab, `sshd -T` → `passwordauthentication no` (keys
+  only; root `prohibit-password`), fail2ban active + sshd jail; Repo2 + production
+  healthy, 7 containers unchanged. NOT touched: UFW, apt upgrade/reboot, root login.
+  Evidence: `screenshots/stage-11/session-2/01-ansible-hardening.txt`. Earlier same day:
+  Stage 11 Session 1 read-only baseline
+  (`screenshots/stage-11/session-1/01-linux-baseline.txt`). Earlier same day: **develop
+  + master pushed and Repo2 redeployed**: `59bb6ca` on both branches + both remotes, CI
+  run
   `50521021881` green, image `erickdev8/mi-app:59bb6ca2` (multi-arch) deployed on
   `/opt/repo2` → `repo2-app-1` healthy, `/health` ok, journal deployment **id 2**,
   production untouched (evidence
@@ -178,16 +187,19 @@ stages — it tells you exactly where the project is and what to do next.
   Repo2 isolated stack deployed (2026-12-19):** owned Hetzner verified, Terraform
   v1.17.2 confirmed, `infra/` adopted (`import` + `plan` = `No changes`), quotas recorded,
   Hetzner Usage cost alert set; `/opt/repo2` project `repo2` runs
-  `erickdev8/mi-app:59bb6ca2` (redeployed from 59bb6ca, CI run 50521021881 green) +
-  `postgres:16` healthy on `127.0.0.1:8001` only (own network/volume; journal ids 1–2;
-  evidence `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt` and
-  `02-repo2-redeploy-59bb6ca.txt`); next is Stage 11 Session 1 read-only Linux baseline.
-  No billable resource may be created or changed without explicit approval (ADR-0005).
-- **Last session:** 2026-12-19 — develop + master pushed (`59bb6ca` on both remotes),
-  CI run `50521021881` green, Repo2 redeployed to `59bb6ca2` in `/opt/repo2` (journal id
-  2; evidence `screenshots/stage-10/session-2/02-repo2-redeploy-59bb6ca.txt`). Earlier
-  same day: Phase 10 Session 0 closed, Session 1 complete, Repo2 isolated stack first
-  deployed (`0fe49d99`, journal id 1). Previous 2026-12-18 —
+  `erickdev8/mi-app:1a1f0c55` (latest redeploy; from `1a1f0c5`, CI run #175 green) +
+  `postgres:16` healthy on `127.0.0.1:8001` only (own network/volume; journal ids 1–3;
+  evidence `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`,
+  `02-repo2-redeploy-59bb6ca.txt`, `03-repo2-redeploy-1a1f0c55.txt`); Stage 11 Session 1
+  baseline + Session 2 safe hardening via Ansible done (deploy user, swap, SSH keys-only,
+  fail2ban); pending approval UFW/reboot/root-login. No billable resource may be created
+  or changed without explicit approval (ADR-0005).
+- **Last session:** 2026-12-19 — Repo2 redeployed to `1a1f0c55` (`develop` = `master` =
+  `1a1f0c5` on both remotes; CI run #175 green; journal id 3; evidence
+  `screenshots/stage-10/session-2/03-repo2-redeploy-1a1f0c55.txt`). Earlier same day:
+  Stage 11 Session 2 safe hardening with Ansible; Stage 11 Session 1 baseline; Repo2
+  first deployed (`0fe49d99`, id 1) and redeployed (`59bb6ca2`, id 2); Phase 10 Session 0
+  closed, Session 1 complete. Previous 2026-12-18 —
   Stage 09 Session 8 **complete** (product demo
   evidence): Compose `IMAGE_TAG` support (`docker-compose.yml`, `.env.example`);
   `e0374c6c` pulled from Docker Hub and run locally; `/health` 200; `POST
@@ -280,6 +292,15 @@ stages — it tells you exactly where the project is and what to do next.
   repo with PostgreSQL 16 + coverage gate; multi-arch image `erickdev8/mi-app:5d0b1750`
   (amd64 + arm64) published. `master` fast-forwarded to `5d0b175` and pushed to both
   remotes. This traceability docs commit is pushed to `develop` + `master` the same way.
+- **2026-12-19 later — deploy of updated image:** `1a1f0c5` (traceability docs) pushed to
+  `develop` + fast-forwarded to `master` on both remotes; GitHub Actions run **#175**
+  (`50526064691`, develop `1a1f0c55`) = **success** (lint/test/security/docker;
+  smoke-test skipped); multi-arch image `erickdev8/mi-app:1a1f0c55` published and
+  **deployed** on `/opt/repo2` (`IMAGE_TAG` `59bb6ca2` → `1a1f0c55`, `repo2-app-1`
+  healthy, journal **id 3**, production untouched; evidence
+  `screenshots/stage-10/session-2/03-repo2-redeploy-1a1f0c55.txt`). Current state:
+  `develop` = `master` = `1a1f0c5` on local + `github` + `gitlab` (remote-side); this
+  deploy-docs commit is **local-only on `develop`** (no push; student asked to wait).
 
 ---
 
