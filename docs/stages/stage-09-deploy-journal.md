@@ -220,9 +220,10 @@ must be built around this product — not the other way around."*
    and #163 passed on tags). That proves the artifact starts, connects to its
    database with the schema applied, and answers.
 6. **Why arm64.** The target free/owned VPS path includes ARM64 (Oracle
-   A1.Flex is ARM; the owned Hetzner server's arch is to be verified at Stage 10
-   Session 0), and the GitHub runner builds `amd64` only; an `amd64`-only image
-   fails there with `exec format error`. Buildx + QEMU publishes one manifest
+   A1.Flex is ARM); the owned Hetzner server was verified as `x86_64` on 2026-12-19
+   (Stage 10 Session 0), so it uses the amd64 variant. The GitHub runner builds `amd64`
+   only; an `amd64`-only image would fail on an ARM host with `exec format error`.
+   Buildx + QEMU publishes one manifest
    list with `linux/amd64` and `linux/arm64` children under the same tag, and
    `docker pull` picks the host's architecture. Verified for `e0374c6c` and
    `latest` (same digest `sha256:235effa4…`).

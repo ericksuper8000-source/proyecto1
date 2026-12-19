@@ -180,7 +180,14 @@ the phase is **not** complete — regardless of how many checkboxes are ticked.
 
 ## Phase 10 — VPS Provisioning with Terraform + cloud-init
 
-- [ ] I can explain the difference between a local computer and a cloud VPS.
+- [x] I can explain the difference between a local computer and a cloud VPS (2026-12-19).
+- [x] I can explain that Terraform manages infrastructure **from outside** through the
+  provider/API, while Ansible configures the server **from inside** over SSH (2026-12-19).
+- [x] I can explain published vs internal container ports and why `127.0.0.1:8001` is not
+  reachable as `IP:8001`; `0.0.0.0` means all interfaces, including the street (2026-12-19).
+- [x] I can explain why the public proxy listens on both 80 and 443 (HTTP→HTTPS redirect +
+  Let's Encrypt renewal), and why HTTPS can be free while paid certs sell identity/support
+  (2026-12-19).
 - [ ] I can explain what Terraform is for, what a provider/state/resource are, and what
   `plan`, `apply` and `destroy` each do.
 - [ ] I can explain how the product's stack (app + DB + Nginx + monitoring) determines

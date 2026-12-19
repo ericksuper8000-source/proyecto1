@@ -49,9 +49,10 @@ the **product-first principle** (ADR-0016). The route:
   Dependabot, gitleaks, Uptime Kuma, Prometheus, Grafana, Telegram, PostgreSQL, DuckDNS/
   sslip.io, Minikube/k3s/Helm/ArgoCD (Phase 16 lab) — all free. Any new tool must be
   free or pre-approved; an extra server for multi-node HA is a cost decision.
-- **Pending student decisions** (record resolution in `docs/session-log.md`): provider
-  (student owns a Hetzner server, confirmed 2026-12-16 — specs/capacity/node-count
-  verification is the Stage 10 Session 0 gate), GitLab public/private
+- **Pending student decisions** (record resolution in `docs/session-log.md`): provider ✅
+  resolved 2026-12-19 — owned Hetzner chosen (CX23, 2 vCPU / 4 GB / 40 GB, `x86_64`,
+  Ubuntu 26.04.1 LTS, one node, verified live); Terraform CLI/`infra/` adoption still
+  pending. GitLab public/private
   (ADR-0014), secret scopes/rotation (ADR-0013/0015).
 
 ---

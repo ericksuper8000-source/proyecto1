@@ -55,3 +55,14 @@ than paying.
 Without this constraint, small costs would accumulate quietly. With it, the project
 remains viable with no income — and the portfolio gains a realistic engineering
 discipline: designing within hard constraints.
+
+---
+
+## Implementation note (2026-12-19 — Stage 10 Session 0)
+
+The VPS provider decision stayed at **$0 incremental cost**: the student's already-owned
+Hetzner CX23 server (`x86_64`, Ubuntu 26.04.1 LTS, one node) was verified live by SSH and
+chosen over opening a new Oracle account. Its existing $6.49/month bill is unchanged and
+was already being paid before this project. No new billable resource, domain or certificate
+was created. Terraform will adopt the existing server; any future expense still needs an
+explicit cost request and student approval.

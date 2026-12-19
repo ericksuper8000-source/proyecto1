@@ -52,6 +52,15 @@ stages — it tells you exactly where the project is and what to do next.
   **Next:** Phase 10 — VPS Provisioning with Terraform + cloud-init, **Session 0
   decision gate:** verify the owned Hetzner server specs/arch/OS, install Terraform
   CLI, read ADR-0009/0005.
+- **Progress 2026-12-19 (Phase 10 Session 0, in progress):** provider gate resolved to
+  the **owned Hetzner server** — CX23, 2 vCPU / 4 GB RAM / 40 GB disk, `x86_64`,
+  Ubuntu 26.04.1 LTS, one node, production bot already hosted; verified live by SSH
+  with a read-only preflight ( RAM 2.5 GiB and disk 26 GB free; only 22/80/443 public;
+  `cajachicacr.com/health` healthy). The isolated app directory `/opt/repo2` was
+  created; no production container, port, Caddyfile or secret was touched. Evidence:
+  `screenshots/stage-10/session-0/01-hetzner-preflight.txt`. **Next single step:**
+  install Terraform CLI (free) and read ADR-0009/0005 before writing `infra/`; the
+  module must adopt the existing server, not create a second billable VM (ADR-0005).
   Session 3 **complete** 2026-12-17: 17 unit tests, 13 API tests with
   `TestClient`, a `postgres:16` service container in both CI pipelines with
   5 real-DB integration tests, and the coverage gate (`pytest-cov` ≥ 80 %) at
@@ -97,10 +106,11 @@ stages — it tells you exactly where the project is and what to do next.
   environment, status, message, author), public timeline, `/health` with DB check,
   writes protected by `X-APIKey`. Stack: Python + FastAPI + PostgreSQL + HTML page.
 - **Pending student decisions (resolve and record in `session-log.md`):**
-  1. **VPS provider** — student confirmed 2026-12-16 he **already owns a Hetzner
-     server** (preferred per ADR-0009: no incremental cost). Still to verify at
-     **Stage 10 Session 0**: specs/arch/OS, existing services, node count/capacity
-     (also feeds the Phase 16 HA-honesty gate, ADR-0019).
+  1. **VPS provider — ✅ RESOLVED 2026-12-19:** the owned Hetzner server is the chosen
+      path (preferred per ADR-0009/0005: no incremental cost). Verified live by SSH:
+      CX23, 2 vCPU / 4 GB RAM / 40 GB disk, `x86_64`, Ubuntu 26.04.1 LTS, one node,
+      production caja-chica-bot already running. Oracle Always Free stays the fallback.
+      The one-node inventory also fixes the Phase 16 HA-honesty outcome (ADR-0019).
   2. **GitLab mirror** — make public with curation (ADR-0014) or stop calling it a
      public mirror (today it is private).
   3. **Secret scopes/rotation** — Docker Hub PAT, GitLab token, journal API key,
@@ -117,9 +127,10 @@ stages — it tells you exactly where the project is and what to do next.
   `repo2_postgres_data` preserved with deployment id 2; Docker Desktop stopped to
   free RAM). Before the next Docker session: `docker desktop start` → `docker info`
   → `cd C:\Repo2` → `docker compose up -d` → `docker compose ps` →
-  `curl localhost:8000/health` → 200. Phase 10 Session 0 starts with the provider
-  decision gate: verify the owned Hetzner server (specs/arch/OS, node count),
-  install Terraform CLI, read ADR-0009/0005.
+  `curl localhost:8000/health` → 200. Phase 10 Session 0's provider decision gate is
+  resolved (owned Hetzner inventoried 2026-12-19); the next single step is to install
+  the free Terraform CLI and read ADR-0009/0005 before writing `infra/`. No billable
+  resource may be created or changed without explicit approval (ADR-0005).
 - **Last session:** 2026-12-18 — Stage 09 Session 8 **complete** (product demo
   evidence): Compose `IMAGE_TAG` support (`docker-compose.yml`, `.env.example`);
   `e0374c6c` pulled from Docker Hub and run locally; `/health` 200; `POST
@@ -178,6 +189,9 @@ stages — it tells you exactly where the project is and what to do next.
   local Compose stack was **stopped at end of day** (`docker compose down`,
   containers/network removed, named volume `repo2_postgres_data` preserved with
   deployment id 2; Docker Desktop stopped).
+- **2026-12-19 local-only update:** the Stage 10 Session 0 inventory/concept notes
+  are committed on `develop` only. No merge to `master` and no push to `github`/
+  `gitlab` were requested; both remotes and `master` remain at the 2026-12-18 state.
 
 ---
 
@@ -196,7 +210,7 @@ stages — it tells you exactly where the project is and what to do next.
 | Docker | ☒ Active (multi-arch `amd64`+`arm64` images, Compose app+PostgreSQL, 3 registries) |
 | CD simulation | ☒ Active (local Compose deploy of published image + journal write-back; Watchtower retired for product stack) |
 | SSH | ✅ Complete (Phase 8) |
-| VPS + IaC | 🔄 Next (Phase 10 — Terraform + cloud-init, Session 0) |
+| VPS + IaC | 🔄 In progress (Phase 10 Session 0: owned Hetzner verified; Terraform CLI pending) |
 | Observability | ⬜ Planned (Phase 14 — ADR-0011) |
 | Backups | ⬜ Planned (Phase 13) |
 | Kubernetes/GitOps lab | ⬜ Planned (Phase 16 post-core stretch — ADR-0019; Minikube → Hetzner k3s) |
@@ -472,11 +486,20 @@ Manual console clicks are replaced by `terraform plan/apply` (ADR-0009).
   credit card for identity verification — **no charge**, but a card is required.
 - **If a Hetzner VPS is already owned:** prefer it (no incremental cost, simpler
   Terraform provider). Record the decision in the session log.
+- **✅ Resolved 2026-12-19:** owned Hetzner chosen — CX23, 2 vCPU / 4 GB RAM / 40 GB
+  disk, `x86_64`, Ubuntu 26.04.1 LTS, one node, production bot already hosted. No
+  incremental cost. Oracle remains the fallback. Read-only preflight and `/opt/repo2`
+  isolation recorded in the stage document; evidence in
+  `screenshots/stage-10/session-0/01-hetzner-preflight.txt`.
 
-**SSH key strategy (decided in Stage 08):** third separate key pair `id_ed25519_vps`.
+**SSH key strategy (decided in Stage 08):** third separate key pair `id_ed25519_vps`
+for a new provider; the **owned Hetzner server** is reached with the existing
+`C:\Users\XPC\.ssh\id_ed25519` key (verified 2026-12-19).
 
-- [ ] **Session 0 — decision gate:** read ADR-0009/0005; choose provider; install
-      Terraform CLI; understand provider / state / resources / plan / apply / destroy
+- [x] **Session 0 — provider decision (2026-12-19):** owned Hetzner chosen and verified;
+      no billable resource created.
+- [ ] **Session 0 — remaining:** read ADR-0009/0005 in full; install Terraform CLI
+      (`terraform -version`); finish provider / state / resource / plan / apply / destroy.
 - [ ] **Session 1 — account & quotas:** create the cloud account (Always Free); verify
       what is free vs trial credits; configure a **budget alert** (free to set); record
       the live free-tier limits
@@ -491,7 +514,7 @@ Manual console clicks are replaced by `terraform plan/apply` (ADR-0009).
       workspace) to prove the server is code
 - [ ] Document + evidence + update state
 
-**Status:** ⬜ Pending
+**Status:** 🔄 In progress (Session 0: provider gate resolved 2026-12-19; Terraform CLI pending)
 
 ---
 

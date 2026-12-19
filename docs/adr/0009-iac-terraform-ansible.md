@@ -57,3 +57,19 @@ Junior. The zero-cost rule (ADR-0005) stays absolute.
 The server would exist only as long as nobody touches the console; the portfolio would
 lose the artifact interviewers ask about first: "can you create your infrastructure from
 code?"
+
+---
+
+## Implementation note (2026-12-19 — Stage 10 Session 0)
+
+The provider gate was resolved in favour of the **already-owned Hetzner server**
+(ADR-0005/0009 preferred path): CX23, 2 vCPU / 4 GB RAM / 40 GB disk, `x86_64`, Ubuntu
+26.04.1 LTS, one node, with caja-chica-bot already in production. No incremental cost;
+Oracle Always Free remains the fallback. A read-only SSH preflight and the isolated
+`/opt/repo2` directory are recorded in `docs/stages/stage-10-vps-provisioning.md` and
+evidenced in `screenshots/stage-10/session-0/01-hetzner-preflight.txt`.
+
+Terraform is still to be installed, and the `infra/` module must **adopt** the existing
+server — it must not create a second billable VM (ADR-0005). Terraform continues to manage
+infrastructure from outside through the provider/API; Ansible still handles in-server
+configuration over SSH in Phase 11.

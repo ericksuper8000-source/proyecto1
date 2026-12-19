@@ -2,7 +2,8 @@
 
 > **Phase:** Phase 10 — VPS Provisioning (route v2.1, sized from the product)
 > **Estimated duration:** 3–4 sessions
-> **Status:** 🔄 Current — next (Session 0 provider decision gate: verify owned Hetzner server specs/arch/OS, install Terraform CLI)
+> **Status:** 🔄 Current — Session 0 **in progress**: provider gate resolved 2026-12-19
+> (owned Hetzner verified by SSH); Terraform CLI still pending.
 > **Prerequisites:** Stage 09 complete (Deploy Journal built, tested, containerized and
 > published). ADR-0009 (IaC), ADR-0005 (zero cost), ADR-0010 (multi-arch),
 > ADR-0016 (product-first: the product's stack sizes the server).
@@ -40,18 +41,77 @@ needs (no more, no less)."* Clicking through a console is not an answer.
 ## Pre-flight
 
 - [ ] Stage 09 complete (product + images published).
-- [ ] ADR-0009 read; provider decision made (Oracle vs owned Hetzner) and logged.
-- [ ] A card available for Oracle identity verification (no charge) — or Hetzner path.
-- [ ] Terraform CLI installed locally (free).
+- [x] Provider decision made and logged (2026-12-19): **owned Hetzner**, no incremental
+      cost (ADR-0005/0009). Oracle card verification is not needed on this path.
+- [ ] ADR-0009 + ADR-0005 read in full during Session 0 (concepts introduced 2026-12-19).
+- [ ] Terraform CLI installed locally (free): `terraform -version`.
 - [ ] Zero-cost rule understood: **nothing that can generate a bill** (ADR-0005).
+
+---
+
+## Session 0 progress — 2026-12-19
+
+### Provider gate resolved: owned Hetzner (zero incremental cost)
+
+| Fact | Verified value | Source |
+|---|---|---|
+| Hetzner project / server | `caja-chica-bot` / `ubuntu-4gb-fsn1-1` | Dashboard transcription on Desktop (`Imagen3.odt`) |
+| Plan / location | CX23 (#165029892) · Falkenstein (fsn1) | Dashboard transcription |
+| CPU / RAM / disk | 2 vCPU · 4 GB (3.7 GiB shown) / 40 GB (26 GB free) | `nproc`, `free -h`, `df -h /` |
+| Architecture | **`x86_64` (amd64)** | `uname -m` |
+| OS | **Ubuntu 26.04.1 LTS** (kernel 7.0.0-30-generic per local guide) | `cat /etc/os-release` |
+| Docker / Compose | 29.8.0 / v5.5.1 per local guide | Local Hetzner guide |
+| Node count | **1 server** — no real inter-server HA (ADR-0019) | Dashboard (`3 resources`) |
+| Public networking | IPv4 + IPv6; ports **22, 80, 443** only | `ss -tlnp` |
+| Existing production | `/opt/caja-chica-bot`; containers app, worker, beat, Caddy, Redis; internal 8000/6379; Caddy owns 80/443 | `docker ps`, local guide |
+| Health | `https://cajachicacr.com/health` → `{"redis":"ok","celery":"ok","status":"healthy"}` | `curl -fsS` |
+| Access key | `C:\Users\XPC\.ssh\id_ed25519` (already authorized; no password) | `ssh -o BatchMode=yes` |
+
+The public IP is intentionally **not** recorded in repo docs; it lives in the local guide
+`C:\Users\XPC\Desktop\HETZNER - GUIA DE CONEXION Y DESPLIEGUE SEGURO.md` (no secrets there).
+The `id_ed25519_vps` key remains planned for a *new* provider; this owned server uses the
+existing key.
+
+### Only server change made
+
+- `mkdir -p /opt/repo2` → isolated, empty directory for the Repo2 app. Nothing under
+  `/opt/caja-chica-bot` was modified: no compose down/up, no Caddyfile edit, no
+  `.env.production` read, no published port added, no volume/network reused.
+- Planned exposure for Repo2: private `127.0.0.1:8001` + SSH tunnel (option A of the
+  local guide), never 80/443.
+
+### Concepts clarified with the student (2026-12-19)
+
+- Terraform manages infrastructure **from outside** through the provider/API; Ansible
+  configures **from inside** over SSH. `plan` is shown before `apply` (ADR-0009).
+- `127.0.0.1` = calls born inside the server; `0.0.0.0` = all interfaces including the
+  street. `IP:8001` cannot reach a service bound only to `127.0.0.1:8001` (and the
+  firewall allows only 22/80/443 anyway).
+- Caddy listens on both 80 and 443: 80 redirects HTTP→HTTPS and answers the Let's
+  Encrypt renewal challenge; 443 serves HTTPS. Nginx would do the same explicitly.
+- Free HTTPS = Let's Encrypt domain-validated certificates (90-day, auto-renewed);
+  paid certificates/managed installs sell identity verification and convenience.
+- SSH (22) is the technician door, not the app port; a tunnel transports
+  `localhost:8001` → server `127.0.0.1:8001` through 22.
+
+### Evidence
+
+- `screenshots/stage-10/session-0/01-hetzner-preflight.txt` — full read-only output and
+  the `/opt/repo2` verification.
+
+---
 
 ## Checklist
 
 ### Session 0 — Decision gate & Terraform
 
-- [ ] Read ADR-0009 + ADR-0005 + ADR-0016; decide provider; record decision + reason
-- [ ] Install Terraform CLI; verify `terraform -version`
-- [ ] Explain: provider / state / resource / plan / apply / destroy
+- [x] Decide provider + record reason (2026-12-19): **owned Hetzner**, zero incremental
+      cost; inventory in the progress section above and in `session-log.md`.
+- [ ] Read ADR-0009 + ADR-0005 + ADR-0016 in full (partial: product-first/zero-cost and
+      Terraform-vs-Ansible split explained 2026-12-19).
+- [ ] Install Terraform CLI; verify `terraform -version`.
+- [ ] Explain provider / state / resource / plan / apply / destroy (plan/apply/destroy
+      introduced 2026-12-19; state and resources still to cover).
 
 ### Session 1 — Account & quotas
 
@@ -80,7 +140,8 @@ needs (no more, no less)."* Clicking through a console is not an answer.
 ### Close-out
 
 - [ ] Mentor Questions answered in the Report
-- [ ] Evidence in `screenshots/stage-10/` (plan/apply output, budget alert, ssh login)
+- [x] Session 0 partial evidence: `screenshots/stage-10/session-0/01-hetzner-preflight.txt`.
+      Still pending: plan/apply output, budget alert, SSH login screenshot.
 - [ ] Session log entry; execution-plan Phase 10 checkboxes + Current Status updated
 - [ ] Memory folder synced to `C:\Repo2`
 

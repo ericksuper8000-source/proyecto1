@@ -179,7 +179,7 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 
 1. Read [`docs/execution-plan.md`](docs/execution-plan.md) → **Current Status** (Phase 10 — VPS Provisioning with Terraform + cloud-init, route v2.2).
 2. Read [`docs/adr/0009-iac-terraform-ansible.md`](docs/adr/0009-iac-terraform-ansible.md) and [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr/0005-zero-cost-cloud-strategy.md) for the provider decision gate.
-3. Continue **Stage 10 — Session 0** (provider decision gate) ([`docs/stages/stage-10-vps-provisioning.md`](docs/stages/stage-10-vps-provisioning.md)); **Phase 9 is complete** (Sessions 1–8): Deploy Journal (FastAPI + PostgreSQL + timeline, 93,75 % coverage), local Compose stack, CI/CD v2 (Trivy, gitleaks, Dependabot, pre-commit, smoke test), multi-arch images (`amd64` + `arm64`) published to 3 registries (`v1.0.1`, `v1.1.0`), and the product demo loop verified locally with deployment `e0374c6c` recorded in the timeline.
+3. Continue **Stage 10 — Session 0** (provider decision gate) ([`docs/stages/stage-10-vps-provisioning.md`](docs/stages/stage-10-vps-provisioning.md)). The owned Hetzner server was inventoried 2026-12-19 (gate resolved at zero incremental cost; `/opt/repo2` isolated); the remaining single step is installing the free Terraform CLI and reading ADR-0009/0005 before writing `infra/`. **Phase 9 is complete** (Sessions 1–8): Deploy Journal (FastAPI + PostgreSQL + timeline, 93,75 % coverage), local Compose stack, CI/CD v2 (Trivy, gitleaks, Dependabot, pre-commit, smoke test), multi-arch images (`amd64` + `arm64`) published to 3 registries (`v1.0.1`, `v1.1.0`), and the product demo loop verified locally with deployment `e0374c6c` recorded in the timeline.
 
 ---
 

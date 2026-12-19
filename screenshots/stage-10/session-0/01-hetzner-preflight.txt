@@ -1,0 +1,60 @@
+Stage 10 — Session 0: owned Hetzner read-only preflight
+Date: 2026-12-19
+Target: owned Hetzner server (project "caja-chica-bot", server "ubuntu-4gb-fsn1-1")
+Access: SSH key from C:\Users\XPC\.ssh\id_ed25519 (BatchMode, no password, no changes)
+Command (read-only):
+
+  echo '=== PREFLIGHT ==='; hostname; uname -m; cat /etc/os-release; nproc; free -h; df -h /; docker ps; ss -tlnp; curl -fsS https://cajachicacr.com/health
+
+--- output ---
+=== PREFLIGHT ===
+ubuntu-4gb-fsn1-1
+x86_64
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+NAME="Ubuntu"
+VERSION_ID="26.04"
+VERSION="26.04.1 LTS (Resolute Raccoon)"
+VERSION_CODENAME=resolute
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=resolute
+LOGO=ubuntu-logo
+2
+               total        used        free      shared  buff/cache   available
+Mem:           3.7Gi       1.2Gi       602Mi       5.2Mi       2.2Gi       2.5Gi
+Swap:             0B          0B          0B
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        38G   10G   26G  28% /
+CONTAINER ID   IMAGE                   COMMAND                  CREATED        STATUS                  PORTS                                                                                             NAMES
+156784e7052c   caja-chica-bot-worker   "celery -A workers.c…"   5 weeks ago    Up 5 weeks              8000/tcp                                                                                          caja-chica-bot-worker-1
+d901df2352ea   caja-chica-bot-app      "python -m uvicorn a…"   5 weeks ago    Up 5 weeks (healthy)    8000/tcp                                                                                          caja-chica-bot-app-1
+741ae26413f9   caja-chica-bot-beat     "celery -A workers.c…"   5 weeks ago    Up 5 weeks              8000/tcp                                                                                          caja-chica-bot-beat-1
+fa1e03d75637   caddy:2-alpine          "caddy run --config …"   3 months ago   Up 3 months             0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp, 443/udp, 2019/tcp   caja-chica-bot-caddy-1
+393b7e6b5322   redis:7-alpine          "docker-entrypoint.s…"   3 months ago   Up 3 months (healthy)   6379/tcp                                                                                          caja-chica-bot-redis-1
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      4096         0.0.0.0:443       0.0.0.0:*    users:(("docker-proxy",pid=13833,fd=8))
+LISTEN 0      4096         0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=694985,fd=3),("systemd",pid=1,fd=241))
+LISTEN 0      4096         0.0.0.0:80        0.0.0.0:*    users:(("docker-proxy",pid=13809,fd=8))
+LISTEN 0      4096         127.0.0.54:53        0.0.0.0:*    users:(("systemd-resolve",pid=694980,fd=20))
+LISTEN 0      4096   127.0.0.53%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=694980,fd=18))
+LISTEN 0      4096            [::]:443          [::]:*    users:(("docker-proxy",pid=13839,fd=8))
+LISTEN 0      4096            [::]:22           [::]:*    users:(("sshd",pid=694985,fd=4),("systemd",pid=1,fd=242))
+LISTEN 0      4096            [::]:80          [::]:*    users:(("docker-proxy",pid=13815,fd=8))
+{"redis":"ok","celery":"ok","status":"healthy"}
+--- end output ---
+
+Only change made on the server (isolated app directory):
+
+  ssh ... "mkdir -p /opt/repo2 && ls -ld /opt/repo2 && ls -la /opt/repo2"
+  drwxr-xr-x 2 root root 4096 Dec 19 14:17 /opt/repo2
+  total 8
+  drwxr-xr-x 2 root root 4096 Dec 19 14:17 .
+  drwxr-xr-x 5 root root 4096 Dec 19 14:17 ..
+
+No production container, port, Caddyfile or .env.production was touched.
+The public IP address is intentionally omitted from repository docs; it is recorded in the
+local guide on the Desktop ("HETZNER - GUIA DE CONEXION Y DESPLIEGUE SEGURO.md").

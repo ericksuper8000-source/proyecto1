@@ -79,6 +79,59 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-19 — Phase 10 Session 0 (in progress): owned Hetzner verified, provider gate resolved
+
+**Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10
+Session 0 (provider decision gate) — **in progress**, not complete. Work stayed on
+`develop` and in local files only: no merge to `master`, no push to `github`/`gitlab`.
+
+**Review (concepts explained one at a time, v4 cycle):**
+
+| # | Concept | Canonical explanation / analogy | Connection | Comprehension check + student question | Verification Q&A | Verdict |
+|---|---|---|---|---|---|---|
+| 1 | Terraform vs Ansible | Terraform is IaC **from outside**: it talks to the provider/API, not into the machine; Ansible is configuration **from inside** over SSH. Building-block analogy: Terraform prepares the plot, Ansible furnishes the house. | ADR-0009 split; avoids buying a second server. | "So Terraform adopts/manages the existing server as code?" → yes, and `plan` is shown before `apply`; no billable change without approval (ADR-0005). | Q: "Does Terraform SSH into the server?" → No, it talks to Hetzner; Ansible enters via SSH later. | ✅ Solid (student restated it correctly) |
+| 2 | Published vs internal container ports · `127.0.0.1` vs `0.0.0.0` | IP = building number, port = extension. `127.0.0.1` answers only calls born inside; `0.0.0.0` answers calls from inside and from the street. `0.0.0.0:80->80/tcp` is published; bare `8000/tcp` is internal. | Explains why Caddy is the only public entry and why Repo2 will use `127.0.0.1:8001`. | "Would `167.233.75.207:8001` reach the app?" → No: nothing listens there from outside, and the firewall only allows 22/80/443. | Q: "If Caddy were on `127.0.0.1:80`, who could reach it?" → Only processes inside the server, e.g. `curl` over SSH or an SSH tunnel. | ✅ Solid (student corrected his own assumption) |
+| 3 | Why Caddy listens on 80 **and** 443 | 80 = HTTP (redirect + Let's Encrypt HTTP-01 renewal), 443 = HTTPS with the padlock. Same program, two doors; Nginx does the same explicitly, Caddy automates it. | Production bot uses Caddy, not Nginx; ports 80/443 must not be reused. | "Is assigning two ports to the public proxy normal?" → Yes, it is the de facto web standard. | Q: "Why keep 80 open if everything is HTTPS?" → Redirect + certificate renewal. | ✅ Solid |
+| 4 | Free HTTPS vs paid certificates | HTTPS is the protocol; the expiring item is the **certificate**. Let's Encrypt gives free domain-validated certs (90-day, auto-renewed); paid OV/EV or managed support is what hosts sell. | Caddy already renews `cajachicacr.com` at $0; ADR-0005 stays intact. | "Was I sold a cat for a hare for years?" → Nuanced: before 2016 it was genuinely paid; today many hosts sell convenience, not encryption. | Q: "What still legitimately costs money?" → Identity-verifying certs and managed installation/support. | ✅ Solid |
+| 5 | SSH tunnel as a private window | SSH (22) is the technician's door; `-L 8001:127.0.0.1:8001` carries a connection from the PC's `localhost:8001` through 22 to the server's internal 8001. The app does not listen on 22. | Planned private access for Repo2 (option A of the local Hetzner guide). | "Does Repo2 connect to port 22?" → No; we use 22 to administer, the app listens on 8001. | Q: "What do you open in the browser?" → `http://localhost:8001`, not the public IP. | ✅ Solid |
+
+**Work session (today's build):**
+- Confirmed SSH access from this PC to the owned Hetzner server with the existing
+  `C:\Users\XPC\.ssh\id_ed25519` key (`ssh -o BatchMode=yes ... "echo OK; hostname; whoami"`
+  → `OK / ubuntu-4gb-fsn1-1 / root`). Read the local guide
+  `C:\Users\XPC\Desktop\HETZNER - GUIA DE CONEXION Y DESPLIEGUE SEGURO.md` (no secrets in it)
+  and the Desktop transcription `Imagen3.odt` of the Hetzner dashboard screenshot
+  (`Imagen.png` could not be read directly by the model; the transcription was used).
+- Dashboard facts: project `caja-chica-bot`, server `ubuntu-4gb-fsn1-1`, plan **CX23**
+  (#165029892), 2 vCPU / 4 GB RAM / 40 GB disk, Falkenstein (fsn1), IPv4 + IPv6,
+  $6.49/month already being paid, **one** server, no extra resource created.
+- Read-only live preflight over SSH: `uname -m` → `x86_64`; `/etc/os-release` →
+  Ubuntu **26.04.1 LTS**; `nproc` → 2; `free -h` → 3.7 GiB total / **2.5 GiB available**;
+  `df -h /` → 38 GB / **26 GB free**; `docker ps` → 5 healthy `caja-chica-bot-*`
+  containers (app, worker, beat, Caddy, Redis); `ss -tlnp` → only 22, 80, 443 public
+  (plus local 53); `curl https://cajachicacr.com/health` → `{"redis":"ok","celery":"ok","status":"healthy"}`.
+- **Decision resolved:** the owned Hetzner server is the Phase 10 provider path
+  (ADR-0005/0009: no incremental cost). Oracle Always Free remains the fallback.
+  Single-node inventory also fixes the Phase 16 HA-honesty outcome (ADR-0019).
+- **Only server change:** created the isolated app directory `/opt/repo2`
+  (`mkdir -p /opt/repo2`; verified empty). Nothing in `/opt/caja-chica-bot`,
+  no Caddyfile, `.env.production`, volume, network or port was touched.
+- Evidence: `screenshots/stage-10/session-0/01-hetzner-preflight.txt` (full output,
+  public IP intentionally omitted from repo docs).
+
+**Decisions made:** Hetzner = chosen provider; no new billable resource without explicit
+student approval; Repo2 will be isolated in `/opt/repo2`, initially private via a tunnel
+(`127.0.0.1:8001`), never publishing 80/443.
+
+**Next single step (Session 0 continues):** install the free Terraform CLI
+(`terraform -version`) and read ADR-0009/0005 before writing `infra/`. Terraform must
+**adopt** the existing server; it must not create a second billable VM.
+
+**Commit / push:** local documentation commit on `develop` only, as requested — no
+external push, no merge to `master`.
+
+---
+
 ## 2026-12-18 — End of day: local stack stopped, Docker Desktop stopped
 
 **Phase / Stage:** Phase 9 complete (Stage 09 closed after Session 8) · end-of-day cleanup.
