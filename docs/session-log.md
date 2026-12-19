@@ -79,6 +79,31 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-19 — Repo integration: develop + master pushed to both remotes, CI green, image published
+
+**Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10
+Session 0 closed, Session 1 complete. First external push of the day (student request);
+still on `develop` for future work.
+
+- Local tests: `py -3.11 -m pytest -q` → **45 passed, 5 skipped** (run on `develop` and
+  again on `master` after the merge).
+- `develop` pushed to `github` + `gitlab` (`ce6ed86..6005873`).
+- `github/master` had advanced with 3 Dependabot merges from 2026-12-18 (#78
+  `python:3.15-slim` digest-pinned; #79 `actions/checkout@v7`; #80
+  `actions/setup-python@v7`). Pulled into local `master` (fast-forward to `6ebd53c`),
+  then `develop` merged into `master` = `ad30a57`; pushed to `github`
+  (`6ebd53c..ad30a57`) and `gitlab` (`eae9fc2..ad30a57`). `develop` was then
+  fast-forwarded to `ad30a57` so both branches share the Dependabot bumps.
+- GitHub Actions run `50518215794` (push to `develop` @ `6005873`) = **success**:
+  lint, test, security, docker green; smoke-test skipped (branch push, no release tag).
+- Image: `erickdev8/mi-app:6005873d` (8-char short SHA) published multi-arch; Docker
+  Hub confirms `linux/amd64` + `linux/arm64` (updated 2026-12-19T17:39Z). No release tag
+  created (app code unchanged today).
+- Traceability: this docs commit pushed to `develop` + `master` the same way; both
+  remotes end at the same SHAs and `git diff develop master` = 0 (content parity).
+
+---
+
 ## 2026-12-19 — Session 0 close-out + Session 1 start: comprehension deferred, Read-only token confirmed, quotas recorded
 
 **Phase / Stage:** Phase 10 — VPS Provisioning with Terraform + cloud-init · Stage 10

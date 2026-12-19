@@ -85,8 +85,13 @@ stages — it tells you exactly where the project is and what to do next.
   5 skipped; the 5 DB tests run in CI). **Session 5 complete 2026-12-17:**
   `docker compose up -d` → both services `(healthy)`, `curl /health` → 200;
   smoke test passed.
-- **Last completed item:** 2026-12-18 — Stage 09 **Phase 9 COMPLETE**: Session 8
-  product demo evidence (`e0374c6c` deployed locally via Compose, recorded in the
+- **Last completed item:** 2026-12-19 — Phase 10 **Session 0 closed + Session 1
+  complete**: owned Hetzner verified/adopted in Terraform (`infra/`, `import` ID
+  165029892, `plan` = `No changes`), Read-only token confirmed (write → 403), quotas
+  recorded, Hetzner Usage cost alert set; pushed to `develop` + `master` on both remotes
+  and CI green (see Repo state below). Previous 2026-12-18 — Stage 09 **Phase 9
+  COMPLETE**: Session 8 product demo evidence (`e0374c6c` deployed locally via Compose,
+  recorded in the
   journal as deployment id 2, timeline + `/docs` screenshots, Mentor Questions
   recorded, docs/execution-plan/memory synced). Previous 2026-12-18 — Stage 09
   Session 7 **complete**: multi-arch CI (`27c2754`, runs #162 develop + #163 tag
@@ -208,15 +213,21 @@ stages — it tells you exactly where the project is and what to do next.
   local Compose stack was **stopped at end of day** (`docker compose down`,
   containers/network removed, named volume `repo2_postgres_data` preserved with
   deployment id 2; Docker Desktop stopped).
-- **2026-12-19 local-only update (end of day):** three commits on `develop` only —
+- **Repo state (verified 2026-12-19, integrated):** six commits on `develop` —
   `0e772d2` (Hetzner inventory + Session 0 progress), `cb35c2c` (Terraform vocabulary +
-  ADR reading gate), `7036188` (`infra/` + owned server adopted, clean `plan`) — plus
-  the end-of-day docs commit `faf2fa4` and the close-out/Session 1 docs commit.
-  **No merge to `master`, no push to `github`/`gitlab`:**
-  local `master` and both remote `master`s remain at `eae9fc2`; both remote `develop`s
-  remain at `ce6ed86` (develop is 3 commits ahead before this docs commit). The Desktop
-  presentation `Mapa DevOps de un HTML a Kubernetes.pptx` also gained 4 FUNDAMENTOS
-  slides (30 → 34) — local file, not in the repo.
+  ADR gate), `7036188` (`infra/` + owned server adopted, clean `plan`), `faf2fa4`
+  (end-of-day consolidation), `f3c0a0c` (Session 0 close-out + Session 1 quotas),
+  `6005873` (Hetzner Usage evidence + Session 1 close) — pushed to `github` + `gitlab`;
+  local tests `py -3.11 -m pytest -q` → 45 passed, 5 skipped. `github/master` also had
+  3 Dependabot merges from 2026-12-18 (#78 `python:3.15-slim`, #79
+  `actions/checkout@v7`, #80 `actions/setup-python@v7`) — pulled, merged with `develop`
+  (`master` = `ad30a57`), synced into `develop` and pushed to both remotes. GitHub
+  Actions run `50518215794` (develop `6005873`) = **success** (lint/test/security/docker
+  green; smoke-test skipped — no tag); multi-arch image `erickdev8/mi-app:6005873d`
+  (linux/amd64 + linux/arm64) published. This traceability docs commit is pushed to
+  `develop` + `master` the same way; `develop`/`master` content parity restored, both
+  remotes at the same SHAs. The Desktop presentation `Mapa DevOps de un HTML a
+  Kubernetes.pptx` gained 4 FUNDAMENTOS slides (30 → 34) — local file, not in the repo.
 
 ---
 
