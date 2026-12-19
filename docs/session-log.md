@@ -79,6 +79,31 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-18 — End of day: local stack stopped, Docker Desktop stopped
+
+**Phase / Stage:** Phase 9 complete (Stage 09 closed after Session 8) · end-of-day cleanup.
+
+**What was done:**
+- `docker compose down` in `C:\Repo2`: `repo2-app-1` (published
+  `erickdev8/mi-app:e0374c6c`) and `repo2-db-1` (`postgres:16`) stopped and
+  removed; network `repo2_default` removed. The named volume
+  `repo2_postgres_data` is **preserved** (deployment id 2 remains in the journal).
+- `docker desktop stop`: Docker Desktop stopped to free RAM; daemon no longer
+  responds (`docker info` fails as expected).
+- Documentation synced (stage 09 local-state note, execution-plan opening
+  checklist + repo state, environment.md, session-log) and memory folder synced.
+
+**Next session opening checklist (before any Docker work):**
+1. `docker desktop start` → `docker info` (daemon reachable)
+2. `cd C:\Repo2` → `docker compose up -d` → `docker compose ps` (both healthy)
+3. `curl localhost:8000/health` → `{"status":"ok","database":"ok"}`
+
+**Next work:** Phase 10 — VPS Provisioning with Terraform + cloud-init, Session 0
+provider decision gate (verify owned Hetzner server specs/arch/OS, install
+Terraform CLI, read ADR-0009/0005).
+
+---
+
 ## 2026-12-18 — Stage 09 Session 8 COMPLETE: product demo evidence (the deployment loop)
 
 **Phase / Stage:** Phase 9 — Deploy Journal · Stage 09 Session 8 (product demo evidence) — **Phase 9 complete**.
@@ -117,8 +142,9 @@ arm64 for the ARM VPS path; Trivy/Dependabot/gitleaks/pre-commit roles).
 on `develop`, merged to `master` (`e2a39be`), pushed to GitHub + GitLab (no new
 release tag: no product image change).
 
-**Local state:** stack left running for viewing at `http://localhost:8000/`
-(`docker compose down` preserves the `postgres_data` volume with deployment id 2).
+**Local state:** stack left running for the demo at close, then **stopped at end of
+day** (`docker compose down`; `repo2_postgres_data` volume preserved with deployment
+id 2; Docker Desktop stopped).
 
 **Next:** Phase 10 — VPS Provisioning with Terraform + cloud-init, Session 0
 provider decision gate (verify the owned Hetzner server specs/arch/OS, install

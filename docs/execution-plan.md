@@ -113,11 +113,13 @@ stages — it tells you exactly where the project is and what to do next.
   `IDENTITY`/`TIMESTAMP`/ENUM while ADR-0017 mentions
   `BIGSERIAL`/`TIMESTAMPTZ`/`CHECK` (functionally equivalent; align
   consciously). **⚠️ Next-session opening checklist:** the local Compose stack is
-  **running for the Session 8 demo** (`repo2-app-1` = `erickdev8/mi-app:e0374c6c`,
-  `repo2-db-1` = `postgres:16`, both healthy; `http://localhost:8000/`). Stop it
-  with `docker compose down` (volume preserved) when done viewing. Phase 10
-  Session 0 starts with the provider decision gate: verify the owned Hetzner
-  server (specs/arch/OS, node count), install Terraform CLI, read ADR-0009/0005.
+  **stopped at end of day** (`docker compose down`, named volume
+  `repo2_postgres_data` preserved with deployment id 2; Docker Desktop stopped to
+  free RAM). Before the next Docker session: `docker desktop start` → `docker info`
+  → `cd C:\Repo2` → `docker compose up -d` → `docker compose ps` →
+  `curl localhost:8000/health` → 200. Phase 10 Session 0 starts with the provider
+  decision gate: verify the owned Hetzner server (specs/arch/OS, node count),
+  install Terraform CLI, read ADR-0009/0005.
 - **Last session:** 2026-12-18 — Stage 09 Session 8 **complete** (product demo
   evidence): Compose `IMAGE_TAG` support (`docker-compose.yml`, `.env.example`);
   `e0374c6c` pulled from Docker Hub and run locally; `/health` 200; `POST
@@ -172,9 +174,9 @@ stages — it tells you exactly where the project is and what to do next.
   committed on `develop` and merged into `master` the same way. Release tag
   `v1.1.0` at `e0374c6` (product image `e0374c6c`; earlier `v1.0.1` at `53fb9bd`);
   pushed to `github` + `gitlab`. Active branch after integration: `master`. The
-  local Compose stack is **running for the demo** (`erickdev8/mi-app:e0374c6c` +
-  `postgres:16`, both healthy, `http://localhost:8000/`; stop with `docker compose
-  down`, volume preserved).
+  local Compose stack was **stopped at end of day** (`docker compose down`,
+  containers/network removed, named volume `repo2_postgres_data` preserved with
+  deployment id 2; Docker Desktop stopped).
 
 ---
 

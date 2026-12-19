@@ -422,12 +422,15 @@ must be built around this product — not the other way around."*
       timeline updated; outputs `01–04`, `07–12` in the same folder
 - [x] Session log + execution plan updated; memory folder synced (2026-12-18)
 
-> ⚠️ **Local state (2026-12-18, after Session 8):** the Compose stack is **running
-> for the demo** — `repo2-app-1` runs the published `erickdev8/mi-app:e0374c6c`
-> (`amd64` variant, healthy) and `repo2-db-1` (`postgres:16`, healthy); deployment
-> id 2 persists in the `postgres_data` volume; the local `.env` (gitignored) has
-> `IMAGE_TAG=e0374c6c`. Stop it with `docker compose down` (volume preserved) when
-> done viewing the timeline at `http://localhost:8000/`.
+> ⚠️ **Local state (2026-12-18, end of day):** the Compose stack was run for the
+> Session 8 demo (`repo2-app-1` = published `erickdev8/mi-app:e0374c6c`, `amd64`
+> variant, and `repo2-db-1` = `postgres:16`, both healthy; deployment id 2 recorded),
+> then **stopped** with `docker compose down` — containers and `repo2_default`
+> network removed, named volume `repo2_postgres_data` **preserved** with deployment
+> id 2. **Docker Desktop stopped** (`docker desktop stop`) to free RAM. The local
+> `.env` (gitignored) keeps `IMAGE_TAG=e0374c6c`. Next session: `docker desktop
+> start` → `docker info` → `docker compose up -d` → `docker compose ps` →
+> `curl localhost:8000/health` → 200.
 >
 > 🚀 **Next:** Stage 10 — VPS Provisioning with Terraform + cloud-init, Session 0
 > decision gate (verify the owned Hetzner server specs/arch/OS, install Terraform

@@ -9,8 +9,10 @@ published `erickdev8/mi-app:e0374c6c` locally with PostgreSQL 16; Buildx/QEMU
 multi-arch used in CI; Trivy v0.77.0 and gitleaks v8.30.1 verified locally; pre-commit
 4.7.0 pinned in `requirements-dev.txt`. Minikube 1.39.0, kubectl client 1.36.1,
 Helm 4.3.2 and the host (≈16 GB RAM / 12 logical processors) re-verified 2026-12-16.
-The local Compose stack was started on 2026-12-18 and is **running for the Session 8
-demo** (`http://localhost:8000/`).
+The local Compose stack was started on 2026-12-18 for the Session 8 demo
+(`http://localhost:8000/`); at end of day it was stopped with `docker compose down`
+(named volume `repo2_postgres_data` preserved with deployment id 2) and Docker
+Desktop was stopped (`docker desktop stop`) to free RAM.
 Previous baseline: 2026-10-29 (audit + route v2.1, documentation-only) — docs updated to
 route v2.1 (ADR-0015/0016) and synced between this folder and `C:\Repo2`; those v2.1
 docs were committed afterwards (see current repo state in `execution-plan.md`).
