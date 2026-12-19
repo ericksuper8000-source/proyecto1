@@ -212,8 +212,9 @@ the phase is **not** complete — regardless of how many checkboxes are ticked.
 - [x] I can create users, groups, and permissions and explain why they exist — `deploy`
   user (docker group, key-only, no sudo) created via Ansible 2026-12-19; review pending.
 - [ ] I can navigate the filesystem and explain the purpose of `/etc`, `/var`, `/home`.
-- [ ] I can configure a firewall so only the needed ports are open, plus fail2ban basics —
-  fail2ban sshd jail active 2026-12-19; **UFW pending approval**.
+- [x] I can configure a firewall so only the needed ports are open, plus fail2ban basics —
+  UFW active (default deny incoming; allow 22/80/443) + fail2ban sshd jail, 2026-12-19;
+  review pending (deferred comprehension).
 - [x] I can explain SSH hardening measures and apply them — `PasswordAuthentication no`
   via Ansible drop-in 2026-12-19 (root kept `prohibit-password`); review pending.
 - [ ] I can install Docker Engine and the Compose plugin and explain what each installs.

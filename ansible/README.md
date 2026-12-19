@@ -1,11 +1,13 @@
 # ansible/ — Stage 11 (Linux Server Administration, owned-server adaptation)
 
-Safe first-cut hardening for the pre-existing Hetzner server (2026-12-19):
-non-root `deploy` user, 2 GB swapfile, SSH keys-only, fail2ban.
+Safe hardening for the pre-existing Hetzner server (2026-12-19):
+non-root `deploy` user, 2 GB swapfile, SSH keys-only, fail2ban, and UFW
+(default deny incoming; allow 22/80/443).
 
 **Out of scope** (need separate explicit approval): apt upgrade/reboot
-(`reboot-required` marker present), UFW, disabling root login, and the Ansible
-"fresh server" bootstrap (the owned server is production — no destroy/recreate drills).
+(`reboot-required` marker — done as a one-off window, not automated here), disabling
+root login (kept `prohibit-password`), and the Ansible "fresh server" bootstrap (the
+owned server is production — no destroy/recreate drills).
 
 ## Control node (WSL Ubuntu)
 
@@ -29,7 +31,7 @@ ansible-playbook site.yml                  # apply (approved scope only)
 ansible-playbook site.yml                  # second run must report changed=0 (idempotent)
 ```
 
-Tags: `user`, `swap`, `ssh`, `fail2ban` (e.g. `ansible-playbook site.yml --tags ssh`).
+Tags: `user`, `swap`, `ssh`, `fail2ban`, `ufw` (e.g. `ansible-playbook site.yml --tags ufw`).
 
 In `--check` mode, tasks that depend on a resource created earlier in the same run
 (authorized key after the user, fail2ban jail/service after the package) are skipped

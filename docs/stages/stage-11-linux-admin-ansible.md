@@ -2,10 +2,11 @@
 
 > **Phase:** Phase 11 — Linux Administration + Ansible (route v2)
 > **Estimated duration:** 5–7 sessions
-> **Status:** 🔄 In progress — Session 1 read-only baseline + **Session 2 safe hardening
-> applied with Ansible (2026-12-19)**: `deploy` user, 2 GB swap, SSH keys-only, fail2ban
-> (idempotent: 2nd run `changed=0`). Still pending separate approval: **UFW, apt
-> upgrade/reboot, disabling root login**.
+> **Status:** ✅ **Complete (operational scope, 2026-12-19)** — Session 1 read-only
+> baseline + Session 2 safe hardening via Ansible: `deploy` user, 2 GB swap, SSH
+> keys-only, fail2ban, **UFW** (idempotent `changed=0`) + **reboot window** (all services
+> came back). Mentor Questions / comprehension deferred; root login kept `prohibit-password`;
+> fresh-server destroy/recreate drill not applicable to the owned server.
 > **Prerequisites:** Stage 10 operational on the owned Hetzner server (Session 0 closed,
 > Session 1 complete, Repo2 isolated stack deployed 2026-12-19); ADR-0009.
 
@@ -91,13 +92,28 @@ Evidence: `screenshots/stage-11/session-2/01-ansible-hardening.txt`.
 | 2 GB swapfile | `/swapfile` 2G active (600 root:root), `/etc/fstab` line persisted → swap 2G in `free -h` |
 | SSH hardening | drop-in `/etc/ssh/sshd_config.d/99-repo2-hardening.conf`: `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin prohibit-password`, `PubkeyAuthentication yes`; `sshd -t` OK + handler reload; `sshd -T` shows `passwordauthentication no` |
 | fail2ban | installed, active+enabled; jail `sshd` active (2 banned / 3 total) |
-| Untouched | UFW still inactive, `reboot-required` still present, root login kept `prohibit-password`, `cloud-init-hotplugd` failed (pre-existing), no container/production change |
+| Untouched (first pass) | UFW inactive, `reboot-required` present, root login kept `prohibit-password`, `cloud-init-hotplugd` failed (pre-existing), no container/production change |
 
 **Health after apply:** Repo2 `/health` → `{"status":"ok","database":"ok"}`; production
 `cajachicacr.com/health` healthy; all 7 containers unchanged/healthy.
 
-**Pending (separate approval):** UFW, reboot window for pending updates, optional disable
-root login once `deploy` is trusted.
+**Follow-up (approved 2026-12-19): UFW + reboot window** — evidence
+`screenshots/stage-11/session-2/02-ufw-and-reboot.txt`:
+
+- **UFW added to `ansible/site.yml`** (tag `ufw`): default deny incoming, default allow
+  outgoing, allow 22/80/443 (rules before enabling), `ufw --force enable`. Apply
+  `changed=4 failed=0` → `ufw status verbose`: **Status: active**, default deny
+  (incoming) / allow (outgoing), 22/80/443 ALLOW IN (v4+v6); second run **`changed=0`**.
+  Health verified after UFW: external prod health healthy, Repo2 `/health` ok, SSH root +
+  `deploy` OK.
+- **Reboot window:** all 7 services `restart: unless-stopped`; `systemctl reboot` at
+  13:19:52 → SSH reconnect 13:20:52 (**~60 s**). All **7 containers back** (repo2-app-1,
+  repo2-db-1, caja-chica-bot-app-1 healthy; caddy, redis, worker, beat up; redis healthy);
+  Repo2 health ok; production health healthy; UFW active; swap 2G active;
+  `reboot-required` **cleared**; `passwordauthentication no`; fail2ban active+enabled;
+  `deploy` login works.
+- **Root login kept `prohibit-password`** (recommended; disabling would need `deploy`
+  sudo first — not done).
 
 ---
 
@@ -117,8 +133,8 @@ root login once `deploy` is trusted.
 ### Session 1 — First contact & the system (original plan — owned-server adaptation)
 
 - [ ] Update/upgrade the system; explain what `apt` does (sources, lists, upgrades) —
-      **not applied:** `reboot-required` marker still present (needs reboot window +
-      approval)
+      reboot window done 2026-12-19 (`reboot-required` **cleared**); no manual `apt
+      upgrade` run (unattended-upgrades already enabled/active); explanation deferred
 - [x] Users/groups/permissions: non-root user created via Ansible — **`deploy`** (docker
       group, key-only, no sudo; user's key authorized). Original plan said `app`; `deploy`
       is the least-privilege user for operations/CD. `chmod`/`chown` explained in docs
@@ -126,14 +142,17 @@ root login once `deploy` is trusted.
 
 ### Session 2 — Firewall & SSH hardening
 
-- [ ] UFW: default deny, allow 22/80/443; `ufw status` evidence — **pending separate
-      approval** (still inactive; Docker publishes bypass ufw; effective outer firewall is
-      Hetzner Cloud firewall)
+- [x] UFW: default deny incoming, allow outgoing, allow 22/80/443; `ufw status verbose`
+      → **active** (rules v4+v6); applied via `ansible/site.yml` tag `ufw`, second run
+      `changed=0`; 2026-12-19. Evidence `screenshots/stage-11/session-2/02-ufw-and-reboot.txt`
+      (Docker publishes bypass ufw; effective outer firewall is Hetzner Cloud firewall)
 - [x] fail2ban basics (sshd jail) — installed, active+enabled, jail active (2026-12-19)
 - [x] SSH: disable **password auth** + verify key-only login still works (`sshd -T` →
       `passwordauthentication no`; `deploy` key login tested). **Root login kept
-      `prohibit-password`** — disabling root login is pending a separate decision
-- [ ] Reboot → reconnect → everything persists — **pending reboot window** (no reboot done)
+      `prohibit-password`** (recommended; disabling would need `deploy` sudo first — not done)
+- [x] Reboot → reconnect → everything persists — **reboot done 2026-12-19** (13:19:52 →
+      reconnect 13:20:52, ~60 s): all 7 containers back/healthy, Repo2 + production health
+      ok, UFW active, swap active, `reboot-required` cleared, fail2ban active, SSH keys-only
 
 ### Session 3 — Docker Engine on the server
 
@@ -144,11 +163,12 @@ root login once `deploy` is trusted.
 
 ### Session 4 — The Ansible playbook
 
-- [x] `ansible/site.yml` created (safe scope: `user`, `swap`, `ssh`, `fail2ban`); **not**
-      included: system upgrade, UFW, disable root login, Docker install (Docker already
-      present) — pending approval / not needed
+- [x] `ansible/site.yml` created (scope: `user`, `swap`, `ssh`, `fail2ban`, `ufw`);
+      **not** included: system upgrade, disable root login, Docker install (Docker already
+      present) — pending deferred / not needed
 - [x] Run it twice: first `changed=12`, second run **`changed=0`** (evidence in
-      `screenshots/stage-11/session-2/01-ansible-hardening.txt`)
+      `screenshots/stage-11/session-2/01-ansible-hardening.txt`); UFW pass: apply
+      `changed=4`, run 2 **`changed=0`** (`02-ufw-and-reboot.txt`)
 - [ ] Destroy/recreate the server with Terraform → run the playbook → identical state —
       **NOT on the owned server** (`prevent_destroy = true`; production) — isolated lab only
 
@@ -200,7 +220,7 @@ root login once `deploy` is trusted.
 - [x] Before: `screenshots/stage-11/session-1/01-linux-baseline.txt` (read-only baseline)
 - [x] After: `screenshots/stage-11/session-2/01-ansible-hardening.txt` (check `--diff`,
       apply run 1, idempotent run 2 `changed=0`, post-apply verification)
-- [ ] `ufw status` — pending separate approval (ufw still inactive)
+- [x] `ufw status verbose` + reboot window: `screenshots/stage-11/session-2/02-ufw-and-reboot.txt`
 - [ ] Terraform destroy → apply → playbook → identical state — NOT on the owned server
       (`prevent_destroy = true`; production) — isolated lab only
 - [x] Session log + execution plan updated; memory folder synced to `C:\Repo2` (2026-12-19)

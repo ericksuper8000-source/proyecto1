@@ -79,6 +79,42 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-19 — Stage 11 close-out: UFW enabled + reboot window; Stage 11 complete (operational)
+
+**Phase / Stage:** Phase 11 — Linux Server Administration + Ansible · Stage 11 Session 2
+follow-up + close-out. Student approved the 3 pending items ("ok adelante"). Work on
+`develop` only; **no push to `github`/`gitlab`**. Evidence:
+`screenshots/stage-11/session-2/02-ufw-and-reboot.txt`.
+
+- **UFW added to `ansible/site.yml`** (tag `ufw`; README updated): default deny incoming,
+  default allow outgoing, allow 22/80/443 before enabling, then `ufw --force enable`.
+  `--check` OK (commands skipped in sim). Apply: `changed=4 failed=0` → `ufw status
+  verbose`: **active**, default deny incoming / allow outgoing, 22+80+443 ALLOW IN
+  (v4+v6). Second run: **`changed=0`** (idempotent). Verified after UFW: external
+  `https://cajachicacr.com/health` healthy, Repo2 `/health` ok, SSH root + `deploy` OK.
+- **Reboot window:** production + Repo2 services all `restart: unless-stopped`, docker
+  enabled. `systemctl reboot` at 13:19:52 local → SSH reconnect 13:20:52 (**~60 s**),
+  uptime 1 min. All **7 containers back up** (repo2-app-1, repo2-db-1, caja-chica-bot-app-1
+  healthy; caddy, redis, worker, beat up; redis healthy). `repo2 /health` →
+  `{"status":"ok","database":"ok"}`; production `cajachicacr.com/health` healthy (also
+  from the PC). UFW active, swap 2G active, `reboot-required` **cleared**, `sshd -T` →
+  `passwordauthentication no` / `permitrootlogin prohibit-password`, fail2ban active +
+  enabled, `deploy` login works.
+- **Root login:** kept `prohibit-password` (recommended; disabling it would first require
+  giving `deploy` sudo — not done).
+- **Status:** Stage 11 **complete on operational scope** (remaining Mentor Questions /
+  comprehension answers stay deferred by student decision; fresh-server destroy/recreate
+  drill not applicable to the owned production server).
+
+**Next single step:** Stage 12 — CD over SSH: add the `deploy` job to GitHub Actions
+(scoped deploy key; SSH → update `IMAGE_TAG` → `docker compose -p repo2 pull app` + `up -d`
+→ `curl /health` → rollback to previous tag on failure) so a push to `develop` deploys
+automatically. Needs GitHub repo secrets created by the student (I will guide).
+
+**Commit / push:** local docs commit on `develop` only; no external push.
+
+---
+
 ## 2026-12-19 — Repo2 redeploy: image 1a1f0c55 (develop/master 1a1f0c5) on /opt/repo2
 
 **Phase / Stage:** Phase 10 — Session 2 follow-up · student asked to deploy the updated

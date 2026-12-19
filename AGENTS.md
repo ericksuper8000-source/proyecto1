@@ -60,9 +60,10 @@ the **product-first principle** (ADR-0016). The route:
   `screenshots/stage-11/session-1/01-linux-baseline.txt`). Stage 11 Session 2 ✅ safe
   hardening applied with Ansible 2026-12-19 (`ansible/site.yml`, idempotent `changed=0`):
   `deploy` user (docker group, key-only), 2 GB swap, SSH keys-only
-  (`passwordauthentication no`; root `prohibit-password`), fail2ban sshd jail active; no
-  container/production change. Pending separate approval: UFW, reboot window
-  (`reboot-required`), optional root-login disable. Pending: student verification answers
+  (`passwordauthentication no`; root `prohibit-password`), fail2ban sshd jail active,
+  **UFW active** (deny incoming, allow 22/80/443), **reboot window done** (all 7
+  containers back, `reboot-required` cleared); **Stage 11 complete (operational scope)**
+  2026-12-19. Next: Stage 12 — CD over SSH. Pending: student verification answers
   (deferred until the project is finished). GitLab public/private (ADR-0014), secret
   scopes/rotation (ADR-0013/0015).
 

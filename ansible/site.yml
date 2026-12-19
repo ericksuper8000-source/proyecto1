@@ -7,9 +7,12 @@
 #   - 2 GB swapfile (persisted in /etc/fstab)
 #   - SSH hardening: PasswordAuthentication no (keys only), drop-in + sshd -t + reload
 #   - fail2ban with sshd jail
+#   - UFW: default deny incoming, allow 22/80/443 (approved 2026-12-19)
 #
-# OUT OF SCOPE (separate approval needed):
-#   - apt upgrade / reboot (reboot-required marker), UFW, disabling root login
+# NOT in this playbook (separate decisions):
+#   - apt upgrade / reboot (`reboot-required` → one-off reboot window, not automated here)
+#   - disabling root login (kept `prohibit-password` per recommendation)
+#   - destroy/recreate drills on the owned production server
 #
 # Idempotent: the second run must report changed=0.
 
@@ -153,6 +156,51 @@
         state: started
       when: not ansible_check_mode   # service exists after package install
       tags: [fail2ban]
+
+    # ------------------------------------------------------------------- UFW
+    - name: UFW | read current status (read-only)
+      ansible.builtin.command: ufw status verbose
+      register: ufw_status
+      changed_when: false
+      check_mode: false
+      tags: [ufw]
+
+    - name: UFW | default deny incoming
+      ansible.builtin.command: ufw default deny incoming
+      when: "'deny (incoming)' not in ufw_status.stdout"
+      tags: [ufw]
+
+    - name: UFW | default allow outgoing
+      ansible.builtin.command: ufw default allow outgoing
+      when: "'allow (outgoing)' not in ufw_status.stdout"
+      tags: [ufw]
+
+    - name: UFW | allow SSH, HTTP and HTTPS (rules before enabling)
+      ansible.builtin.command: "ufw allow {{ item }}"
+      loop:
+        - 22/tcp
+        - 80/tcp
+        - 443/tcp
+      register: ufw_allow
+      changed_when: "'Skipping' not in ufw_allow.stdout"
+      tags: [ufw]
+
+    - name: UFW | enable firewall
+      ansible.builtin.command: ufw --force enable
+      when: "'Status: active' not in ufw_status.stdout"
+      tags: [ufw]
+
+    - name: UFW | verify rules and status (read-only)
+      ansible.builtin.command: ufw status verbose
+      register: ufw_after
+      changed_when: false
+      check_mode: false
+      tags: [ufw]
+
+    - name: UFW | show resulting status
+      ansible.builtin.debug:
+        var: ufw_after.stdout_lines
+      tags: [ufw]
 
   handlers:
     - name: Reload sshd

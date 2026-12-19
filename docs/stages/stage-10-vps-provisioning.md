@@ -2,12 +2,13 @@
 
 > **Phase:** Phase 10 — VPS Provisioning (route v2.1, sized from the product)
 > **Estimated duration:** 3–4 sessions
-> **Status:** 🔄 Current — Session 0 **closed**, Session 1 **complete** and **Repo2
-> isolated stack deployed (2026-12-19)**: owned Hetzner adopted in Terraform (`infra/`,
-> read-only token, `prevent_destroy`, clean `plan`; write rejected 403); quotas + Usage
-> cost alert set; Repo2 runs in `/opt/repo2` (project `repo2`,
+> **Status:** ✅ **Complete (operational, 2026-12-19)** — Session 0 closed, Session 1
+> complete, Repo2 isolated stack deployed and redeployed: owned Hetzner adopted in
+> Terraform (`infra/`, read-only token, `prevent_destroy`, clean `plan`; write rejected
+> 403); quotas + Usage cost alert set; Repo2 runs in `/opt/repo2` (project `repo2`,
 > `127.0.0.1:8001`, image **`1a1f0c55`** redeployed 2026-12-19, healthy, journal entries
-> id 1–3). Next: Stage 11 Session 1 read-only Linux baseline (owned-server adaptation).
+> id 1–3). Remaining Mentor Questions/comprehension deferred; fresh-server drill not
+> applicable to owned production.
 > **Prerequisites:** Stage 09 complete (Deploy Journal built, tested, containerized and
 > published). ADR-0009 (IaC), ADR-0005 (zero cost), ADR-0010 (multi-arch),
 > ADR-0016 (product-first: the product's stack sizes the server).
@@ -237,9 +238,10 @@ Evidence: `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`,
 - [x] Instance: existing Ubuntu 26.04.1 LTS `cx23` verified and imported (no new VM)
 - [x] Outputs: id/name/status (public IP intentionally kept out of repo docs)
 - [x] `terraform plan` (review) → `No changes` (no `apply` needed; adoption, not creation)
-- [ ] Network firewall / cloud-init items: pre-existing production config — verify
-      read-only only, never re-run or modify (Out of scope for the owned server)
-- [ ] `unattended-upgrades`: check read-only over SSH (pending)
+- [x] Network firewall / cloud-init items: pre-existing production config — read-only
+      verified in the Stage 11 baseline; never re-run or modify (out of scope on the owned server)
+- [x] `unattended-upgrades`: read-only check done (Stage 11 baseline 2026-12-19):
+      installed, **enabled + active**; apt-daily timers enabled
 
 ### Session 3 — First contact (read-only) + reproducibility drill
 
@@ -257,7 +259,8 @@ Evidence: `screenshots/stage-10/session-2/01-repo2-isolated-compose.txt`,
       2026-12-19 (finish the project first; comprehension review afterwards)
 - [x] Evidence complete: `screenshots/stage-10/session-0/` (01 preflight, 02 Terraform
       adoption, 03 token check), `session-1/01-hetzner-usage-cost-alert.png`,
-      `session-2/01-repo2-isolated-compose.txt`
+      `session-2/01-repo2-isolated-compose.txt`, `02-repo2-redeploy-59bb6ca.txt`,
+      `03-repo2-redeploy-1a1f0c55.txt`
 - [x] Session log entry; execution-plan Phase 10 checkboxes + Current Status updated
       (2026-12-19)
 - [x] Memory folder synced to `C:\Repo2` (2026-12-19, docs + screenshots)

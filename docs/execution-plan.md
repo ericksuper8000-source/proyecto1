@@ -35,13 +35,14 @@ stages — it tells you exactly where the project is and what to do next.
   are unchanged; the Compose production path stays in charge until Phase 16
   drills earn promotion. HA honesty: ≥2 real nodes required for inter-server
   HA claims; single-node Hetzner = Minikube simulation, labelled as such.
-- **Current phase:** Phase 11 — **Linux Server Administration + Ansible**
-  (owned-server adaptation). Stage: `docs/stages/stage-11-linux-admin-ansible.md`
-  (Phase 10 / Stage 10 operational, see below).
-- **Current stage / task:** Stage 11 — **Session 1 read-only baseline + Session 2 safe
-  hardening applied with Ansible (2026-12-19)**: `deploy` user, 2 GB swap, SSH keys-only,
-  fail2ban (`ansible/site.yml`, idempotent `changed=0`). Next: decide remaining items
-  (UFW, reboot window, optional root-login disable) — separate approval.
+- **Current phase:** Phase 12 — **Deployment: immutable tag, CD over SSH, rollback**
+  (next). Stage: `docs/stages/stage-12-deployment-cd-rollback.md`
+  (Phase 10 operational and Phase 11 complete on operational scope, see below).
+- **Current stage / task:** **Stage 11 complete (operational scope, 2026-12-19)** —
+  baseline, safe hardening with Ansible (`deploy` user, swap, SSH keys-only, fail2ban,
+  UFW; idempotent `changed=0`) and reboot window done; all services persisted. Next:
+  **Stage 12 Session 1 — CD over SSH** (deploy job + scoped deploy key; needs GitHub repo
+  secrets created by the student — I will guide).
 - **Where we are right now (2026-12-19 end of day):**
   - **Done:** Phases 0–9 complete. Phase 9 closed 2026-12-18 (Deploy Journal product,
     CI/CD v2, releases `v1.0.1`/`v1.1.0`, local demo deployment id 2).
@@ -61,24 +62,27 @@ stages — it tells you exactly where the project is and what to do next.
     - Evidence: `screenshots/stage-10/session-0/` (01–03), `session-1/` (usage alert),
       `session-2/01-repo2-isolated-compose.txt`, `02-repo2-redeploy-59bb6ca.txt`,
       `03-repo2-redeploy-1a1f0c55.txt`.
-  - **Phase 11 / Stage 11 — current: Session 1 baseline + Session 2 safe hardening via
-    Ansible (2026-12-19)** (evidence `screenshots/stage-11/session-1/01-linux-baseline.txt`,
-    `session-2/01-ansible-hardening.txt`):
-    - Baseline: Ubuntu 26.04.1 LTS, kernel `7.0.0-30-generic`, up 102 days, reboot-required
-      marker; 3.7 GiB RAM, swap 0 (before), disk 25G free; only root; unattended-upgrades
-      enabled+active; ufw inactive; Docker 29.8.0 from apt `docker-ce` (not snap).
-    - **Applied (approved safe cut, idempotent):** `ansible/site.yml` (control node WSL
-      Ubuntu 24.04, `ansible-core 2.16.3`, inventory host alias `mi-vps`): created non-root
-      `deploy` user (docker group, key-only; login tested), 2 GB `/swapfile` (fstab
-      persisted, active), SSH hardening drop-in (`PasswordAuthentication no`, keys only,
-      root `prohibit-password`), `fail2ban` sshd jail active+enabled. Dry-run
-      `changed=5 failed=0`; run 1 `changed=12`; run 2 **`changed=0`**. Health after:
-      Repo2 ok, production healthy, all 7 containers healthy.
-    - **Still pending (separate approval):** UFW, reboot window (`reboot-required`),
-      optional disable root login; `cloud-init-hotplugd.service` failed (pre-existing).
-  - **Next single step:** decide the remaining hardening items (UFW, reboot window,
-    optional root-login disable) — separate explicit approval; then **Stage 12 — CD over
-    SSH** (auto-deploy `/opt/repo2` from the pipeline).
+  - **Phase 11 / Stage 11 — ✅ complete (operational scope, 2026-12-19)** (evidence
+    `screenshots/stage-11/session-1/01-linux-baseline.txt`,
+    `session-2/01-ansible-hardening.txt`, `session-2/02-ufw-and-reboot.txt`):
+    - Baseline: Ubuntu 26.04.1 LTS, kernel `7.0.0-30-generic`, up 102 days; 3.7 GiB RAM,
+      swap 0 (before); only root; unattended-upgrades enabled+active; ufw inactive;
+      Docker 29.8.0 from apt `docker-ce` (not snap).
+    - **Applied via `ansible/site.yml`** (control node WSL Ubuntu 24.04, ansible-core
+      2.16.3, host alias `mi-vps`; idempotent `changed=0` on 2nd run): non-root `deploy`
+      user (docker group, key-only; login tested), 2 GB `/swapfile` + fstab, SSH hardening
+      (`PasswordAuthentication no`, keys only; root `prohibit-password`), `fail2ban` sshd
+      jail, **UFW active** (deny incoming, allow 22/80/443 v4+v6). **Reboot done**
+      (13:19:52 → reconnect 13:20:52, ~60 s): all 7 containers back/healthy, Repo2 +
+      production health ok, UFW/swap/fail2ban persisted, `reboot-required` cleared.
+    - **Kept as recommended:** root login `prohibit-password` (disabling would need
+      `deploy` sudo first). Deferred: Mentor Questions/comprehension, fresh-server
+      destroy/recreate drill (not applicable to the owned production server).
+  - **Next single step:** **Stage 12 Session 1 — CD over SSH**: add a `deploy` job to
+    GitHub Actions (scoped deploy key; SSH → set `IMAGE_TAG` → `docker compose -p repo2
+    pull app` + `up -d` → `curl /health` → rollback to previous tag on failure) so a push
+    to `develop` deploys automatically; needs GitHub repo secrets (student console step,
+    I will guide).
   - **Deferred (student decision 2026-12-19):** the six Terraform comprehension answers —
     finish the project first, then review together.
   - **Stage 10 close-out still open:** Mentor Questions/report (comprehension, same
@@ -97,8 +101,15 @@ stages — it tells you exactly where the project is and what to do next.
   safe hardening applied with Ansible (`ansible/site.yml`: deploy user, 2 GB swap, SSH
   keys-only, fail2ban; dry-run + run 1 + idempotent run 2 `changed=0`); develop+master
   pushed at `1a1f0c5` (CI run #175 green) and Repo2 redeployed to `1a1f0c55` (journal
-  id 3).
-- **Last completed item:** 2026-12-19 — **Repo2 redeployed to image `1a1f0c55`** (from
+  id 3); UFW enabled (idempotent) + reboot window done (all services came back) →
+  Stage 11 complete on operational scope.
+- **Last completed item:** 2026-12-19 — **Stage 11 close-out: UFW enabled + reboot
+  window**: `ansible/site.yml` tag `ufw` (default deny incoming, allow outgoing, allow
+  22/80/443; `changed=4`, run 2 `changed=0`); `reboot` at 13:19:52 → reconnect 13:20:52
+  (~60 s) → all 7 containers healthy, Repo2 + production health ok, UFW active, swap
+  active, `reboot-required` cleared, fail2ban active; root login kept `prohibit-password`.
+  Evidence: `screenshots/stage-11/session-2/02-ufw-and-reboot.txt`. Earlier same day:
+  **Repo2 redeployed to image `1a1f0c55`** (from
   `develop` = `master` = `1a1f0c5`, CI run #175 green, multi-arch): `/opt/repo2`
   `IMAGE_TAG` `59bb6ca2` → `1a1f0c55` (`.env` 600, secrets untouched), `pull app` +
   `up -d` → `repo2-app-1` healthy, `repo2-db-1` healthy, `/health` ok; journal
@@ -298,9 +309,11 @@ stages — it tells you exactly where the project is and what to do next.
   smoke-test skipped); multi-arch image `erickdev8/mi-app:1a1f0c55` published and
   **deployed** on `/opt/repo2` (`IMAGE_TAG` `59bb6ca2` → `1a1f0c55`, `repo2-app-1`
   healthy, journal **id 3**, production untouched; evidence
-  `screenshots/stage-10/session-2/03-repo2-redeploy-1a1f0c55.txt`). Current state:
-  `develop` = `master` = `1a1f0c5` on local + `github` + `gitlab` (remote-side); this
-  deploy-docs commit is **local-only on `develop`** (no push; student asked to wait).
+  `screenshots/stage-10/session-2/03-repo2-redeploy-1a1f0c55.txt`). Then UFW + reboot
+  closing Stage 11 (evidence `screenshots/stage-11/session-2/02-ufw-and-reboot.txt`).
+  Remote state: `develop` = `master` = `1a1f0c5` on `github` + `gitlab`. Local
+  `develop` is ahead by 2 local-only docs commits (deploy docs `d54bd7f` + this Stage 11
+  close-out docs commit) — no push yet (student asked to wait).
 
 ---
 
@@ -682,26 +695,32 @@ playbook (ADR-0009).
       `sshd -T` → `passwordauthentication no` (keys only; root `prohibit-password`),
       fail2ban active + sshd jail (2 banned); Repo2 + production healthy. Evidence:
       `screenshots/stage-11/session-2/01-ansible-hardening.txt`.
-- [ ] **Pending separate approval:** UFW (still inactive), reboot window
-      (`reboot-required` still present), optional disable root login
-- [ ] Update/upgrade the system; understand what `apt` does (not applied — reboot-required)
+- [x] **UFW + reboot window (2026-12-19):** UFW active (`default deny incoming`, allow
+      outgoing, allow 22/80/443 v4+v6; `changed=4`, run 2 `changed=0`); reboot 13:19:52 →
+      reconnect 13:20:52 (~60 s) → all 7 containers healthy, Repo2 + production ok,
+      UFW/swap/fail2ban persisted, `reboot-required` cleared. Root login kept
+      `prohibit-password` (not disabled). Evidence:
+      `screenshots/stage-11/session-2/02-ufw-and-reboot.txt`.
+- [ ] Update/upgrade the system; understand what `apt` does (no manual `apt upgrade` run;
+      reboot cleared `reboot-required`; explanation deferred)
 - [x] Users, groups, permissions: `deploy` user created (docker group, key-only, no sudo);
       filesystem tour / FHS still pending
-- [ ] Firewall (UFW): only 22/80/443 open (pending approval); fail2ban basics done ✓
+- [x] Firewall (UFW): only 22/80/443 open ✓; fail2ban basics done ✓
 - [x] SSH hardening: password login disabled (keys only), verified; root login kept
-      `prohibit-password` (disabling root login pending decision)
+      `prohibit-password` (recommended; disabling root login needs `deploy` sudo first)
 - [x] Docker Engine already installed from official apt repo (`docker-ce-cli`, not snap)
       + Compose plugin — observed 2026-12-19
-- [x] `ansible/site.yml` created for the safe scope (user, swap, ssh, fail2ban); it does
-      NOT include apt upgrade/UFW/root-login-off/Docker (pending approval or not needed);
-      run twice → `changed=0` ✓
-- [x] Evidence: playbook output (check + 2 runs) + before (baseline) / after state ✓
+- [x] `ansible/site.yml` covers the approved scope (user, swap, ssh, fail2ban, **ufw**);
+      not included: apt upgrade, root-login-off, Docker install (not needed); run twice
+      → `changed=0` ✓
+- [x] Evidence: playbook output (check + apply runs) + before (baseline) / after state ✓
 - [x] Document + evidence + update state (2026-12-19)
 
-**Status:** 🔄 In progress — Session 1 baseline + Session 2 safe hardening via Ansible
-done 2026-12-19 (deploy user, swap, SSH keys-only, fail2ban; idempotent `changed=0`).
-Pending separate approval: UFW, reboot window, optional root-login disable. Next after
-that: Stage 12 — CD over SSH.
+**Status:** ✅ **Complete (operational scope, 2026-12-19)** — Session 1 baseline,
+Session 2 safe hardening via Ansible (deploy user, swap, SSH keys-only, fail2ban, UFW;
+idempotent `changed=0`) and reboot window done; all persisted. Deferred: Mentor
+Questions/comprehension; fresh-server destroy/recreate drill (not on owned production).
+Next: Stage 12 — CD over SSH.
 
 ---
 
@@ -726,7 +745,8 @@ post-deploy healthcheck, and a proven way back (ADR-0013).
 - [ ] Evidence: deploy log, healthcheck output, rollback timings
 - [ ] Document + evidence + update state
 
-**Status:** ⬜ Pending
+**Status:** 🔄 Current — next (Session 1: CD over SSH; `/opt/repo2` already hosts the
+isolated Compose project `repo2` — adapt the plan to the owned-server path).
 
 ---
 

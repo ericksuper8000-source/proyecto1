@@ -1,0 +1,301 @@
+Stage 11 — Session 2 follow-up (owned-server adaptation): UFW enabled + reboot window
+Date: 2026-12-19 (reboot at 13:19:52 local; reconnect 13:20:52; uptime 1 min)
+Playbook: ansible/site.yml — UFW block added (tags: user, swap, ssh, fail2ban, ufw)
+Scope approved for this step: UFW (default deny incoming; allow 22/80/443) + reboot window.
+Root login kept `prohibit-password` (recommended; not disabled).
+
+
+=== 1) DRY RUN: ansible-playbook site.yml --check --diff ===
+PLAY [Owned Hetzner server — safe baseline hardening] **************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [mi-vps]
+
+TASK [Show target] *************************************************************
+ok: [mi-vps] => {
+    "msg": "mi-vps - Ubuntu 26.04 - kernel 7.0.0-30-generic"
+}
+
+TASK [Deploy user | ensure non-root deploy user (docker group)] ****************
+ok: [mi-vps]
+
+TASK [Deploy user | authorize SSH key (key-only login)] ************************
+skipping: [mi-vps]
+
+TASK [Swap | active swaps (read-only)] *****************************************
+ok: [mi-vps]
+
+TASK [Swap | create swapfile] **************************************************
+ok: [mi-vps]
+
+TASK [Swap | stat swapfile (read-only)] ****************************************
+ok: [mi-vps]
+
+TASK [Swap | permissions 0600] *************************************************
+ok: [mi-vps]
+
+TASK [Swap | format swapfile (only if not active)] *****************************
+skipping: [mi-vps]
+
+TASK [Swap | enable swap (only if not active)] *********************************
+skipping: [mi-vps]
+
+TASK [Swap | persist in /etc/fstab] ********************************************
+ok: [mi-vps]
+
+TASK [SSH | hardening drop-in (keys only, root key-only)] **********************
+ok: [mi-vps]
+
+TASK [SSH | validate config with sshd -t] **************************************
+ok: [mi-vps]
+
+TASK [fail2ban | install package] **********************************************
+ok: [mi-vps]
+
+TASK [fail2ban | configure sshd jail (jail.local)] *****************************
+skipping: [mi-vps]
+
+TASK [fail2ban | enable and start service] *************************************
+skipping: [mi-vps]
+
+TASK [UFW | read current status (read-only)] ***********************************
+ok: [mi-vps]
+
+TASK [UFW | default deny incoming] *********************************************
+skipping: [mi-vps]
+
+TASK [UFW | default allow outgoing] ********************************************
+skipping: [mi-vps]
+
+TASK [UFW | allow SSH, HTTP and HTTPS (rules before enabling)] *****************
+skipping: [mi-vps] => (item=22/tcp)
+skipping: [mi-vps] => (item=80/tcp)
+skipping: [mi-vps] => (item=443/tcp)
+skipping: [mi-vps]
+
+TASK [UFW | enable firewall] ***************************************************
+skipping: [mi-vps]
+
+TASK [UFW | verify rules and status (read-only)] *******************************
+ok: [mi-vps]
+
+TASK [UFW | show resulting status] *********************************************
+ok: [mi-vps] => {
+    "ufw_after.stdout_lines": [
+        "Status: inactive"
+    ]
+}
+
+PLAY RECAP *********************************************************************
+mi-vps                     : ok=14   changed=0    unreachable=0    failed=0    skipped=9    rescued=0    ignored=0
+
+=== 2) APPLY (UFW): ansible-playbook site.yml ===
+PLAY [Owned Hetzner server — safe baseline hardening] **************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [mi-vps]
+
+TASK [Show target] *************************************************************
+ok: [mi-vps] => {
+    "msg": "mi-vps - Ubuntu 26.04 - kernel 7.0.0-30-generic"
+}
+
+TASK [Deploy user | ensure non-root deploy user (docker group)] ****************
+ok: [mi-vps]
+
+TASK [Deploy user | authorize SSH key (key-only login)] ************************
+ok: [mi-vps]
+
+TASK [Swap | active swaps (read-only)] *****************************************
+ok: [mi-vps]
+
+TASK [Swap | create swapfile] **************************************************
+ok: [mi-vps]
+
+TASK [Swap | stat swapfile (read-only)] ****************************************
+ok: [mi-vps]
+
+TASK [Swap | permissions 0600] *************************************************
+ok: [mi-vps]
+
+TASK [Swap | format swapfile (only if not active)] *****************************
+skipping: [mi-vps]
+
+TASK [Swap | enable swap (only if not active)] *********************************
+skipping: [mi-vps]
+
+TASK [Swap | persist in /etc/fstab] ********************************************
+ok: [mi-vps]
+
+TASK [SSH | hardening drop-in (keys only, root key-only)] **********************
+ok: [mi-vps]
+
+TASK [SSH | validate config with sshd -t] **************************************
+ok: [mi-vps]
+
+TASK [fail2ban | install package] **********************************************
+ok: [mi-vps]
+
+TASK [fail2ban | configure sshd jail (jail.local)] *****************************
+ok: [mi-vps]
+
+TASK [fail2ban | enable and start service] *************************************
+ok: [mi-vps]
+
+TASK [UFW | read current status (read-only)] ***********************************
+ok: [mi-vps]
+
+TASK [UFW | default deny incoming] *********************************************
+changed: [mi-vps]
+
+TASK [UFW | default allow outgoing] ********************************************
+changed: [mi-vps]
+
+TASK [UFW | allow SSH, HTTP and HTTPS (rules before enabling)] *****************
+changed: [mi-vps] => (item=22/tcp)
+changed: [mi-vps] => (item=80/tcp)
+changed: [mi-vps] => (item=443/tcp)
+
+TASK [UFW | enable firewall] ***************************************************
+changed: [mi-vps]
+
+TASK [UFW | verify rules and status (read-only)] *******************************
+ok: [mi-vps]
+
+TASK [UFW | show resulting status] *********************************************
+ok: [mi-vps] => {
+    "ufw_after.stdout_lines": [
+        "Status: active",
+        "Logging: on (low)",
+        "Default: deny (incoming), allow (outgoing), deny (routed)",
+        "New profiles: skip",
+        "",
+        "To                         Action      From",
+        "--                         ------      ----",
+        "22/tcp                     ALLOW IN    Anywhere                  ",
+        "80/tcp                     ALLOW IN    Anywhere                  ",
+        "443/tcp                    ALLOW IN    Anywhere                  ",
+        "22/tcp (v6)                ALLOW IN    Anywhere (v6)             ",
+        "80/tcp (v6)                ALLOW IN    Anywhere (v6)             ",
+        "443/tcp (v6)               ALLOW IN    Anywhere (v6)             "
+    ]
+}
+
+PLAY RECAP *********************************************************************
+mi-vps                     : ok=21   changed=4    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0
+
+=== 3) IDEMPOTENCY (second run): ansible-playbook site.yml ===
+PLAY [Owned Hetzner server — safe baseline hardening] **************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [mi-vps]
+
+TASK [Show target] *************************************************************
+ok: [mi-vps] => {
+    "msg": "mi-vps - Ubuntu 26.04 - kernel 7.0.0-30-generic"
+}
+
+TASK [Deploy user | ensure non-root deploy user (docker group)] ****************
+ok: [mi-vps]
+
+TASK [Deploy user | authorize SSH key (key-only login)] ************************
+ok: [mi-vps]
+
+TASK [Swap | active swaps (read-only)] *****************************************
+ok: [mi-vps]
+
+TASK [Swap | create swapfile] **************************************************
+ok: [mi-vps]
+
+TASK [Swap | stat swapfile (read-only)] ****************************************
+ok: [mi-vps]
+
+TASK [Swap | permissions 0600] *************************************************
+ok: [mi-vps]
+
+TASK [Swap | format swapfile (only if not active)] *****************************
+skipping: [mi-vps]
+
+TASK [Swap | enable swap (only if not active)] *********************************
+skipping: [mi-vps]
+
+TASK [Swap | persist in /etc/fstab] ********************************************
+ok: [mi-vps]
+
+TASK [SSH | hardening drop-in (keys only, root key-only)] **********************
+ok: [mi-vps]
+
+TASK [SSH | validate config with sshd -t] **************************************
+ok: [mi-vps]
+
+TASK [fail2ban | install package] **********************************************
+ok: [mi-vps]
+
+TASK [fail2ban | configure sshd jail (jail.local)] *****************************
+ok: [mi-vps]
+
+TASK [fail2ban | enable and start service] *************************************
+ok: [mi-vps]
+
+TASK [UFW | read current status (read-only)] ***********************************
+ok: [mi-vps]
+
+TASK [UFW | default deny incoming] *********************************************
+skipping: [mi-vps]
+
+TASK [UFW | default allow outgoing] ********************************************
+skipping: [mi-vps]
+
+TASK [UFW | allow SSH, HTTP and HTTPS (rules before enabling)] *****************
+ok: [mi-vps] => (item=22/tcp)
+ok: [mi-vps] => (item=80/tcp)
+ok: [mi-vps] => (item=443/tcp)
+
+TASK [UFW | enable firewall] ***************************************************
+skipping: [mi-vps]
+
+TASK [UFW | verify rules and status (read-only)] *******************************
+ok: [mi-vps]
+
+TASK [UFW | show resulting status] *********************************************
+ok: [mi-vps] => {
+    "ufw_after.stdout_lines": [
+        "Status: active",
+        "Logging: on (low)",
+        "Default: deny (incoming), allow (outgoing), deny (routed)",
+        "New profiles: skip",
+        "",
+        "To                         Action      From",
+        "--                         ------      ----",
+        "22/tcp                     ALLOW IN    Anywhere                  ",
+        "80/tcp                     ALLOW IN    Anywhere                  ",
+        "443/tcp                    ALLOW IN    Anywhere                  ",
+        "22/tcp (v6)                ALLOW IN    Anywhere (v6)             ",
+        "80/tcp (v6)                ALLOW IN    Anywhere (v6)             ",
+        "443/tcp (v6)               ALLOW IN    Anywhere (v6)             "
+    ]
+}
+
+PLAY RECAP *********************************************************************
+mi-vps                     : ok=18   changed=0    unreachable=0    failed=0    skipped=5    rescued=0    ignored=0
+
+=== 4) REBOOT WINDOW + POST-REBOOT VERIFICATION ===
+Reboot triggered 13:19:52 local; SSH reconnect at 13:20:52; uptime 1 min.
+--- uptime ---
+ 19:21:14 up 1 min, 1 user, load average: 1.38, 0.42, 0.14
+--- containers (docker ps) ---
+repo2-app-1 | Up 50 seconds (healthy)
+repo2-db-1 | Up 50 seconds (healthy)
+caja-chica-bot-worker-1 | Up 50 seconds
+caja-chica-bot-app-1 | Up 50 seconds (healthy)
+caja-chica-bot-beat-1 | Up 50 seconds
+caja-chica-bot-caddy-1 | Up 50 seconds
+caja-chica-bot-redis-1 | Up 50 seconds (healthy)
+--- repo2 health --- {"status":"ok","database":"ok"}
+--- prod health (server + from PC) --- {"redis":"ok","celery":"ok","status":"healthy"}
+--- ufw --- Status: active · Default: deny (incoming), allow (outgoing), deny (routed) · 22/80/443/tcp ALLOW IN (v4 + v6)
+--- swap --- /swapfile file 2G 0B -1
+--- reboot-required --- no (cleared by the reboot)
+--- sshd -T --- permitrootlogin prohibit-password · pubkeyauthentication yes · passwordauthentication no
+--- fail2ban --- active · enabled
+--- deploy login from PC --- OK-deploy-groups:deploy docker
