@@ -55,7 +55,7 @@ the **product-first principle** (ADR-0016). The route:
   Terraform v1.17.2 verified, `infra/` adopts the server (`import` ID 165029892, `plan`
   = `No changes`, Read-only API token in gitignored `.env`, `prevent_destroy`; write
   rejected 403). Repo2 isolated stack deployed in `/opt/repo2` (project `repo2`,
-  `127.0.0.1:8001`, image `e50f0e8d`, journal ids 1–5, production untouched). Stage 11
+  `127.0.0.1:8001`, image `ad354e14`, journal ids 1–6, production untouched). Stage 11
   Session 1 ✅ read-only Linux baseline 2026-12-19 (evidence
   `screenshots/stage-11/session-1/01-linux-baseline.txt`). Stage 11 Session 2 ✅ safe
   hardening applied with Ansible 2026-12-19 (`ansible/site.yml`, idempotent `changed=0`):
@@ -67,8 +67,9 @@ the **product-first principle** (ADR-0016). The route:
   (`ansible/site.yml` tag `repo2` → `/opt/repo2` owned by `deploy`; deploy key
   `repo2-cd-github-actions`; GitHub secrets `DEPLOY_HOST`/`DEPLOY_USER`/`DEPLOY_SSH_KEY`;
   `deploy` job in `.github/workflows/ci.yml` with pull + `up -d` + healthcheck + rollback
-  + journal record; push `e50f0e8` → run #179 success incl. `deploy` → `/opt/repo2`
-  `e50f0e8d`, journal id 5 `github-actions`). Next: rollback drill + runbook (Session 3).
+  + journal record; run #179 → `/opt/repo2` `e50f0e8d` journal id 5; run #180 → `ad354e14`
+  journal id 6; every push to `develop` auto-deploys). Next: rollback drill + runbook
+  (Session 3).
   Pending: student verification answers (deferred until the project is finished). GitLab
   public/private (ADR-0014), secret scopes/rotation (ADR-0013/0015).
 

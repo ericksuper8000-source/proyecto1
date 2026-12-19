@@ -3,14 +3,15 @@
 > **Phase:** Phase 12 — Deployment (route v2)
 > **Estimated duration:** 2–3 sessions
 > **Status:** 🔄 **In progress — Session 1 CD over SSH validated end-to-end (2026-12-19)**:
-> push `e50f0e8` → run #179 success incl. `deploy` job → `/opt/repo2` on `e50f0e8d`,
-> journal id 5 (`github-actions`). Next: rollback drill + runbook (Session 3).
+> run #179 (`e50f0e8` → `/opt/repo2` `e50f0e8d`, journal id 5) and run #180 (`ad354e1` →
+> `ad354e14`, journal id 6); every push to `develop` auto-deploys its image tag. Next:
+> rollback drill + runbook (Session 3).
 > **Prerequisites:** Stages 09–11 complete (Stage 10 and Stage 11 operational
 > 2026-12-19). ADR-0013 (release strategy).
 
 > **⚠️ Owned-server adaptation (2026-12-19):** `/opt/repo2` already hosts the isolated
 > Compose project `repo2` (`docker-compose.yml`, `schema.sql`, `.env` 600 owned by
-> `deploy`, bound only `127.0.0.1:8001`, currently image `0b62cf5b`, journal ids 1–4) and
+> `deploy`, bound only `127.0.0.1:8001`, currently image `ad354e14`, journal ids 1–6) and
 > the non-root `deploy` SSH user exists (docker group, key-only). The CD job: SSH as
 > `deploy` with a dedicated key → set `IMAGE_TAG` to the commit SHA tag →
 > `docker compose -p repo2 pull app` + `up -d` → `curl /health` → rollback to the
@@ -51,6 +52,11 @@ Evidence: `screenshots/stage-12/session-1/01-cd-ssh-setup.txt`.
   github-actions`). Server verified: `repo2-app-1` healthy on `erickdev8/mi-app:e50f0e8d`,
   `repo2-db-1` healthy, `GET /health` ok, production `cajachicacr.com/health` healthy.
   Evidence: `screenshots/stage-12/session-1/02-first-auto-deploy.txt`.
+- **Second automatic deploy (repeatability, end of day):** traceability push `ad354e1` →
+  run **#180** (`50534075516`, develop `ad354e14`) = **success** (lint/test/security/
+  docker/**deploy**; smoke-test skipped) → `/opt/repo2` `IMAGE_TAG=ad354e14`, `repo2-app-1`
+  healthy, journal **id 6** (`ad354e14`, prod, success, `deployed_by: github-actions`);
+  production healthy. Confirms every push to `develop` auto-deploys its own image tag.
 - **Pending:** rollback drill + runbook (Session 3); `curl` public IP health arrives in
   Phase 13 (HTTPS).
 

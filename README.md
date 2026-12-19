@@ -15,13 +15,14 @@
   (`infra/`, zero incremental cost) and hardened with Ansible (`ansible/`: `deploy` user,
   2 GB swap, SSH keys-only, fail2ban, UFW, reboot window done).
 - **Running now:** Repo2 (Deploy Journal) isolated in `/opt/repo2` on the owned Hetzner
-  server — Compose project `repo2`, image `e50f0e8d` (first automatic CD deploy),
-  bound only to `127.0.0.1:8001` (private via SSH tunnel), journal entries id 1–5;
+  server — Compose project `repo2`, image `ad354e14` (latest automatic CD deploy),
+  bound only to `127.0.0.1:8001` (private via SSH tunnel), journal entries id 1–6;
   production `caja-chica-bot` untouched.
 - **Current — Phase 12: Deployment: immutable tag, CD over SSH, rollback** (in progress):
-  **CD over SSH validated end-to-end** (2026-12-19) — push `e50f0e8` → run #179 →
-  `deploy` job green → `/opt/repo2` updated automatically to `e50f0e8d`, journal id 5;
-  next: rollback drill + runbook (Session 3).
+  **CD over SSH validated end-to-end** (2026-12-19) — every push to `develop` runs the
+  `deploy` job: run **#179** (`e50f0e8d`, journal id 5) and run **#180** (`ad354e14`,
+  journal id 6) updated `/opt/repo2` automatically; next: rollback drill + runbook
+  (Session 3).
 - **Then:** Phase 13 hardening (HTTPS, backups + restore), Phase 14 observability,
   Phase 15 portfolio, Phase 16 Kubernetes/GitOps lab (post-core lab).
 - **Deferred by student decision:** concept comprehension review — finish the project
@@ -170,7 +171,7 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 | 9 | Deploy Journal: product + FastAPI + PostgreSQL + CI/CD v2 | ✅ Complete |
 | 10 | VPS Provisioning with Terraform + cloud-init | ✅ Complete (operational, 2026-12-19) |
 | 11 | Linux Administration + Ansible | ✅ Complete (operational, 2026-12-19) |
-| 12 | Deployment: immutable tag, CD, rollback | 🔄 Current — Session 1 complete (first automatic CD deploy via push works, run #179, journal id 5); rollback drill next |
+| 12 | Deployment: immutable tag, CD, rollback | 🔄 Current — Session 1 complete (automatic CD deploy via push works: runs #179 + #180 → `e50f0e8d`/`ad354e14`, journal ids 5–6); rollback drill next |
 | 13 | Hardening: Nginx, HTTPS, backups | ⬜ Pending |
 | 14 | Observability & Alerting | ⬜ Pending |
 | 15 | Portfolio & Interview Packaging | ⬜ Pending |
@@ -206,7 +207,7 @@ strategy is documented in [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr
 
 1. Read [`docs/execution-plan.md`](docs/execution-plan.md) → **Current Status** (**Phase 12 — Deployment: immutable tag, CD over SSH, rollback**, route v2.2).
 2. Read [`docs/stages/stage-12-deployment-cd-rollback.md`](docs/stages/stage-12-deployment-cd-rollback.md) and [`docs/adr/0009-iac-terraform-ansible.md`](docs/adr/0009-iac-terraform-ansible.md) / [`docs/adr/0005-zero-cost-cloud-strategy.md`](docs/adr/0005-zero-cost-cloud-strategy.md).
-3. **Current state (2026-12-19):** Phases 0–11 complete (operational) — Deploy Journal (FastAPI + PostgreSQL + timeline, 93,75 % coverage), CI/CD v2 (lint/test/security/docker, Trivy, gitleaks, Dependabot, pre-commit, smoke test), multi-arch images (`amd64` + `arm64`) in 3 registries (`v1.0.1`, `v1.1.0`, plus per-commit SHA tags); owned Hetzner server adopted in `infra/` (Terraform, `import`, clean `plan`, zero incremental cost) and hardened with `ansible/` (`deploy` user, 2 GB swap, SSH keys-only, fail2ban, UFW active, reboot window done); Repo2 runs isolated in `/opt/repo2` (project `repo2`, image `e50f0e8d`, `postgres:16`, healthy, `127.0.0.1:8001` only via private SSH tunnel, journal ids 1–5) with production `caja-chica-bot` untouched. **Phase 12 in progress — CD over SSH validated end-to-end** (`deploy` job in `ci.yml`, dedicated deploy key, GitHub secrets; push `e50f0e8` → run #179 → automatic deploy `e50f0e8d`, journal id 5); next: rollback drill + runbook (Session 3).
+3. **Current state (2026-12-19):** Phases 0–11 complete (operational) — Deploy Journal (FastAPI + PostgreSQL + timeline, 93,75 % coverage), CI/CD v2 (lint/test/security/docker, Trivy, gitleaks, Dependabot, pre-commit, smoke test), multi-arch images (`amd64` + `arm64`) in 3 registries (`v1.0.1`, `v1.1.0`, plus per-commit SHA tags); owned Hetzner server adopted in `infra/` (Terraform, `import`, clean `plan`, zero incremental cost) and hardened with `ansible/` (`deploy` user, 2 GB swap, SSH keys-only, fail2ban, UFW active, reboot window done); Repo2 runs isolated in `/opt/repo2` (project `repo2`, image `ad354e14`, `postgres:16`, healthy, `127.0.0.1:8001` only via private SSH tunnel, journal ids 1–6) with production `caja-chica-bot` untouched. **Phase 12 in progress — CD over SSH validated end-to-end** (`deploy` job in `ci.yml`, dedicated deploy key, GitHub secrets; run #179 → `e50f0e8d`, journal id 5; run #180 → `ad354e14`, journal id 6; every push to `develop` auto-deploys); next: rollback drill + runbook (Session 3).
 
 ---
 

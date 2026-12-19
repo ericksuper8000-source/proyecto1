@@ -79,6 +79,27 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 
 ---
 
+## 2026-12-19 — End of day: CD over SSH validated twice (runs #179 + #180), repo synced, next rollback drill
+
+**Phase / Stage:** Phase 12 — Deployment · Stage 12 Session 1 complete. End of day on
+`develop` + `master` synced with both remotes.
+
+- **Run #179** (`e50f0e8`, develop `e50f0e8d`): **success** — lint/test/security/docker/
+  **deploy**; first automatic deploy → `/opt/repo2` `e50f0e8d`, journal **id 5**.
+- **Run #180** (`ad354e1`, develop `ad354e14`, traceability docs): **success** — incl.
+  **deploy**; second automatic deploy → `/opt/repo2` **`ad354e14`**, journal **id 6**
+  (`deployed_by: github-actions`); production healthy. Confirms every push to `develop`
+  auto-deploys its own image tag.
+- **State at close:** server `/opt/repo2` running `ad354e14` healthy (only
+  `127.0.0.1:8001`), journal ids 1–6; production `caja-chica-bot` healthy; local =
+  `github` = `gitlab`, `develop` = `master` = `ad354e1`; docs + README + AGENTS +
+  screenshots verified in sync with the memory folder; working tree clean.
+- **Next session:** Stage 12 Session 3 — rollback drill + runbook (deliberately broken
+  tag → healthcheck fails → automatic rollback; measure recovery time); then Stage 13
+  (HTTPS for Repo2 / backups).
+
+---
+
 ## 2026-12-19 — Stage 12 Session 1 COMPLETE: first automatic CD deploy via push (run #179, e50f0e8d, journal id 5)
 
 **Phase / Stage:** Phase 12 — Deployment · Stage 12 Session 1 — **validated end-to-end**.

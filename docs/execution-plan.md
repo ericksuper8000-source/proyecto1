@@ -39,11 +39,11 @@ stages — it tells you exactly where the project is and what to do next.
   (current — in progress). Stage: `docs/stages/stage-12-deployment-cd-rollback.md`
   (Phase 10 operational and Phase 11 complete on operational scope, see below).
 - **Current stage / task:** **Stage 12 Session 1 — CD over SSH validated end-to-end
-  (2026-12-19)**: pushed `e50f0e8` to `develop` → GitHub Actions run **#179** = success
-  (`lint`, `test`, `security`, `docker`, **`deploy`**; smoke-test skipped) → automatic
-  deploy: `/opt/repo2` `IMAGE_TAG=e50f0e8d`, `repo2-app-1` healthy, journal **id 5**
-  (`deployed_by: github-actions`), production untouched. **Next:** rollback drill +
-  runbook (Session 3).
+  (2026-12-19)**: push `e50f0e8` → GitHub Actions run **#179** success (lint/test/security/
+  docker/**deploy**) → `/opt/repo2` `e50f0e8d`, journal **id 5**; then push `ad354e1`
+  (traceability docs) → run **#180** success incl. **`deploy`** → `/opt/repo2`
+  **`ad354e14`**, journal **id 6** (`deployed_by: github-actions`); production untouched.
+  **Next:** rollback drill + runbook (Session 3).
 - **Where we are right now (2026-12-19 end of day):**
   - **Done:** Phases 0–9 complete. Phase 9 closed 2026-12-18 (Deploy Journal product,
     CI/CD v2, releases `v1.0.1`/`v1.1.0`, local demo deployment id 2).
@@ -56,13 +56,13 @@ stages — it tells you exactly where the project is and what to do next.
       billable resource) and Hetzner **Usage cost alert** set.
     - **Repo2 isolated stack deployed** in `/opt/repo2`: Compose project `repo2`, own
       network `repo2_default`, own volume `repo2_postgres_data`, `.env` 600 (fresh
-      server-side secrets), `erickdev8/mi-app:0b62cf5b` (CD simulated deploy; earlier
-      `1a1f0c55`) + `postgres:16` **healthy**; published only on **`127.0.0.1:8001`**
-      (private SSH tunnel); journal entries **id 1–4**; production `caja-chica-bot`
-      untouched (5 containers, 80/443 Caddy, health ok).
+      server-side secrets), `erickdev8/mi-app:ad354e14` (latest auto-deploy; earlier
+      `e50f0e8d`, `0b62cf5b`, `1a1f0c55`) + `postgres:16` **healthy**; published only on
+      **`127.0.0.1:8001`** (private SSH tunnel); journal entries **id 1–6**; production
+      `caja-chica-bot` untouched (5 containers, 80/443 Caddy, health ok).
     - Evidence: `screenshots/stage-10/session-0/` (01–03), `session-1/` (usage alert),
       `session-2/01-repo2-isolated-compose.txt`, `02-repo2-redeploy-59bb6ca.txt`,
-      `03-repo2-redeploy-1a1f0c55.txt`.
+      `03-repo2-redeploy-1a1f0c55.txt`; `screenshots/stage-12/session-1/` (01–02).
   - **Phase 11 / Stage 11 — ✅ complete (operational scope, 2026-12-19)** (evidence
     `screenshots/stage-11/session-1/01-linux-baseline.txt`,
     `session-2/01-ansible-hardening.txt`, `session-2/02-ufw-and-reboot.txt`):
@@ -93,8 +93,11 @@ stages — it tells you exactly where the project is and what to do next.
       `deployed_by: github-actions`) → rollback to previous tag on failure.
     - **First real automatic deploy:** push `e50f0e8` → run **#179** success (lint/test/
       security/docker/**deploy**) → `/opt/repo2` `IMAGE_TAG=e50f0e8d`, `repo2-app-1`
-      healthy, journal **id 5** (`github-actions`), production healthy. Simulated run
-      earlier: `0b62cf5b`, journal id 4.
+      healthy, journal **id 5** (`github-actions`), production healthy. **Second auto-deploy
+      (repeatability):** push `ad354e1` (traceability docs) → run **#180** success incl.
+      `deploy` → `/opt/repo2` `ad354e14`, journal **id 6**; production healthy. Simulated
+      run earlier: `0b62cf5b`, journal id 4. Every push to `develop` auto-deploys its own
+      image tag.
   - **Next single step:** Session 3 — rollback drill + runbook (deploy a deliberately
     broken tag, watch the deploy job fail healthcheck and roll back, record recovery time).
   - **Deferred (student decision 2026-12-19):** the six Terraform comprehension answers —
@@ -120,12 +123,16 @@ stages — it tells you exactly where the project is and what to do next.
   locally (`deploy` job in `ci.yml`, `deploy` owns `/opt/repo2`, deploy key + GitHub
   secrets, simulated deploy `0b62cf5b` journal id 4; pending push); pushed 0b62cf5
   (README status, CI run #178 green).
-- **Last completed item:** 2026-12-19 — **Stage 12 Session 1 — CD over SSH implemented
-  locally (not pushed yet)**: `ansible/site.yml` tag `repo2` (ownership), deploy key
+- **Last completed item:** 2026-12-19 — **Stage 12 Session 1 — CD over SSH validated
+  end-to-end**: push `e50f0e8` → run **#179** success incl. **`deploy`** → `/opt/repo2`
+  `IMAGE_TAG=e50f0e8d`, `repo2-app-1` healthy, journal **id 5** (`github-actions`); push
+  `ad354e1` → run **#180** success incl. **`deploy`** → `/opt/repo2` `ad354e14`, healthy,
+  journal **id 6**; production healthy. Evidence:
+  `screenshots/stage-12/session-1/01-cd-ssh-setup.txt` + `02-first-auto-deploy.txt`.
+  Earlier same day: `ansible/site.yml` tag `repo2` (ownership), deploy key
   `repo2-cd-github-actions`, GitHub secrets `DEPLOY_HOST`/`DEPLOY_USER`/`DEPLOY_SSH_KEY`,
   `deploy` job in `.github/workflows/ci.yml` (pull + up -d + healthcheck + rollback +
-  journal record), YAML/bash validated, simulated deploy `0b62cf5b` healthy (journal id
-  4). Evidence: `screenshots/stage-12/session-1/01-cd-ssh-setup.txt`. Earlier same day:
+  journal record), simulated deploy `0b62cf5b` healthy (journal id 4). Earlier same day:
   **Stage 11 close-out: UFW enabled + reboot
   window**: `ansible/site.yml` tag `ufw` (default deny incoming, allow outgoing, allow
   22/80/443; `changed=4`, run 2 `changed=0`); `reboot` at 13:19:52 → reconnect 13:20:52
@@ -357,8 +364,16 @@ stages — it tells you exactly where the project is and what to do next.
   `deploy` job SSH'd as `deploy` → `/opt/repo2` `IMAGE_TAG=e50f0e8d` → `pull app` +
   `up -d` → health ok → journal **id 5** (`e50f0e8d`, prod, success,
   `deployed_by: github-actions`); production healthy. `master` fast-forwarded to
-  `e50f0e8` and pushed to both remotes. This traceability docs commit is pushed to
-  `develop` + `master` the same way.
+  `e50f0e8` and pushed to both remotes.
+- **2026-12-19 end of day — traceability push + second auto-deploy:** `ad354e1` (docs
+  recording run #179) pushed to `develop` + fast-forwarded to `master` on both remotes;
+  GitHub Actions run **#180** (`50534075516`, develop `ad354e14`) = **success**
+  (lint/test/security/docker/**deploy**; smoke-test skipped) → auto-deploy
+  `/opt/repo2` `IMAGE_TAG=ad354e14`, `repo2-app-1` healthy, journal **id 6**
+  (`ad354e14`, prod, success, `deployed_by: github-actions`); production healthy. Remote
+  state at close: `develop` = `master` = `ad354e1` on `github` + `gitlab`. This
+  end-of-day docs commit is pushed to `develop` + `master` the same way (and its own run
+  auto-deploys its image tag too).
 
 ---
 
@@ -793,6 +808,9 @@ post-deploy healthcheck, and a proven way back (ADR-0013).
       = success incl. `deploy` job → `/opt/repo2` `IMAGE_TAG=e50f0e8d`, `repo2-app-1`
       healthy, journal **id 5** (`github-actions`); evidence
       `screenshots/stage-12/session-1/02-first-auto-deploy.txt`
+- [x] **Second auto-deploy (repeatability):** push `ad354e1` → run **#180** (ad354e14) =
+      success incl. `deploy` → `/opt/repo2` `ad354e14`, journal **id 6**; every push to
+      `develop` auto-deploys its own image tag
 - [ ] **Rollback runbook + one practiced drill:** redeploy the previous tag, verify
       `/health`, record time to recover (Session 3)
 - [x] Reboot drill: server restarts → app + db come back — done in Stage 11 close-out
@@ -802,8 +820,8 @@ post-deploy healthcheck, and a proven way back (ADR-0013).
 - [x] Document + evidence + update state (2026-12-19, in progress)
 
 **Status:** 🔄 In progress — Session 1 CD over SSH **validated end-to-end (2026-12-19)**:
-push `e50f0e8` → run #179 success incl. `deploy` job → `/opt/repo2` on `e50f0e8d`,
-journal id 5 (`github-actions`). Next: rollback drill + runbook (Session 3).
+run #179 → `e50f0e8d` (journal id 5); run #180 → `ad354e14` (journal id 6). Next: rollback
+drill + runbook (Session 3).
 
 ---
 

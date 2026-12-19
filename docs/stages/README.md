@@ -14,7 +14,7 @@
 | 09 | [Deploy Journal: product, FastAPI, PostgreSQL & CI/CD v2](stage-09-deploy-journal.md) | 9 | ✅ Complete (2026-12-18 — Sessions 1–8; demo loop recorded as deployment id 2) |
 | 10 | [VPS Provisioning with Terraform + cloud-init](stage-10-vps-provisioning.md) | 10 | ✅ Complete (operational, 2026-12-19) — owned Hetzner adopted in Terraform; Repo2 isolated stack deployed/redeployed in `/opt/repo2` (`1a1f0c55`, `127.0.0.1:8001`) |
 | 11 | [Linux Administration + Ansible](stage-11-linux-admin-ansible.md) | 11 | ✅ Complete (operational scope, 2026-12-19) — baseline + Ansible hardening (deploy user, swap, SSH keys-only, fail2ban, UFW) + reboot window; Mentor Questions deferred |
-| 12 | [Deployment: immutable tag, CD, rollback](stage-12-deployment-cd-rollback.md) | 12 | 🔄 Current — Session 1 complete (first automatic CD deploy via push works: run #179, e50f0e8d, journal id 5); rollback drill next |
+| 12 | [Deployment: immutable tag, CD, rollback](stage-12-deployment-cd-rollback.md) | 12 | 🔄 Current — Session 1 complete (automatic CD deploy via push works: runs #179 + #180 → `e50f0e8d`/`ad354e14`, journal ids 5–6); rollback drill next |
 | 13 | [Hardening: Nginx, HTTPS, backups](stage-13-hardening-https-backups.md) | 13 | ⬜ Pending (route v2.1) |
 | 14 | [Observability & Alerting](stage-14-observability-alerting.md) | 14 | ⬜ Pending (route v2.1) |
 | 15 | [Portfolio & Interview Packaging](stage-15-portfolio-packaging.md) | 15 | ⬜ Pending (route v2.2) |
