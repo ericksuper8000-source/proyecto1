@@ -102,6 +102,10 @@ the canonical concept explanations; Session 07 for the v4 process definition.
 provider decision gate (verify owned Hetzner server specs/arch/OS, install
 Terraform CLI, read ADR-0009/0005).
 
+**Commit / push:** `46c4812` (docs) on `develop`, merged to `master` (`afcdbaa`),
+pushed to GitHub + GitLab; GitHub Actions run #168 green (lint/test/security/docker;
+smoke-test skipped — no release tag).
+
 ---
 
 ## 2026-12-18 — Stage 09 Session 8 COMPLETE: product demo evidence (the deployment loop)

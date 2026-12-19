@@ -171,7 +171,8 @@ stages — it tells you exactly where the project is and what to do next.
 - **Repo state (verified 2026-12-18, Stage 09 close):** Session 8 changes
   `develop` = `933cd27` (Compose `IMAGE_TAG`) + `d631f89` (docs/evidence close) →
   merged to `master` = `e2a39be`; this repo-state documentation follow-up is
-  committed on `develop` and merged into `master` the same way. Release tag
+  committed on `develop` and merged into `master` the same way; end-of-day cleanup
+  docs `develop` = `46c4812` → `master` = `afcdbaa` (run #168 green). Release tag
   `v1.1.0` at `e0374c6` (product image `e0374c6c`; earlier `v1.0.1` at `53fb9bd`);
   pushed to `github` + `gitlab`. Active branch after integration: `master`. The
   local Compose stack was **stopped at end of day** (`docker compose down`,
