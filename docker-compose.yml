@@ -22,6 +22,9 @@ services:
     # No ports published: only the app reaches the database on the internal network.
 
   app:
+    # Local dev builds the image; a deployment pins a published tag by setting
+    # IMAGE_TAG (e.g. e0374c6c) and running `docker compose pull app` first.
+    image: erickdev8/mi-app:${IMAGE_TAG:-local}
     build: .
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-deploy}:${POSTGRES_PASSWORD:-deploy}@db:5432/${POSTGRES_DB:-deploy_journal}

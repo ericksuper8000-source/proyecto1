@@ -130,16 +130,19 @@ The pipeline evolves across the entire journey. No throwaway projects.
 
 ## 6. Initial State
 
-The project already completed Phases 1–8 (application, quality, version control, CI/CD,
-containerization, registries, orchestration/CD simulation, SSH). Phase 9 is in progress:
-the Deploy Journal product, PostgreSQL, CI/CD v2 and multi-arch publishing are complete
-(Sessions 1–7); only the product demo evidence (Session 8) remains. See
+All of Phases 1–9 are complete: the Python app, quality tooling, version control,
+CI/CD v2, containerization, registries, Compose orchestration, SSH, and the **Deploy
+Journal** product (FastAPI + PostgreSQL + timeline, tests at 93,75 % coverage, local
+Compose stack, Trivy/gitleaks/Dependabot/pre-commit, multi-arch `amd64`+`arm64` images
+published to 3 registries, releases `v1.0.1` and `v1.1.0`, and the Session 8 demo loop:
+published image `e0374c6c` deployed locally via Compose and recorded in the journal).
+The next phase is **Phase 10 — VPS Provisioning with Terraform + cloud-init**. See
 [`execution-plan.md`](execution-plan.md) for the verified state of each phase.
 
 What remains to be built from here (route v2.1, 2026-10-29):
 
-- Stage 09 Session 8: product demo evidence (timeline + recorded deployment loop)
-- A VPS provisioned **from code** (Terraform + cloud-init), sized from the product
+- A VPS provisioned **from code** (Terraform + cloud-init), sized from the product,
+  starting with the Stage 10 Session 0 provider decision gate (owned Hetzner server)
 - Linux administration + Ansible bootstrap
 - Deployment through the pipeline (immutable tag → CD over SSH → healthcheck → rollback)
 - Production hardening: Nginx, HTTPS, persistence, logs, backups + restore drill
@@ -249,8 +252,8 @@ Kubernetes/GitOps Lab — Phase 16 only, after production is proven (Minikube �
 | 6 | Registries | Docker Hub, GHCR, GitLab Registry | ✅ |
 | 7 | Orchestration & CD Sim | Docker Compose + Watchtower | ✅ |
 | 8 | SSH & Remote Access | Understand and use SSH | ✅ |
-| 9 | Deploy Journal (product-first) | FastAPI + PostgreSQL + timeline + CI/CD v2 | 🔄 Current |
-| 10 | VPS Provisioning (IaC) | Terraform + cloud-init, sized from the product | ⬜ |
+| 9 | Deploy Journal (product-first) | FastAPI + PostgreSQL + timeline + CI/CD v2 | ✅ |
+| 10 | VPS Provisioning (IaC) | Terraform + cloud-init, sized from the product | 🔄 Current |
 | 11 | Linux Admin + Ansible | Users, firewall, Docker, idempotent playbook | ⬜ |
 | 12 | Deployment | Immutable tag, CD over SSH, rollback | ⬜ |
 | 13 | Production Hardening | Nginx, HTTPS, persistence, backups + restore | ⬜ |

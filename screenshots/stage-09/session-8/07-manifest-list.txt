@@ -1,0 +1,27 @@
+COMMAND: docker buildx imagetools inspect erickdev8/mi-app:e0374c6c
+Name:      docker.io/erickdev8/mi-app:e0374c6c
+MediaType: application/vnd.oci.image.index.v1+json
+Digest:    sha256:235effa4ea7cf5d16cefbccfbf78c752cc4a3e0bd8f0d10caabb0d3168ca0fa9
+           
+Manifests: 
+  Name:        docker.io/erickdev8/mi-app:e0374c6c@sha256:5e7cc4462f71e6b65e6244a0634525d73ef80001a4b589684bf6b85256883ce3
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/amd64
+               
+  Name:        docker.io/erickdev8/mi-app:e0374c6c@sha256:7da80ffbf8fcbaacc0d7582a28e3cfa3fc86b8a75c6c0a5b8dfdd9b9573bc7b6
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/arm64
+               
+  Name:        docker.io/erickdev8/mi-app:e0374c6c@sha256:c79667cf8d15e32f0fe22435e98df97bb6f42b2ebc1c77141175319203600068
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    vnd.docker.reference.digest: sha256:5e7cc4462f71e6b65e6244a0634525d73ef80001a4b589684bf6b85256883ce3
+    vnd.docker.reference.type:   attestation-manifest
+               
+  Name:        docker.io/erickdev8/mi-app:e0374c6c@sha256:280d705ef5f9e6ee0031f97a3b4a7a1f9fa03cd36bdb52009b17ccb02cb676fe
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    vnd.docker.reference.digest: sha256:7da80ffbf8fcbaacc0d7582a28e3cfa3fc86b8a75c6c0a5b8dfdd9b9573bc7b6
+    vnd.docker.reference.type:   attestation-manifest

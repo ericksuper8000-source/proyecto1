@@ -35,37 +35,39 @@ stages — it tells you exactly where the project is and what to do next.
   are unchanged; the Compose production path stays in charge until Phase 16
   drills earn promotion. HA honesty: ≥2 real nodes required for inter-server
   HA claims; single-node Hetzner = Minikube simulation, labelled as such.
-- **Current phase:** Phase 9 — **Deploy Journal** (product + FastAPI + PostgreSQL +
-  CI/CD v2). Stage: `docs/stages/stage-09-deploy-journal.md`.
-- **Current stage / task:** Stage 09 — **Session 7 complete (2026-12-18): multi-arch
-  images (linux/amd64 + linux/arm64) published to the 3 registries.**
-  `.github/workflows/ci.yml` `docker` job: `docker/setup-qemu-action@v3` +
-  `docker/setup-buildx-action@v3`; builds amd64 local with buildx `--load` so Trivy
-  scans before publish; then `docker buildx build --platform linux/amd64,linux/arm64
-  --push` with SHA tags to Docker Hub, GHCR and GitLab Registry (+ `latest` only on
-  `v*` tags); CI runs `docker manifest inspect` after push. `smoke-test` pulls the
-  amd64 variant and `/health` → 200. **Verified live:** run #162 (`develop`,
-  `27c2754`) success; tag `v1.1.0` on `master` (`e0374c6`) → run #163 success all 5
-  jobs. `docker manifest inspect erickdev8/mi-app:e0374c6c` and `:latest` share
-  manifest digest `sha256:235effa4…` with `linux/amd64 sha256:5e7cc446…` and
-  `linux/arm64 sha256:7da80ffb…` (plus buildx provenance attestations). Merged
-  `develop` → `master`, pushed to GitHub + GitLab; annotated tag `v1.1.0` pushed to
-  both remotes. GitLab remains validation-only/private (no live API here).
-  **Next:** Session 8 — Product demo evidence (timeline with recorded deployment,
-  pipeline deploys image locally via compose and records the deployment loop,
-  Mentor Questions answered); then Stage 10.
+- **Current phase:** Phase 10 — **VPS Provisioning with Terraform + cloud-init**
+  (sized from the product). Stage: `docs/stages/stage-10-vps-provisioning.md`.
+- **Current stage / task:** Stage 09 — **COMPLETE (2026-12-18): Session 8 product demo
+  evidence — the deployment loop closed.** The published multi-arch image
+  `erickdev8/mi-app:e0374c6c` (from release `v1.1.0`, run #163) was pulled and run
+  locally via Compose (`IMAGE_TAG=e0374c6c` in local `.env`; `docker-compose.yml`
+  gained `image: erickdev8/mi-app:${IMAGE_TAG:-local}`, default keeps local builds);
+  both services healthy, `GET /health` → 200; `POST /api/deployments` with
+  `X-API-Key` → **201** (id 2, `e0374c6c`, `dev`, `success`, `local-compose-demo`);
+  unauthenticated POST → 401; `GET /api/deployments`, `/api/deployments/2`,
+  `/api/stats` and the timeline page show it. Evidence in
+  `screenshots/stage-09/session-8/` (timeline screenshot `06-timeline-page.png`,
+  `/docs` screenshot `10-openapi-docs.png`, compose/image/health/POST/manifest/CI
+  logs 01–12). Mentor Questions reference answers recorded in the stage document.
+  **Next:** Phase 10 — VPS Provisioning with Terraform + cloud-init, **Session 0
+  decision gate:** verify the owned Hetzner server specs/arch/OS, install Terraform
+  CLI, read ADR-0009/0005.
   Session 3 **complete** 2026-12-17: 17 unit tests, 13 API tests with
   `TestClient`, a `postgres:16` service container in both CI pipelines with
   5 real-DB integration tests, and the coverage gate (`pytest-cov` ≥ 80 %) at
   **93,75 %** (`pytest --cov=app --cov-fail-under=80` → 45 passed,
   5 skipped; the 5 DB tests run in CI). **Session 5 complete 2026-12-17:**
   `docker compose up -d` → both services `(healthy)`, `curl /health` → 200;
-  smoke test passed; stack stopped (`docker compose down`, volume preserved).
-- **Last completed item:** 2026-12-18 — Stage 09 Session 7 **complete**: multi-arch
-  CI (`27c2754`, runs #162 develop + #163 tag v1.1.0 green; manifest list
-  `linux/amd64` + `linux/arm64` verified via `docker manifest inspect`; latest + SHA
-  pushed to 3 registries; smoke-test `/health` 200) merged to `master` (`e0374c6`)
-  and tagged `v1.1.0`, pushed to both remotes. Previous 2026-12-18 — Stage 09
+  smoke test passed.
+- **Last completed item:** 2026-12-18 — Stage 09 **Phase 9 COMPLETE**: Session 8
+  product demo evidence (`e0374c6c` deployed locally via Compose, recorded in the
+  journal as deployment id 2, timeline + `/docs` screenshots, Mentor Questions
+  recorded, docs/execution-plan/memory synced). Previous 2026-12-18 — Stage 09
+  Session 7 **complete**: multi-arch CI (`27c2754`, runs #162 develop + #163 tag
+  v1.1.0 green; manifest list `linux/amd64` + `linux/arm64` verified via
+  `docker manifest inspect`; latest + SHA pushed to 3 registries; smoke-test
+  `/health` 200) merged to `master` (`e0374c6`) and tagged `v1.1.0`, pushed to both
+  remotes. Previous 2026-12-18 — Stage 09
   Session 6 **complete**: CI/CD v2 hardening (`244774e`/`3b3aa80`/`3eec4b6`, runs
   #156 develop + #157 tag v1.0.1 all green; docker SHA+latest to 3 registries;
   smoke-test `/health` 200) merged to `master` (`53fb9bd`) and tagged `v1.0.1`,
@@ -104,20 +106,24 @@ stages — it tells you exactly where the project is and what to do next.
   3. **Secret scopes/rotation** — Docker Hub PAT, GitLab token, journal API key,
      deploy key (ADR-0013/0015).
 - **Environment:** memory `requirements.txt` = repo; `.dockerignore` normalized;
-  memory folder and `C:\Repo2` docs in sync (2026-10-29).
-- **Blockers / open questions:** none blocking. Session 5 runtime evidence is
-  complete (`docker compose up -d`, both services healthy, `/health` → 200).
-  Known drift to resolve before the first real DB execution in a fresh volume:
-  `schema.sql` uses `IDENTITY`/`TIMESTAMP`/ENUM while ADR-0017 mentions
+  memory folder and `C:\Repo2` docs in sync (2026-12-18, after Session 8).
+- **Blockers / open questions:** none blocking. Phase 9 is complete (product,
+  jobs, `/health` → 200, deployment loop recorded: id 2). Known drift to resolve
+  before the first real DB execution in a fresh volume: `schema.sql` uses
+  `IDENTITY`/`TIMESTAMP`/ENUM while ADR-0017 mentions
   `BIGSERIAL`/`TIMESTAMPTZ`/`CHECK` (functionally equivalent; align
-  consciously). **⚠️ Next-session opening checklist:** local Compose stack remains
-  stopped (`docker compose down`, `postgres_data` volume preserved; Docker Desktop
-  was started briefly on 2026-12-18 for local image build/Trivy scan). Before
-  Session 8: `docker desktop start` → `docker info` → `cd C:\Repo2` →
-  `docker compose up -d` → `docker compose ps` (both healthy) →
-  `curl localhost:8000/health` → 200. Next: Session 8 — Product demo evidence
-  (timeline with recorded deployment + local compose deployment loop).
-- **Last session:** 2026-12-18 — Stage 09 Session 7 **complete**: multi-arch build
+  consciously). **⚠️ Next-session opening checklist:** the local Compose stack is
+  **running for the Session 8 demo** (`repo2-app-1` = `erickdev8/mi-app:e0374c6c`,
+  `repo2-db-1` = `postgres:16`, both healthy; `http://localhost:8000/`). Stop it
+  with `docker compose down` (volume preserved) when done viewing. Phase 10
+  Session 0 starts with the provider decision gate: verify the owned Hetzner
+  server (specs/arch/OS, node count), install Terraform CLI, read ADR-0009/0005.
+- **Last session:** 2026-12-18 — Stage 09 Session 8 **complete** (product demo
+  evidence): Compose `IMAGE_TAG` support (`docker-compose.yml`, `.env.example`);
+  `e0374c6c` pulled from Docker Hub and run locally; `/health` 200; `POST
+  /api/deployments` → 201 id 2; list/detail/stats/timeline show the row; `/docs`
+  screenshot; Mentor Questions reference answers recorded; evidence in
+  `screenshots/stage-09/session-8/`. Previous 2026-12-18 — Stage 09 Session 7 **complete**: multi-arch build
   & publish (`27c2754` → `master` `e0374c6`, annotated tag `v1.1.0`), runs #162
   (develop) and #163 (tag) green; `docker manifest inspect` shows `linux/amd64` +
   `linux/arm64` for `e0374c6c` and `latest`. Local Compose stack stopped, volume
@@ -174,16 +180,16 @@ stages — it tells you exactly where the project is and what to do next.
 |---|---|
 | Project | ☒ In progress (route v2.2 — product-first + Phase 16 lab) |
 | Plan | ☒ Defined (execution-plan v2.1 + ADR-0001…0016) |
-| Product | ☒ Defined — Deploy Journal (ADR-0015), implementation next |
+| Product | ☒ Defined and built — Deploy Journal (ADR-0015), MVP live locally |
 | Zero-cost policy | ☒ Active (ADR-0005; free stack in ADR-0009/0011) |
 | Version control | ☒ Active (GitHub + GitLab mirrored; GitLab private until ADR-0014 decision) |
-| Application | 🔄 Next — Python toy app exists; Deploy Journal in Phase 9 |
+| Application | ✅ Deploy Journal MVP complete (FastAPI + PostgreSQL + timeline, Phase 9) |
 | Code quality | ☒ Active (Ruff, Flake8, Black, MyPy, Pytest; pyproject + pinned dev-tools in Phase 9) |
-| CI/CD | ☒ Active (CI/CD v2 rules in ADR-0013; PR gating + smoke test in Phase 9) |
-| Docker | ☒ Active (images, compose, 3 registries; multi-arch in Phase 9, ADR-0010) |
-| CD simulation | ☒ Active (Watchtower, local only) |
+| CI/CD | ☒ Active (CI/CD v2 + multi-arch buildx/QEMU; runs #156/#157/#162/#163 green; ADR-0010/0013) |
+| Docker | ☒ Active (multi-arch `amd64`+`arm64` images, Compose app+PostgreSQL, 3 registries) |
+| CD simulation | ☒ Active (local Compose deploy of published image + journal write-back; Watchtower retired for product stack) |
 | SSH | ✅ Complete (Phase 8) |
-| VPS + IaC | ⬜ Planned (Phase 10 — Terraform + cloud-init) |
+| VPS + IaC | 🔄 Next (Phase 10 — Terraform + cloud-init, Session 0) |
 | Observability | ⬜ Planned (Phase 14 — ADR-0011) |
 | Backups | ⬜ Planned (Phase 13) |
 | Kubernetes/GitOps lab | ⬜ Planned (Phase 16 post-core stretch — ADR-0019; Minikube → Hetzner k3s) |
@@ -399,41 +405,48 @@ dependencies, tooling and pipeline (ADR-0016): a small deployment-history servic
 environment, status, message, author) and exposes a public timeline + stats. The
 pipeline writes to it; that closes the loop.
 
-- [ ] **Session 1 — data model:** PostgreSQL schema (`environments`, `deployments`) derived
+- [x] **Session 1 — data model:** PostgreSQL schema (`environments`, `deployments`) derived
       from the product requirements; init script; explain every column and index
-      *(part 1 defined 2026-12-16 in `schema.sql` + ADR-0018; execution via compose
-      init still pending in Session 5, so the box stays unchecked)*
-- [ ] **Session 2 — API contract:** FastAPI with `GET /health` (checks DB),
+      *(defined 2026-12-16 in `schema.sql` + ADR-0018; applied via Compose init on the
+      PostgreSQL volume — Session 5, 2026-12-17)*
+- [x] **Session 2 — API contract:** FastAPI with `GET /health` (checks DB),
       `GET/POST /api/deployments`, `GET /api/deployments/{id}`, `GET /api/stats`;
       Pydantic validation; `X-API-Key` on writes; `GET /` timeline page
-      *(implemented 2026-12-16 in `app/main.py` + `app/schemas.py` +
-      `app/templates/index.html`; stub-verified; execution against PostgreSQL
-      pending Sessions 4–5, so the box stays unchecked)*
+      *(implemented 2026-12-16; verified live via Compose 2026-12-17/18; `/docs`
+      screenshot 2026-12-18)*
 - [x] **Session 3 — tests:** unit tests (stats/logic) + API tests with `TestClient`;
       **PostgreSQL service container in CI**; coverage ≥ 80 % on app code
       *(completed 2026-12-17: 45 passed, 5 DB tests skipped locally / run in CI,
       93,75 % coverage; `develop` `a9c11d6` merged into `master` `81cf890`)*
-- [ ] **Session 4 — stack & tooling derivation:** `requirements.txt` (runtime) vs
+- [x] **Session 4 — stack & tooling derivation:** `requirements.txt` (runtime) vs
       `requirements-dev.txt` (pinned); `pyproject.toml` harmonizing Black 88 /
       Flake8 88 + E203,W503 / Ruff / MyPy; type hints
       *(implemented 2026-12-16 in `requirements.txt`, `requirements-dev.txt`,
       `pyproject.toml`, `.flake8`, `.env.example`; deps installed and
-      black/flake8/ruff/mypy pass; real execution pending Session 5, so the
-      box stays unchecked)*
+      black/flake8/ruff/mypy pass)*
 - [x] **Session 5 — container & local stack:** Dockerfile v2 (non-root, HEALTHCHECK,
       EXPOSE 8000, pinned digest); compose with app + PostgreSQL (named volume,
       `.env.example`); `docker compose up -d` → both services healthy and
       `curl /health` → 200 (2026-12-17)
-- [ ] **Session 6 — CI/CD v2 (ADR-0013):** docker job gated to push/tags; smoke-test
+- [x] **Session 6 — CI/CD v2 (ADR-0013):** docker job gated to push/tags; smoke-test
       job (run image + curl `/health`); pip cache, `permissions:`, `concurrency`,
       `timeout-minutes`; Trivy, Dependabot, gitleaks, pre-commit
-- [ ] **Session 7 — multi-arch & publish:** buildx `linux/amd64,linux/arm64`;
+      *(completed 2026-12-18: runs #156 develop + #157 tag `v1.0.1` green; merged
+      to `master` `53fb9bd`; annotated tag `v1.0.1` pushed to both remotes)*
+- [x] **Session 7 — multi-arch & publish:** buildx `linux/amd64,linux/arm64`;
       `docker manifest inspect`; push to the 3 registries from a tag
-- [ ] **Session 8 — product demo evidence:** timeline page renders recorded
+      *(completed 2026-12-18: runs #162 develop + #163 tag `v1.1.0` green; manifest
+      `sha256:235effa4…` has `amd64` + `arm64`; merged to `master` `e0374c6`;
+      annotated tag `v1.1.0` pushed to both remotes)*
+- [x] **Session 8 — product demo evidence:** timeline page renders recorded
       deployments; screenshots/video of API + page
-- [ ] Document + evidence + update state
+      *(completed 2026-12-18: published `e0374c6c` pulled + run via Compose,
+      `/health` 200, `POST /api/deployments` → 201 id 2, timeline + `/docs`
+      screenshots + API/manifest/CI logs in `screenshots/stage-09/session-8/`;
+      Mentor Questions reference answers in the stage document)*
+- [x] Document + evidence + update state
 
-**Status:** ⬜ Pending
+**Status:** ✅ COMPLETE (2026-12-18)
 
 ---
 

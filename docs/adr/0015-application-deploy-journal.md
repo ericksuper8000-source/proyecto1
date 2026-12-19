@@ -114,3 +114,23 @@ deployments(
 
 The project would go back to deploying a script with no user-facing behavior — the
 pipeline would be a demo of YAML instead of a delivery system for a product.
+
+## Implementation Evidence (2026-12-18)
+
+- **Loop verified locally with the published artifact:** `erickdev8/mi-app:e0374c6c`
+  (multi-arch manifest `sha256:235effa4…`; `amd64` variant `sha256:5e7cc446…` from
+  release `v1.1.0`, GitHub run #163) was pulled and run via Compose with
+  PostgreSQL 16 (`IMAGE_TAG=e0374c6c` in a local, gitignored `.env`). Both services
+  healthy; `GET /health` → 200 `{"status":"ok","database":"ok"}`.
+- **Write path + API key:** `POST /api/deployments` with `X-API-Key` → **201**,
+  deployment `id 2` (`version=e0374c6c`, `environment=dev`, `status=success`,
+  `deployed_by=local-compose-demo`); the same POST without the header → **401**.
+- **Read paths:** `GET /api/deployments`, `GET /api/deployments/2`, `GET /api/stats`
+  (`total_deployments=1`, `success_rate=100.0`, per-environment breakdown) and the
+  server-rendered timeline `GET /` all show the deployment. Swagger UI `/docs`
+  lists all 6 paths.
+- **Evidence:** `screenshots/stage-09/session-8/` — `01-compose-and-image.txt`,
+  `02-health.txt`, `03-post-deployment.txt`, `04-deployments-and-stats.txt`,
+  `05-timeline-page.html`, `06-timeline-page.png`, `07-manifest-list.txt`,
+  `08-github-run-163.txt`, `10-openapi-docs.png`, `11-openapi-paths.txt`,
+  `12-github-runs.txt`.
